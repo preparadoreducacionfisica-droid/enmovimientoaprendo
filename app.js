@@ -517,9 +517,11 @@ function viewSes() {
       <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
+    <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d gold">${G.spark}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
+      <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 30</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 31</p>`;
 }
 
 function openSessionForm() {
@@ -948,6 +950,147 @@ function openStravaImport() {
   };
 }
 
+// ---------- Benchmarks míticos ----------
+const WODS = [
+  // CrossFit · «The Girls» y Hero WODs
+  { cat: 'CrossFit', name: 'Fran', kind: 'time', format: 'For time · 21-15-9', items: ['Thrusters 43/30 kg', 'Dominadas'] },
+  { cat: 'CrossFit', name: 'Grace', kind: 'time', format: 'For time', items: ['30 clean & jerk 61/43 kg'] },
+  { cat: 'CrossFit', name: 'Isabel', kind: 'time', format: 'For time', items: ['30 snatch 61/43 kg'] },
+  { cat: 'CrossFit', name: 'Diane', kind: 'time', format: 'For time · 21-15-9', items: ['Peso muerto 102/70 kg', 'Flexiones de pino (HSPU)'] },
+  { cat: 'CrossFit', name: 'Helen', kind: 'time', format: '3 rondas for time', items: ['400 m carrera', '21 KB swings 24/16 kg', '12 dominadas'] },
+  { cat: 'CrossFit', name: 'Cindy', kind: 'reps', format: 'AMRAP 20 min · rondas', items: ['5 dominadas', '10 flexiones', '15 sentadillas'] },
+  { cat: 'CrossFit', name: 'Chelsea', kind: 'reps', format: 'EMOM 30 min · rondas completadas', items: ['5 dominadas', '10 flexiones', '15 sentadillas'] },
+  { cat: 'CrossFit', name: 'Annie', kind: 'time', format: 'For time · 50-40-30-20-10', items: ['Double unders', 'Abdominales'] },
+  { cat: 'CrossFit', name: 'Karen', kind: 'time', format: 'For time', items: ['150 wall balls 9/6 kg'] },
+  { cat: 'CrossFit', name: 'Jackie', kind: 'time', format: 'For time', items: ['1000 m remo', '50 thrusters 20/15 kg', '30 dominadas'] },
+  { cat: 'CrossFit', name: 'Kelly', kind: 'time', format: '5 rondas for time', items: ['400 m carrera', '30 box jumps 60/50 cm', '30 wall balls 9/6 kg'] },
+  { cat: 'CrossFit', name: 'Nancy', kind: 'time', format: '5 rondas for time', items: ['400 m carrera', '15 overhead squat 43/30 kg'] },
+  { cat: 'CrossFit', name: 'DT', kind: 'time', format: '5 rondas for time', items: ['12 peso muerto 70/47 kg', '9 hang power clean', '6 push jerk'] },
+  { cat: 'CrossFit', name: 'Murph', kind: 'time', format: 'For time · con chaleco 9/6 kg', items: ['1 milla (1,6 km) carrera', '100 dominadas', '200 flexiones', '300 sentadillas', '1 milla (1,6 km) carrera'] },
+  // Hyrox
+  { cat: 'Hyrox', name: 'Simulacro Hyrox completo', kind: 'time', format: '8 × (1 km carrera + estación)', items: ['SkiErg 1000 m', 'Sled push 50 m', 'Sled pull 50 m', 'Burpee broad jump 80 m', 'Remo 1000 m', 'Farmers carry 200 m', 'Sandbag lunges 100 m', 'Wall balls 100'] },
+  { cat: 'Hyrox', name: 'Medio Hyrox', kind: 'time', format: '8 × (500 m carrera + media estación)', items: ['SkiErg 500 m', 'Sled push 25 m', 'Sled pull 25 m', 'Burpee broad jump 40 m', 'Remo 500 m', 'Farmers carry 100 m', 'Sandbag lunges 50 m', 'Wall balls 50'] },
+  { cat: 'Hyrox', name: 'Compromised running 4×', kind: 'time', format: '4 rondas for time', items: ['1 km carrera', 'Wall balls 25', '1 km carrera', 'Sandbag lunges 25 m'] },
+  { cat: 'Hyrox', name: '100 wall balls', kind: 'time', format: 'For time', items: ['100 wall balls 6/4 kg'] },
+  { cat: 'Hyrox', name: 'Erg doble 1000/1000', kind: 'time', format: 'For time', items: ['SkiErg 1000 m', 'Remo 1000 m'] },
+  { cat: 'Hyrox', name: 'Roxzone 5×', kind: 'time', format: '5 rondas for time', items: ['500 m carrera', '20 burpee broad jump m', '20 wall balls'] },
+  // Running
+  { cat: 'Running', name: 'Test de Cooper', kind: 'reps', format: '12 min a tope · metros', items: ['Corre la máxima distancia en 12 minutos'] },
+  { cat: 'Running', name: 'Yasso 800s', kind: 'time', format: '10 × 800 m · media', items: ['10 × 800 m', 'Recuperación: el mismo tiempo trotando'] },
+  { cat: 'Running', name: '1 km a tope', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '1 km a máxima velocidad'] },
+  { cat: 'Running', name: '5K time trial', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '5 km a ritmo de carrera'] },
+];
+const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
+
+function openRoulette() {
+  let cat = 'Todo', angle = 0, spinning = false;
+  const list = () => (cat === 'Todo' ? WODS : WODS.filter((w) => w.cat === cat));
+  const bg = sheet(`<h3>Ruleta de benchmarks</h3>
+    <div class="chips" id="rl-cats">${['Todo', 'CrossFit', 'Hyrox', 'Running'].map((c) => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+    <div class="wheel-wrap"><div class="wheel-pin"></div><div class="wheel" id="rl-wheel"></div><button class="wheel-btn" id="rl-spin">GIRAR</button></div>
+    <div id="rl-res"></div>`);
+  const $w = bg.querySelector('#rl-wheel');
+  const paint = () => {
+    const L = list(), n = L.length, seg = 360 / n;
+    $w.style.background = `conic-gradient(${L.map((w, i) => `${WCOL[w.cat]}${i % 2 ? '' : 'cc'} ${i * seg}deg ${(i + 1) * seg}deg`).join(',')})`;
+    $w.innerHTML = L.map((w, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(-118px) rotate(90deg)">${esc(w.name.length > 14 ? w.name.slice(0, 13) + '…' : w.name)}</span>`).join('');
+  };
+  paint();
+  bg.querySelector('#rl-cats').onclick = (e) => { const c = e.target.closest('[data-c]'); if (!c || spinning) return; cat = c.dataset.c;
+    bg.querySelectorAll('#rl-cats .chip').forEach((x) => x.classList.toggle('on', x.dataset.c === cat)); angle = 0; $w.style.transition = 'none'; $w.style.transform = 'rotate(0)'; paint(); bg.querySelector('#rl-res').innerHTML = ''; };
+  bg.querySelector('#rl-spin').onclick = () => {
+    if (spinning) return; spinning = true; bg.querySelector('#rl-res').innerHTML = '';
+    const L = list(), n = L.length, seg = 360 / n, pick = Math.floor(Math.random() * n);
+    const target = 360 - (pick * seg + seg / 2);
+    angle = angle - (angle % 360) + 360 * 6 + target;
+    $w.style.transition = 'transform 4.2s cubic-bezier(.12,.75,.15,1)'; $w.style.transform = `rotate(${angle}deg)`;
+    if (navigator.vibrate) navigator.vibrate(20);
+    setTimeout(() => { spinning = false; if (navigator.vibrate) navigator.vibrate([30, 40, 30]); showWod(L[pick]); }, 4300);
+  };
+  const showWod = (w) => {
+    const best = (() => { const t = S.tests.find((z) => z.name === w.name); if (!t) return null; return bests(S.me.id).get(`${S.me.id}|${t.id}`); })();
+    bg.querySelector('#rl-res').innerHTML = `<div class="sx-hero wod-card" style="--c:${WCOL[w.cat]}">
+      <div class="sx-type">${esc(w.cat)}</div><div class="sx-title" style="margin:6px 0 4px">${esc(w.name)}</div>
+      <div class="sx-chip" style="margin-top:0">${esc(w.format)}</div>
+      <div class="sx-sec" style="margin-top:12px">${w.items.map((it, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(it)}</span><div class="grow"><div class="sx-bn">${esc(it)}</div></div></div>`).join('')}</div>
+      ${best ? `<div class="sx-vol">Tu mejor marca: <b>${fmtVal(best.value, w.kind)}</b></div>` : ''}
+    </div>
+    <label>Tu resultado ${w.kind === 'time' ? '(tiempo, ej. 4:35)' : '(rondas o metros)'}</label><input id="rl-val" inputmode="decimal" placeholder="${w.kind === 'time' ? 'mm:ss' : 'número'}">
+    <div id="rl-err" class="err"></div>
+    <button class="btn block big" id="rl-save" style="margin-top:12px">Registrar resultado</button>`;
+    bg.querySelector('#rl-res').scrollIntoView({ behavior: 'smooth' });
+    bg.querySelector('#rl-save').onclick = async () => {
+      const v = parseVal(bg.querySelector('#rl-val').value, w.kind); const err = bg.querySelector('#rl-err');
+      if (!(v > 0)) return (err.textContent = 'Pon tu resultado.');
+      let t = S.tests.find((z) => z.name === w.name);
+      if (!t) { const r = await sb.from('tests').insert({ name: w.name, kind: w.kind, lower_is_better: w.kind === 'time', created_by: S.me.id }).select().single(); if (r.error) return (err.textContent = 'No se pudo crear la prueba.'); t = r.data; S.tests.push(t); }
+      const prev = bests(S.me.id).get(`${S.me.id}|${t.id}`);
+      const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: t.id, value: v, day: iso(new Date()), note: w.format }).select().single();
+      if (error) return (err.textContent = 'No se pudo guardar.');
+      S.records.push(data); bg.remove(); toast(!prev || better(t, v, Number(prev.value)) ? '¡Nueva mejor marca!' : 'Resultado guardado'); S.tab = 'rec'; render();
+    };
+  };
+}
+
+// ---------- Generador de entrenos con IA ----------
+const GEN_PROMPT = `Eres un entrenador de Hyrox, CrossFit y running. Crea UN entreno que quepa EXACTAMENTE en el tiempo indicado (incluido calentamiento y vuelta a la calma), con estructura clara y números concretos. Nada de explicar técnica. Responde SOLO con JSON:
+{"titulo":"nombre corto y motivador","objetivo":"una frase","calentamiento":["..."],"bloques":[{"nombre":"Bloque principal","formato":"EMOM|E2MOM|E3MOM|E4MOM|AMRAP|For time|Intervalos|Series","minutos":16,"cada":4,"rondas":4,"ejercicios":["500 m SkiErg","12 wall balls 6 kg","1 km carrera"]}],"vuelta_calma":["..."]}
+Usa pesos estándar de Hyrox open si aplica. Ajusta al material disponible. Si te paso entrenos recientes, no repitas el mismo estímulo del día anterior.`;
+function openGenerator() {
+  let mins = 20, goal = 'Hyrox general', gear = 'Box completo';
+  const opt = (id, arr, cur) => `<div class="chips" id="${id}">${arr.map((v) => `<button class="chip ${v === cur ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
+  const bg = sheet(`<h3>Crear entreno</h3>
+    <label>Tiempo</label>${opt('g-min', ['15', '20', '25', '30', '45'], String(mins))}
+    <label>Objetivo</label>${opt('g-goal', ['Hyrox general', 'Carrera', 'Estaciones', 'Fuerza', 'Sorpréndeme'], goal)}
+    <label>Material</label>${opt('g-gear', ['Box completo', 'Gimnasio básico', 'Sin material'], gear)}
+    <button class="btn block big" id="g-go" style="margin-top:16px">${G.spark} Crear mi entreno</button>
+    <div id="g-st" class="live"></div><div id="g-res"></div>`);
+  const pick = (id, set) => bg.querySelector('#' + id).onclick = (e) => { const c = e.target.closest('[data-v]'); if (!c) return; set(c.dataset.v); bg.querySelectorAll(`#${id} .chip`).forEach((x) => x.classList.toggle('on', x === c)); };
+  pick('g-min', (v) => (mins = Number(v))); pick('g-goal', (v) => (goal = v)); pick('g-gear', (v) => (gear = v));
+  bg.querySelector('#g-go').onclick = async () => {
+    const $st = bg.querySelector('#g-st'), $b = bg.querySelector('#g-go'); $b.disabled = true; $st.innerHTML = 'Diseñando tu entreno…'; bg.querySelector('#g-res').innerHTML = '';
+    const recent = S.sessions.slice(0, 4).map((x) => `${x.day}: ${STYPES[x.type]?.label || x.type} ${sessionTitle(x)}`).join('; ');
+    try {
+      const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
+        body: JSON.stringify({ prompt: GEN_PROMPT, text: `Tiempo: ${mins} minutos. Objetivo: ${goal}. Material: ${gear}. Entrenos recientes: ${recent || 'ninguno'}.` }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      const raw = j.result; const w = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      $st.innerHTML = ''; showGen(w);
+    } catch (e) { $st.innerHTML = `<span class="err">${esc(e.message || 'No se pudo crear. Prueba otra vez.')}</span>`; }
+    $b.disabled = false; $b.innerHTML = `${G.retry} Crear otro`;
+  };
+  const showGen = (w) => {
+    const main = (w.bloques || [])[0] || {};
+    bg.querySelector('#g-res').innerHTML = `<div class="sx-hero" style="--c:#f5c76b;margin-top:14px">
+      <div class="sx-type">${mins} min · ${esc(goal)}</div><div class="sx-title" style="margin:6px 0 4px">${esc(w.titulo || 'Tu entreno')}</div>
+      ${w.objetivo ? `<div class="sx-motiv" style="margin-top:4px">${esc(w.objetivo)}</div>` : ''}</div>
+      ${w.calentamiento?.length ? `<div class="sx-sec"><div class="sx-h">Calentamiento</div><div class="sx-note">${w.calentamiento.map(esc).join(' · ')}</div></div>` : ''}
+      ${(w.bloques || []).map((b) => `<div class="sx-sec"><div class="sx-h">${esc(b.nombre || 'Bloque')} <span>${esc([b.formato, b.cada ? 'cada ' + b.cada + "'" : '', b.minutos ? b.minutos + "'" : '', b.rondas ? b.rondas + ' rondas' : ''].filter(Boolean).join(' · '))}</span></div>
+        ${(b.ejercicios || []).map((it, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(it)}</span><div class="grow"><div class="sx-bn">${esc(it)}</div></div></div>`).join('')}</div>`).join('')}
+      ${w.vuelta_calma?.length ? `<div class="sx-sec"><div class="sx-h">Vuelta a la calma</div><div class="sx-note">${w.vuelta_calma.map(esc).join(' · ')}</div></div>` : ''}
+      <div class="sx-actions"><button class="btn big grow" id="g-done">${G.check} Hecho, registrar</button><button class="btn ghost" id="g-later">Para otro día</button></div>`;
+    const toSession = () => {
+      const f = String(main.formato || '').toUpperCase(); const ex = (main.ejercicios || []).map(String);
+      const base = { user_id: S.me.id, day: iso(new Date()), note: w.titulo || null };
+      const m = f.match(/E(\d)MOM/);
+      if (f.includes('EMOM') || m) return { ...base, type: 'emom', data: { every: Number(main.cada) || (m ? Number(m[1]) : 1), min: Number(main.minutos) || mins, rounds: Number(main.rondas) || null, work: ex.join(', ') } };
+      if (f.includes('AMRAP')) return { ...base, type: 'amrap', data: { min: Number(main.minutos) || mins, rounds: 0, reps: 0, work: ex.join(', ') } };
+      return { ...base, type: 'hibrido', data: { name: w.titulo || null, rounds: Number(main.rondas) || 1, blocks: ex, secs: mins * 60, km: runKm(ex) * (Number(main.rondas) || 1) || null } };
+    };
+    bg.querySelector('#g-done').onclick = async () => {
+      const ses = toSession(); if (ses.type === 'emom' && !ses.data.rounds) ses.data.rounds = Math.floor(ses.data.min / ses.data.every);
+      const { data, error } = await sb.from('sessions').insert(ses).select().single(); if (error) return toast('No se pudo guardar');
+      S.sessions.unshift(data); bg.remove(); S.tab = 'ses'; render(); openSummary(data, true);
+    };
+    bg.querySelector('#g-later').onclick = async () => {
+      const day = addDays(iso(new Date()), 1);
+      const details = [(w.calentamiento || []).length ? 'Calentamiento: ' + w.calentamiento.join(', ') : '', ...(w.bloques || []).map((b) => `${b.formato || ''}${b.cada ? ' cada ' + b.cada + "'" : ''}${b.minutos ? ' ' + b.minutos + "'" : ''}: ${(b.ejercicios || []).join(', ')}`)].filter(Boolean).join('\n');
+      const { data, error } = await sb.from('plan_items').insert({ user_id: S.me.id, day, kind: 'entreno', title: w.titulo || 'Entreno', details }).select().single();
+      if (error) return toast('No se pudo guardar'); S.plan.push(data); bg.remove(); toast('Guardado para mañana en tu Agenda');
+    };
+  };
+}
+
 // ---------- Importar plan (admin) ----------
 const KIND_MAP = { entreno: 'entreno', entrenamiento: 'entreno', carrera: 'carrera', competicion: 'carrera', 'competición': 'carrera', test: 'test', record: 'test', 'récord': 'test', descanso: 'descanso' };
 async function importPlan() {
@@ -1012,6 +1155,8 @@ $app.addEventListener('click', async (e) => {
     if (error) { it.done = !it.done; render(); toast('No se pudo guardar'); } else if (it.done) toast('¡Entreno hecho!');
   }
   if (a === 'set-mode') { S.run = el.dataset.r === '1'; try { localStorage.setItem('ema-run', S.run ? '1' : '0'); } catch {} render(); window.scrollTo(0, 0); return; }
+  if (a === 'gen') openGenerator();
+  if (a === 'roulette') openRoulette();
   if (a === 'new-session') openSessionForm();
   if (a === 'ai-paste') openAIPaste();
   if (a === 'strava') openStravaImport();

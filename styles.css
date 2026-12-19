@@ -581,3 +581,21 @@ input, select, textarea { font-size: 16px !important; } /* evita que iPhone haga
 .tile3d .ic.ms { width: 17px; height: 17px; } .sx-bi .ic.ms { width: 22px !important; height: 22px !important; }
 nav.tabs button svg.ms { width: 24px; height: 24px; }
 nav.tabs button.on svg.ms { width: 30px; height: 30px; padding: 4px; }
+/* Crear entreno + Ruleta */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.duo-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; border-radius: 20px; cursor: pointer; text-align: left; color: #fff;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 16px 28px -20px rgba(0,0,0,.9); }
+.duo-b:active { transform: scale(.97); } .duo-b .tile3d { width: 34px; height: 34px; margin: 0 0 8px; } .duo-b .tile3d .ic { width: 19px; height: 19px; }
+.duo-b b { font-size: 16px; font-weight: 800; } .duo-b small { font-size: 12px; color: #8e93a8; font-weight: 600; }
+.run-mode .duo { display: none; }
+.wheel-wrap { position: relative; width: 290px; height: 290px; margin: 18px auto 6px; }
+.wheel { width: 100%; height: 100%; border-radius: 50%; position: relative; border: 6px solid #1b1e2b;
+  box-shadow: 0 0 0 2px rgba(245,199,107,.35), 0 30px 50px -20px rgba(0,0,0,.9), inset 0 0 40px rgba(0,0,0,.45); }
+.wheel span { position: absolute; left: 50%; top: 50%; width: 110px; margin-left: -55px; margin-top: -7px; text-align: center; font-size: 10px; font-weight: 900; color: #0b0c12; letter-spacing: -.01em; white-space: nowrap; transform-origin: 55px 7px; }
+.wheel-pin { position: absolute; top: -10px; left: 50%; margin-left: -13px; width: 26px; height: 32px; z-index: 3;
+  background: linear-gradient(180deg, #fff1c9, #f5c76b 50%, #9a6a1a); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.wheel-btn { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 0; z-index: 2; cursor: pointer;
+  font-weight: 900; font-size: 15px; letter-spacing: .08em; color: #1a0f05; background: radial-gradient(circle at 35% 30%, #fff4d1, #f5c76b 45%, #9a6a1a);
+  box-shadow: 0 10px 20px rgba(0,0,0,.6), inset 0 -4px 8px rgba(0,0,0,.3), inset 0 3px 4px rgba(255,255,255,.6); }
+.wheel-btn:active { transform: scale(.95); }
+.wod-card { margin-top: 14px; }
