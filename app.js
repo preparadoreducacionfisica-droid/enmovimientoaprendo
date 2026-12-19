@@ -82,7 +82,7 @@ async function loadAll() {
   ]);
   S.profiles = p.data || []; S.tests = t.data || []; S.records = r.data || [];
   S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
-  const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(300);
+  const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000);
   S.sessions = ses.data || [];
   await loadPlan();
   await applySeeds();
@@ -316,7 +316,11 @@ function viewRec() {
   const latest = cards[0];
   const rest = cards.slice(1).sort((a, b) => a.t.name.localeCompare(b.t.name, 'es'));
   const medal = (n) => medalB(n);
+  const found = foundPBs();
   return `<h1>Mis récords</h1><p class="sub">Tu sala de trofeos. Toca una marca para ver su evolución.</p>
+    ${found.length ? `<div class="found"><div class="found-h">${G.spark} Encontrado en tus entrenos</div>${found.map((f) => `<div class="found-r">
+      <div class="grow"><b>${esc(f.t.name)} · ${fmtVal(f.secs, 'time')}</b><span>${shortDate(f.day)} · ${f.km.toLocaleString('es-ES')} km${f.prev ? ' · tu marca: ' + fmtVal(f.prev, 'time') : ''}</span></div>
+      <button class="btn" data-act="save-found" data-t="${f.t.id}" data-v="${f.secs}" data-d="${f.day}">Guardar</button><button class="link small" data-act="skip-found" data-k="${f.key}" style="color:var(--muted)">${G.x}</button></div>`).join('')}</div>` : ''}
     ${latest ? `<div class="pb-hero" data-act="open-test" data-id="${latest.t.id}">
         <div class="pb-tag">Último récord</div>
         <div class="pb-name"><span class="tile3d gold">${ICON[latest.t.kind] || ''}</span>${esc(latest.t.name)}</div>
@@ -330,6 +334,22 @@ function viewRec() {
         <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
       </div>`).join('')}</div>` : ''}
     ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}`;
+}
+
+function foundPBs() {
+  let skip = []; try { skip = JSON.parse(localStorage.getItem('ema-skip-pb') || '[]'); } catch {}
+  const out = [];
+  S.tests.filter((t) => testKm(t) >= 3 && visTest(t)).forEach((t) => {
+    const d = testKm(t), cur = bests(S.me.id).get(`${S.me.id}|${t.id}`);
+    const cand = S.sessions.filter((x) => x.user_id === S.me.id && ['rodaje', 'larga', 'fartlek'].includes(x.type) && x.data?.secs > 0 && x.data.km >= d * 0.995 && x.data.km <= d * 1.035)
+      .sort((a, b) => a.data.secs - b.data.secs)[0];
+    if (!cand) return;
+    const key = `${t.id}|${cand.day}|${cand.data.secs}`;
+    if (skip.includes(key) || (cur && Number(cur.value) <= cand.data.secs)) return;
+    if (S.records.some((r) => r.user_id === S.me.id && r.test_id === t.id && r.day === cand.day)) return;
+    out.push({ t, secs: cand.data.secs, day: cand.day, km: cand.data.km, prev: cur ? Number(cur.value) : 0, key });
+  });
+  return out.slice(0, 4);
 }
 
 function viewRank() {
@@ -572,7 +592,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 38</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 39</p>`;
 }
 
 function openSessionForm() {
@@ -1272,6 +1292,11 @@ $app.addEventListener('click', async (e) => {
   if (a === 'wk') { S.selDay = addDays(S.selDay, Number(el.dataset.n)); render(); }
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
+  if (a === 'save-found') { el.disabled = true;
+    const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: Number(el.dataset.t), value: Number(el.dataset.v), day: el.dataset.d, note: 'Desde tus entrenos' }).select().single();
+    if (error) { el.disabled = false; return toast('No se pudo guardar'); }
+    S.records.push(data); toast('¡Nueva mejor marca!'); render(); }
+  if (a === 'skip-found') { let k = []; try { k = JSON.parse(localStorage.getItem('ema-skip-pb') || '[]'); } catch {} k.push(el.dataset.k); try { localStorage.setItem('ema-skip-pb', JSON.stringify(k)); } catch {} render(); }
   if (a === 'open-test') openTest(Number(el.dataset.id));
   if (a === 'import') importPlan();
 });
