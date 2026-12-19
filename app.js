@@ -18,6 +18,8 @@ const G = {
 };
 const I3 = { run: '01', sprint: '02', road: '03', wave: '04', hybrid: '05', timer: '06', flame: '07', barbell: '08', shoe: '09', ski: '10', row: '11', bike: '12', jump: '13', ball: '14', kettle: '15', walk: '16', sled: '17', dumbbell: '18', mic: '19', spark: '20', trophy: '21', medal: '22' };
 const i3 = (k) => `<img class="i3d" src="icons/3d/${I3[k] || '07'}.webp" alt="" decoding="async" draggable="false">`;
+const hm = (m, big) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60, sm = (t) => (big ? `<small>${t}</small>` : `<small class="u">${t}</small>`);
+  return h ? `${h}${sm('h')} ${r}${sm('min')}` : `${r}${sm('min')}`; };
 const rpeBadge = (n) => (n ? `<span class="rpe-b" style="--p:${n * 10}%;--h:${130 - n * 13}">${n}</span>` : '');
 const medalB = (n) => `<span class="md md${n <= 3 ? n : 0}">${n}</span>`;
 
@@ -238,7 +240,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
           ${kmPrevFull > 0 || kmPrev > 0 ? `<div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>` : `<div class="hx-delta up">${km > 0 ? '¡Semana en marcha!' : 'Semana por estrenar'}<small>la semana pasada no registraste km</small></div>`}
-          <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b data-count="${Math.round(mins)}">${Math.round(mins)}</b><span>minutos</span></div>${rpe ? `<div><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
+          <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${rpe ? `<div><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
           ${kmPrevFull > 0 ? `<div class="hx-goal">${Math.round((km / kmPrevFull) * 100)}% de tus ${fmt1(kmPrevFull)} km de la semana pasada</div>` : ''}
         </div>
       </div>
@@ -613,7 +615,7 @@ function viewSes() {
   return `<h1>Entrenos</h1>
     <div class="wk3d">
       <div class="wk-top"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small> km</small></div><div class="sl">Esta semana</div></div>
-        <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}<small>'</small></div><div class="sl">Minutos</div></div></div>
+        <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${hm(mins, true)}</div><div class="sl">Tiempo</div></div></div>
       <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
@@ -621,7 +623,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 49</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 50</p>`;
 }
 
 function openSessionForm() {
