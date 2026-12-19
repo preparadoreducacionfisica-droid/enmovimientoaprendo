@@ -142,8 +142,8 @@ function render() {
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
     `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div></nav>`
     + (S.tab === 'rec' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
-  if (S.tab === 'hoy' && !S.run && S._anim !== S.tab) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
-  S._anim = S.tab;
+  if (S.tab === 'hoy' && S._anim !== S.tab + S.run) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
+  S._anim = S.tab + S.run;
 }
 
 function itemCard(it) {
@@ -200,22 +200,11 @@ function viewHoy() {
   const wkDone = wk.filter((i) => i.done).length;
   const pbs = bests(S.me.id).size;
   const [q, who] = quoteOfDay();
-  if (S.run) {
-    const runs = visSessions(); const wkR = runs.filter((x) => x.day >= mon);
-    const kmW = wkR.reduce((a, x) => a + sesKm(x), 0); const last = runs[0];
-    const kmM = runs.filter((x) => x.day >= addDays(today, -30)).reduce((a, x) => a + sesKm(x), 0);
-    const bestRun = [...bests(S.me.id).values()].filter((r) => isRunTest(testById(r.test_id))).sort((a, b) => b.day.localeCompare(a.day))[0];
-    return `<div class="run-hero"><div class="rh-k">${kmW.toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small>km</small></div><div class="rh-l">esta semana · ${kmM.toLocaleString('es-ES', { maximumFractionDigits: 0 })} km en 30 días</div></div>
-      ${last ? `<h2>Última salida</h2>${'<div data-act="open-session" data-id="' + last.id + '" class="s3d" style="--c:' + STYPES[last.type].color + '"><div class="s3d-ic">' + STYPES[last.type].icon + '</div><div class="grow"><div class="s3d-type">' + STYPES[last.type].label + ' · ' + esc(niceDate(last.day)) + '</div><div class="s3d-title">' + esc(sessionTitle(last)) + '</div></div></div>'}` : ''}
-      ${bestRun ? `<h2>Último récord</h2><div class="card row" data-act="open-test" data-id="${bestRun.test_id}"><div class="grow"><div class="muted small">${esc(testById(bestRun.test_id).name)}</div><b style="font-size:24px">${fmtVal(bestRun.value, 'time')}</b> <span class="rpace">${paceOf(testById(bestRun.test_id), bestRun.value)}</span></div><span class="muted small">${shortDate(bestRun.day)}</span></div>` : ''}
-      ${upcoming.length ? `<h2>Próximas carreras</h2>${upcoming.map((i) => `<div class="card row"><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}
-      <button class="btn block big" data-act="new-session" style="margin-top:18px">Registrar carrera</button>`;
-  }
   return homeTop(today, mon, first, items, upcoming, q, who);
 }
 
 function homeTop(today, mon, first, items, upcoming, q, who) {
-  const all = S.sessions;
+  const all = visSessions();
   const days = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(mon, n));
   const wk = all.filter((x) => x.day >= mon && x.day <= addDays(mon, 6));
   const prevMon = addDays(mon, -7), dow = Math.max(0, Math.round((parseDay(today) - parseDay(mon)) / 864e5));
@@ -239,7 +228,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
       <h1>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
     <div class="hx">
       <div class="hx-top">
-        <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/></linearGradient></defs>
+        <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
           <circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/></svg>
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
@@ -583,7 +572,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 36</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 37</p>`;
 }
 
 function openSessionForm() {

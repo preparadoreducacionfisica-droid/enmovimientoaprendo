@@ -676,3 +676,7 @@ nav.tabs button.on svg.ms { width: 30px; height: 30px; padding: 4px; }
 .wod-refs b { display:block; font-size:15px; font-weight:900; }
 .wod-refs span { font-size:10.5px; color: var(--muted); text-transform: uppercase; letter-spacing:.06em; font-weight:700; }
 .wod-calc { margin-top:8px; font-size:14px; color: var(--gold); min-height: 18px; }
+body.run-mode .hb.sel i { background: linear-gradient(180deg, #eaff9e, #c6ff3d 55%, #7fb800); box-shadow: 0 8px 18px -6px rgba(198,255,61,.55); }
+body.run-mode .hb.sel em, body.run-mode .hb.sel span { color: #c6ff3d; }
+body.run-mode .hx { background: radial-gradient(120% 90% at 0% 0%, rgba(198,255,61,.12), transparent 55%), linear-gradient(160deg, #161927, #0d0f18); }
+body.run-mode .hx-ring svg { filter: drop-shadow(0 6px 14px rgba(198,255,61,.22)); }
