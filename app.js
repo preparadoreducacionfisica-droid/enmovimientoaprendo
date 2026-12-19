@@ -337,22 +337,15 @@ function viewRec() {
           <div class="grow" style="min-width:0"><div class="rc-v">${fmtVal(r.value, t.kind)}${paceOf(t, r.value) ? ` <span class="rpace">${paceOf(t, r.value)}</span>` : ''}</div><div class="rc-n">${esc(r.note || '')}${r.note ? ' · ' : ''}${shortDate(r.day)}</div></div>
           ${i > 0 ? `<span class="rc-gap">+${fmtVal(Math.abs(r.value - list[0].value), t.kind === 'time' ? 'time' : t.kind)}</span>` : '<span class="rc-gap pb">PB</span>'}</div>`).join('')}</div>`).join('')}`;
   }
-  return `<h1>Mis récords</h1>${tabs}<p class="sub">Tu sala de trofeos. Toca una marca para ver su evolución.</p>
+  return `<h1>Mis récords</h1>${tabs}
     ${found.length ? `<div class="found"><div class="found-h">${G.spark} Encontrado en tus entrenos</div>${found.map((f) => `<div class="found-r">
       <div class="grow"><b>${esc(f.t.name)} · ${fmtVal(f.secs, 'time')}</b><span>${shortDate(f.day)} · ${f.km.toLocaleString('es-ES')} km${f.prev ? ' · tu marca: ' + fmtVal(f.prev, 'time') : ''}</span></div>
       <button class="btn" data-act="save-found" data-t="${f.t.id}" data-v="${f.secs}" data-d="${f.day}">Guardar</button><button class="link small" data-act="skip-found" data-k="${f.key}" style="color:var(--muted)">${G.x}</button></div>`).join('')}</div>` : ''}
-    ${latest ? `<div class="pb-hero" data-act="open-test" data-id="${latest.t.id}">
-        <div class="pb-tag">Último récord</div>
-        <div class="pb-name"><span class="tile3d gold">${testIcon(latest.t)}</span>${esc(latest.t.name)}</div>
-        <div class="pb-val">${fmtVal(latest.r.value, latest.t.kind)}</div>${paceOf(latest.t, latest.r.value) ? `<div class="rpace gold">${paceOf(latest.t, latest.r.value)}</div>` : ''}
-        <div class="pb-meta">${shortDate(latest.r.day)} · ${medal(latest.rank)} en el grupo${latest.trend ? ' · ' + latest.trend : ''}</div>
-      </div>` : ''}
-    ${rest.length ? `<div class="grid2">${rest.map(({ t, r, trend, n, rank }) => `
-      <div class="rec" data-act="open-test" data-id="${t.id}">
-        <div class="rec-top"><span class="name"><span class="tile3d t-${t.kind}">${testIcon(t)}</span>${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
-        <div class="val">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="rpace">${paceOf(t, r.value)}</div>` : ''}
-        <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
-      </div>`).join('')}</div>` : ''}
+    <div class="rl">${[latest, ...rest].filter(Boolean).map(({ t, r, trend, n, rank }, i) => `<div class="rl-r ${i === 0 ? 'last' : ''}" data-act="open-test" data-id="${t.id}">
+      <span class="rl-i">${testIcon(t)}</span>
+      <div class="grow" style="min-width:0"><div class="rl-n"><span>${esc(t.name)}</span>${i === 0 ? '<em>Último</em>' : ''}</div><div class="rl-d">${shortDate(r.day)}${n > 1 ? ` · ${n} registros` : ''}${trend ? ` · <span class="up">${trend}</span>` : ''}</div></div>
+      <div class="rl-v"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? `<span>${paceOf(t, r.value)}</span>` : ''}</div>
+      <span class="rl-m">${medalB(rank)}</span></div>`).join('')}</div>
     ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}
     <button class="link small" data-act="rec-import" style="display:block;margin:18px auto 0;color:var(--gold)">${G.upload} Importar marcas (CSV)</button>`;
 }
@@ -625,7 +618,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 44</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 45</p>`;
 }
 
 function openSessionForm() {
