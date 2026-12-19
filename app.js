@@ -353,7 +353,8 @@ function viewRec() {
         <div class="val">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="rpace">${paceOf(t, r.value)}</div>` : ''}
         <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
       </div>`).join('')}</div>` : ''}
-    ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}`;
+    ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}
+    <button class="link small" data-act="rec-import" style="display:block;margin:18px auto 0;color:var(--gold)">${G.upload} Importar marcas (CSV)</button>`;
 }
 
 const REC_CATS = ['Running', 'Hyrox', 'DEKA', 'Hybrid Day', 'CrossFit', 'Otros'];
@@ -624,7 +625,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 42</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 43</p>`;
 }
 
 function openSessionForm() {
@@ -1029,6 +1030,37 @@ function stravaToSessions(text) {
     return { user_id: S.me.id, day, type: 'fuerza', data: { title: `${type}${name && name !== type ? ' · ' + name : ''}${km ? ` · ${km} km` : ''}`, min: secs ? Math.round(secs / 60) : null }, note: null };
   }).filter(Boolean);
 }
+function openRecordsImport() {
+  const bg = sheet(`<h3>Importar marcas</h3>
+    <p class="muted small">Sube un archivo <b>.csv</b> con una marca por línea: <b>prueba;tiempo;fecha;nota</b>. Ej.: <i>Hyrox Dobles;1:01:56;2025-03-22;Hyrox Málaga</i>. No se duplica lo que ya tengas.</p>
+    <label class="ai-big" for="ri-file" style="margin-top:14px"><span>${G.upload}</span>Elegir archivo CSV</label><input type="file" id="ri-file" accept=".csv,.txt,text/csv,text/plain" hidden>
+    <div id="ri-list"></div>`);
+  bg.querySelector('#ri-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return; const $l = bg.querySelector('#ri-list');
+    const lines = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const rows = lines.map((ln) => ln.split(/;|\t/).map((x) => x.trim())).filter((c) => c.length >= 3 && !/^prueba$/i.test(c[0])).map(([name, val, day, note]) => {
+      const t = S.tests.find((z) => z.name.toLowerCase() === name.toLowerCase());
+      const kind = t ? t.kind : /\d+:\d+/.test(val) ? 'time' : 'reps';
+      const v = parseVal(val, kind), d = /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : (day.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) || []).slice(1).reverse().map((x) => x.padStart(2, '0')).join('-');
+      const dup = t && S.records.some((r) => r.user_id === S.me.id && r.test_id === t.id && Number(r.value) === v && r.day === d);
+      return { name, t, kind, v, d, note: note || null, ok: v > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d) && !dup, dup };
+    });
+    const ok = rows.filter((r) => r.ok);
+    $l.innerHTML = `<div class="sx-sec" style="margin-top:14px">${rows.map((r) => `<div class="rc-r"><span class="rc-pos">${r.ok ? G.check : G.x}</span><div class="grow"><div class="rc-v" style="font-size:16px">${esc(r.name)} · ${r.v > 0 ? fmtVal(r.v, r.kind) : esc('?')}</div><div class="rc-n">${esc(r.note || '')} · ${esc(r.d || 'sin fecha')}${r.dup ? ' · ya la tienes' : !r.ok ? ' · revisa tiempo o fecha' : ''}</div></div></div>`).join('')}</div>
+      ${ok.length ? `<button class="btn block big" id="ri-go" style="margin-top:12px">Importar ${ok.length} marca${ok.length > 1 ? 's' : ''}</button>` : '<p class="muted small">No hay marcas nuevas para importar.</p>'}`;
+    const go = bg.querySelector('#ri-go'); if (!go) return;
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'Importando…';
+      for (const r of ok) {
+        let t = r.t || S.tests.find((z) => z.name.toLowerCase() === r.name.toLowerCase());
+        if (!t) { const c = await sb.from('tests').insert({ name: r.name, kind: r.kind, lower_is_better: r.kind === 'time', created_by: S.me.id }).select().single(); if (c.error) continue; t = c.data; S.tests.push(t); }
+        const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: t.id, value: r.v, day: r.d, note: r.note }).select().single();
+        if (!error) S.records.push(data);
+      }
+      bg.remove(); toast(`${ok.length} marcas importadas`); S.tab = 'rec'; render();
+    };
+  };
+}
 function openStravaImport() {
   const bg = sheet(`<h3>Importar actividades</h3>
     <p class="muted small">Sube el <b>activities.csv</b> de Strava o cualquier CSV de tu reloj o app con <b>fecha, distancia y tiempo</b>. No se duplica lo que ya tengas.</p>
@@ -1327,6 +1359,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'wk') { S.selDay = addDays(S.selDay, Number(el.dataset.n)); render(); }
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
+  if (a === 'rec-import') openRecordsImport();
   if (a === 'save-found') { el.disabled = true;
     const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: Number(el.dataset.t), value: Number(el.dataset.v), day: el.dataset.d, note: 'Desde tus entrenos' }).select().single();
     if (error) { el.disabled = false; return toast('No se pudo guardar'); }
