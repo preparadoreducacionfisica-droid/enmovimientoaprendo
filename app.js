@@ -621,7 +621,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 47</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 48</p>`;
 }
 
 function openSessionForm() {
@@ -1027,6 +1027,8 @@ function stravaToSessions(text) {
   }).filter(Boolean);
 }
 function openSettings() {
+  const open = document.querySelector('.sheet-bg.st-sheet');
+  if (open) { open.remove(); document.body.classList.remove('st-open'); return; }
   const me = S.me || {}; let gender = me.gender || '', avatar = me.avatar || null;
   const yr = new Date().getFullYear(), mine = S.sessions.filter((x) => x.user_id === me.id && x.day.startsWith(String(yr)));
   const kmTot = mine.reduce((a, x) => a + sesKm(x), 0), hTot = mine.reduce((a, x) => a + sesMin(x), 0) / 60;
@@ -1047,6 +1049,8 @@ function openSettings() {
       <div class="st-row"><span>Strava · Salud</span><span class="muted small">Próximamente</span></div>
       <button class="st-row st-out" id="st-out">Cerrar sesión</button>
     </div>`);
+  bg.classList.add('st-sheet'); document.body.classList.add('st-open');
+  new MutationObserver((m, o) => { if (!bg.isConnected) { document.body.classList.remove('st-open'); o.disconnect(); } }).observe(document.body, { childList: true });
   bg.querySelector('#st-gender').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; gender = b.dataset.g; bg.querySelectorAll('#st-gender button').forEach((x) => x.classList.toggle('on', x === b)); };
   bg.querySelector('#st-run').onclick = (e) => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); S.run = on; try { localStorage.setItem('ema-run', on ? '1' : '0'); } catch {} };
   bg.querySelector('#st-photo').onchange = async (e) => {
