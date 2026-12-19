@@ -141,7 +141,9 @@ function render() {
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
     `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div></nav>`
-    + (S.tab === 'rec' || S.tab === 'hoy' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
+    + (S.tab === 'rec' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
+  if (S.tab === 'hoy' && !S.run && S._anim !== S.tab) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
+  S._anim = S.tab;
 }
 
 function itemCard(it) {
@@ -209,21 +211,69 @@ function viewHoy() {
       ${upcoming.length ? `<h2>Próximas carreras</h2>${upcoming.map((i) => `<div class="card row"><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}
       <button class="btn block big" data-act="new-session" style="margin-top:18px">Registrar carrera</button>`;
   }
-  const pct = wk.length ? Math.round((wkDone / wk.length) * 100) : 0;
-  return `<div class="hero">
-      <div class="brand light">EnMovimiento<b>Aprendo</b></div>
-      <h1>Hola${first ? ', ' + esc(first) : ''}</h1>
-      <p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <div class="stats">
-        <div class="stat"><span class="tile3d t-time">${G.run}</span><div class="sv">${S.sessions.filter((x) => x.day >= mon).reduce((a, x) => a + sesKm(x), 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small style="font-size:13px"> km</small></div><div class="sl">Esta semana</div>${wk.length ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</div>
-        <div class="stat"><span class="tile3d t-flame">${G.flame}</span><div class="sv">${streak()}</div><div class="sl">Racha de días</div></div>
-        <div class="stat"><span class="tile3d gold">${G.trophy}</span><div class="sv">${pbs}</div><div class="sl">Récords</div></div>
+  return homeTop(today, mon, first, items, upcoming, q, who);
+}
+
+function homeTop(today, mon, first, items, upcoming, q, who) {
+  const all = S.sessions;
+  const days = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(mon, n));
+  const wk = all.filter((x) => x.day >= mon && x.day <= addDays(mon, 6));
+  const prevMon = addDays(mon, -7), dow = Math.max(0, Math.round((parseDay(today) - parseDay(mon)) / 864e5));
+  const prevSame = all.filter((x) => x.day >= prevMon && x.day <= addDays(prevMon, dow));
+  const km = wk.reduce((a, x) => a + sesKm(x), 0), kmPrev = prevSame.reduce((a, x) => a + sesKm(x), 0);
+  const kmPrevFull = all.filter((x) => x.day >= prevMon && x.day < mon).reduce((a, x) => a + sesKm(x), 0);
+  const mins = wk.reduce((a, x) => a + sesMin(x), 0);
+  const rp = wk.filter((x) => x.rpe), rpe = rp.length ? rp.reduce((a, x) => a + x.rpe, 0) / rp.length : 0;
+  const diff = km - kmPrev;
+  const goal = kmPrevFull > 0 ? kmPrevFull : Math.max(km, 1), pct = Math.min(1, km / goal);
+  const perKm = days.map((d) => all.filter((x) => x.day === d).reduce((a, x) => a + sesKm(x), 0));
+  const perMin = days.map((d) => all.filter((x) => x.day === d).reduce((a, x) => a + sesMin(x), 0));
+  const mx = Math.max(1, ...perKm), mxm = Math.max(1, ...perMin);
+  const sel = S.homeDay && days.includes(S.homeDay) ? S.homeDay : today;
+  const selS = all.filter((x) => x.day === sel);
+  const fmt1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const R = 54, C = 2 * Math.PI * R;
+  const last = all[0];
+  const sCard = (x) => { const t = STYPES[x.type] || STYPES.fuerza;
+    return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(t.label)}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${fmt1(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; };
+  return `<div class="hx-head"><div class="brand light">EnMovimiento<b>Aprendo</b></div>
+      <h1>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+    <div class="hx">
+      <div class="hx-top">
+        <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/></linearGradient></defs>
+          <circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/></svg>
+          <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
+        <div class="hx-side">
+          <div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>
+          <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b data-count="${Math.round(mins)}">${Math.round(mins)}</b><span>minutos</span></div>${rpe ? `<div><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
+          ${kmPrevFull > 0 ? `<div class="hx-goal">${Math.round((km / kmPrevFull) * 100)}% de tus ${fmt1(kmPrevFull)} km de la semana pasada</div>` : ''}
+        </div>
       </div>
+      <div class="hx-bars">${days.map((d, i) => { const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : 3;
+        return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? '' : perMin[i] ? 'gym' : ''}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
+      <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
+        ${selS.length ? selS.map(sCard).join('') : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
     </div>
-    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>
+    <div class="hx-acts">
+      <button data-act="ai-paste"><span class="tile3d gold">${G.mic}</span><b>Registrar</b><small>voz, foto o texto</small></button>
+      <button data-act="gen"><span class="tile3d t-time">${G.spark}</span><b>Crear</b><small>entreno con IA</small></button>
+      <button data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>benchmarks</small></button>
+    </div>
     <h2>Te toca hoy</h2>
-    ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Descansa o sal a disfrutar.</div>`}
+    ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
+    ${last && !selS.includes(last) ? `<h2>Última sesión</h2>${sCard(last)}` : ''}
+    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
+}
+
+function countUp() {
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const to = Number(el.dataset.count); if (!(to > 0)) return;
+    const dec = to % 1 ? 1 : 0, t0 = performance.now(), dur = 900;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = (to * e).toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }
 
 function dotsFor(day) {
@@ -521,7 +571,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 32</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 33</p>`;
 }
 
 function openSessionForm() {
@@ -681,7 +731,7 @@ function openSummary(x, fresh) {
   const motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión dura y bien hecha. Suma.' : vol || reps ? 'Trabajo hecho. Constancia > intensidad.' : 'Un día más en la cuenta. Sigue.';
   const bg = sheet(`<div class="sx-hero" style="--c:${t.color}">
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
-        ${x.rpe ? `<div class="sx-rpe">${rpeBadge(x.rpe)}<span>esfuerzo</span></div>` : ''}</div>
+        ${x.rpe ? `<div class="sx-rpe">${rpeBadge(x.rpe)}<span>RPE</span></div>` : ''}</div>
       <div class="sx-title">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
       ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> recorridos` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
@@ -1165,6 +1215,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'strava') openStravaImport();
   if (a === 'open-session') { const x = S.sessions.find((z) => z.id === Number(el.dataset.id)); if (x) openSummary(x); }
   if (a === 'next-quote') { S.qOff++; render(); }
+  if (a === 'home-day') { S.homeDay = el.dataset.d; render(); if (navigator.vibrate) navigator.vibrate(8); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
   if (a === 'new-item') openItemForm(S.selDay);
   if (a === 'del-item') {
