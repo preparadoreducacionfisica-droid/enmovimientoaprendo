@@ -315,8 +315,9 @@ function viewStats() {
     const nPB = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id))).length;
     const kmM = volOf(periodOf('mes', 0)).km;
     const nProg = [...new Set(S.records.filter((r) => r.user_id === S.me.id).map((r) => r.test_id))].filter((id) => S.records.filter((r) => r.user_id === S.me.id && r.test_id === id).length >= 2).length;
-    const items = [['mt', 'trophy', 'Mejores tiempos', `${nPB} marcas`], ['vol', 'road', 'Volumen', `${kmM.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km este mes · compara semanas y meses`], ['prog', 'sprint', 'Progreso', nProg ? `${nProg} pruebas con evolución` : 'Cómo mejoran tus marcas']];
-    return `<h1>Estadísticas</h1><div class="sm">${items.map(([k, ic, t, sub]) => `<button class="sm-r" data-act="stat-tab" data-k="${k}"><span class="sm-i">${i3(ic)}</span><div class="grow"><b>${t}</b><small>${esc(sub)}</small></div><span class="sm-c">›</span></button>`).join('')}</div>`;
+    const f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['prog', 'sprint', '#2c2c2e', 'Progreso', String(nProg || '')]];
+    return `<h1>Estadísticas</h1><div class="ios">${items.map(([k, ic, col, t, v]) => `<button class="ios-r" data-act="stat-tab" data-k="${k}"><span class="ios-i" style="background:${col}">${i3(ic)}</span><span class="ios-t">${t}</span><span class="ios-v">${esc(v)}</span><span class="ios-c">›</span></button>`).join('')}</div>`;
   }
   const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso' }[S.statTab];
   const body = S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
@@ -697,7 +698,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 54</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 55</p>`;
 }
 
 function openSessionForm() {

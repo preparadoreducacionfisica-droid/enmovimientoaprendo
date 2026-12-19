@@ -869,3 +869,12 @@ body.run-mode .vb.sel i { background: linear-gradient(180deg, #eaff9e, #c6ff3d 5
 .sm-r small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .sm-c { color: var(--gold); font-size: 26px; font-weight: 300; }
 .sm-back { background: none; border: 0; color: var(--gold); font: inherit; font-size: 14px; font-weight: 700; padding: 4px 0; cursor: pointer; }
+.ios { margin-top: 14px; background: #1c1c1e; border-radius: 14px; overflow: hidden; }
+.ios-r { display: flex; align-items: center; gap: 14px; width: 100%; height: 56px; padding: 0 14px; background: none; border: 0; color: #fff; font: inherit; text-align: left; cursor: pointer; position: relative; }
+.ios-r + .ios-r::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; height: 0.5px; background: rgba(255,255,255,.14); }
+.ios-r:active { background: rgba(255,255,255,.06); }
+.ios-i { width: 32px; height: 32px; border-radius: 8px; flex: none; display: grid; place-items: center; padding: 3px; box-sizing: border-box; }
+.ios-i .i3d { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.ios-t { flex: 1; font-size: 17px; font-weight: 500; }
+.ios-v { color: #8e8e93; font-size: 16px; }
+.ios-c { color: #5a5a5f; font-size: 24px; font-weight: 300; margin-left: 4px; }
