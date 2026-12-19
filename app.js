@@ -380,6 +380,8 @@ const STYPES = {
   rodaje: { label: 'Rodaje', icon: '🏃', color: '#1a5cff' },
   series: { label: 'Series', icon: '⚡', color: '#f43f5e' },
   larga: { label: 'Tirada larga', icon: '🛣️', color: '#7c3aed' },
+  fartlek: { label: 'Fartlek', icon: '🌊', color: '#0891b2' },
+  hibrido: { label: 'Híbrido', icon: '⚔️', color: '#111827' },
   emom: { label: 'EMOM', icon: '⏱️', color: '#f59e0b' },
   amrap: { label: 'AMRAP', icon: '🔥', color: '#ea580c' },
   fuerza: { label: 'Fuerza / Otro', icon: '🏋️', color: '#0f766e' },
@@ -397,6 +399,8 @@ function sessionMetrics(x) {
     return [['Series', `${d.reps} × ${d.dist} m`], ['Media', avg ? fmtVal(avg, 'time') : '—'], ['Mejor', best ? fmtVal(best, 'time') : '—'],
       ['Ritmo medio', avg ? pace(avg, d.dist / 1000) : '—'], ['Volumen', `${km.toLocaleString('es-ES')} km`], ['Recuperación', d.rest || '—']];
   }
+  if (x.type === 'fartlek') return [['Distancia', d.km ? `${d.km} km` : '—'], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Ritmo', d.km && d.secs ? pace(d.secs, d.km) : '—'], ['Cambios', d.changes || '—'], ['Estructura', d.detail || '—']];
+  if (x.type === 'hibrido') return [['Rondas', d.rounds || 1], ['Bloques', (d.blocks || []).length], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Carrera', d.km ? `${d.km} km` : '—']];
   if (x.type === 'emom') return [['Duración', `${d.min} min`], ['Rondas', `${d.rounds ?? d.min}/${d.min}`], ['Trabajo', d.work || '—']];
   if (x.type === 'amrap') return [['Duración', `${d.min} min`], ['Resultado', `${d.rounds || 0} rondas${d.reps ? ' + ' + d.reps + ' reps' : ''}`], ['Trabajo', d.work || '—']];
   return [['Sesión', d.title || '—'], ['Duración', d.min ? `${d.min} min` : '—']];
@@ -406,27 +410,40 @@ function sessionTitle(x) {
   if (x.type === 'rodaje' || x.type === 'larga') return `${d.km} km · ${pace(d.secs, d.km)}`;
   if (x.type === 'series') return `${d.reps} × ${d.dist} m`;
   if (x.type === 'emom') return `EMOM ${d.min}'`;
+  if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
+  if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') return `AMRAP ${d.min}' · ${d.rounds || 0} rondas`;
-  return d.title || 'Sesión';
+  const tt = d.title || 'Sesión'; return tt.length > 42 ? tt.slice(0, 40) + '…' : tt;
 }
 
+const runKm = (blocks) => blocks.filter(isRun).reduce((a, b) => { const m = b.match(/(\d+(?:[.,]\d+)?)\s*(km|m)\b/i); if (!m) return a; const v = Number(m[1].replace(',', '.')); return a + (m[2].toLowerCase() === 'km' ? v : v / 1000); }, 0);
+const sesKm = (x) => (x.type === 'series' ? (x.data.dist * x.data.reps) / 1000 : Number(x.data.km || 0));
+const sesMin = (x) => (x.data.secs ? x.data.secs / 60 : Number(x.data.min || 0));
+const isRun = (b) => /\b(km|m)\b.*\b(run|carrera|correr|corriendo)\b|\b(run|carrera|correr)\b|^\s*\d+([.,]\d+)?\s*(km|m)\s*$/i.test(b);
 function viewSes() {
-  const mon = mondayOf(iso(new Date()));
+  const today = iso(new Date()), mon = mondayOf(today);
   const wk = S.sessions.filter((x) => x.day >= mon);
-  const km = wk.reduce((a, x) => a + (x.type === 'series' ? (x.data.dist * x.data.reps) / 1000 : Number(x.data.km || 0)), 0);
-  const mins = wk.reduce((a, x) => a + (x.data.secs ? x.data.secs / 60 : Number(x.data.min || 0)), 0);
-  return `<h1>Entrenos</h1><p class="sub">Registra tu sesión en segundos y mira el trabajo hecho.</p>
-    <div class="wk-card"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km</div><div class="sl">Esta semana</div></div>
-      <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
+  const km = wk.reduce((a, x) => a + sesKm(x), 0), mins = wk.reduce((a, x) => a + sesMin(x), 0);
+  const days = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(mon, n));
+  const perDay = days.map((d) => S.sessions.filter((x) => x.day === d).reduce((a, x) => a + sesMin(x) + 1, 0));
+  const max = Math.max(30, ...perDay);
+  const groups = []; S.sessions.forEach((x) => { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.items.push(x); else groups.push({ day: x.day, items: [x] }); });
+  const card = (x) => { const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
+    const chips = x.type === 'hibrido' ? (d.blocks || []).slice(0, 5).map((b) => `<span class="bk ${isRun(b) ? 'run' : ''}">${esc(b)}</span>`).join('') + ((d.blocks || []).length > 5 ? `<span class="bk">+${d.blocks.length - 5}</span>` : '') : '';
+    const title = x.type === 'fuerza' && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
+    return `<div class="s3d" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
+      <div class="s3d-ic">${t.icon}</div>
+      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(t.label)}</div><div class="s3d-title">${esc(title)}</div>${chips ? `<div class="bks">${chips}</div>` : ''}</div>
+      <div class="s3d-side">${sesKm(x) ? `<b>${sesKm(x).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b><span>km</span>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}</b><span>min</span>` : ''}${x.rpe ? `<em>${RPE[x.rpe - 1]}</em>` : ''}</div></div>`; };
+  return `<h1>Entrenos</h1>
+    <div class="wk3d">
+      <div class="wk-top"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small> km</small></div><div class="sl">Esta semana</div></div>
+        <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}<small>'</small></div><div class="sl">Minutos</div></div></div>
+      <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
+    </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
-    <h2>Historial</h2>
-    <p class="muted small" style="text-align:center;margin:-4px 0 0">versión 14</p>
-    ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
-      <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
-        <div class="ses-ic">${t.icon}</div>
-        <div class="grow"><div class="muted small">${esc(t.label)} · ${esc(niceDate(x.day))}</div><b>${esc(sessionTitle(x))}</b></div>
-        ${x.rpe ? `<span class="rpe">${RPE[x.rpe - 1]} ${x.rpe}</span>` : ''}
-      </div>`; }).join('') : `<div class="card empty">Aún no has registrado sesiones.</div>`}`;
+    ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 15</p>`;
 }
 
 function openSessionForm() {
@@ -456,9 +473,16 @@ function openSessionForm() {
     fuerza: `<label>Qué has hecho</label><input id="f-title" placeholder="Pierna: sentadilla 5×5 a 100 kg"><label>Duración (min)</label><input id="f-min" inputmode="numeric" placeholder="60">`,
   };
   F.larga = F.rodaje;
+  F.fartlek = F.rodaje + `<div class="grid2"><div><label>Nº de cambios</label><input id="f-ch" inputmode="numeric" placeholder="8"></div><div><label>Estructura</label><input id="f-det" placeholder="1' fuerte / 1' suave"></div></div>`;
+  F.hibrido = `<label>Nombre (opcional)</label><input id="f-name" placeholder="Simulacro Hyrox, Murph…">
+    <div class="grid2"><div><label>Rondas</label><input id="f-rounds" inputmode="numeric" placeholder="2"></div><div><label>Tiempo total</label><input id="f-t" inputmode="decimal" placeholder="38:20"></div></div>
+    <label>Bloques (uno por línea)</label><textarea id="f-blocks" rows="5" placeholder="1 km run&#10;30 sentadillas&#10;500 m remo&#10;50 m burpees"></textarea>`;
   const val = (id) => bg.querySelector('#' + id)?.value?.trim() || '';
   const read = () => {
     if (type === 'rodaje' || type === 'larga') return { km: Number(val('f-km').replace(',', '.')), secs: parseVal(val('f-t'), 'time') };
+    if (type === 'fartlek') return { km: Number(val('f-km').replace(',', '.')) || null, secs: parseVal(val('f-t'), 'time') || null, changes: Number(val('f-ch')) || null, detail: val('f-det') || null };
+    if (type === 'hibrido') { const blocks = val('f-blocks').split('\n').map((x) => x.trim()).filter(Boolean);
+      return { name: val('f-name') || null, rounds: Number(val('f-rounds')) || 1, secs: parseVal(val('f-t'), 'time') || null, blocks, km: runKm(blocks) * (Number(val('f-rounds')) || 1) || null }; }
     if (type === 'series') return { reps: Number(val('f-reps')), dist: Number(val('f-dist')), times: parseTimes(val('f-times')), rest: val('f-rest') || null };
     if (type === 'emom') return { min: Number(val('f-min')), rounds: val('f-rounds') ? Number(val('f-rounds')) : Number(val('f-min')), work: val('f-work') || null };
     if (type === 'amrap') return { min: Number(val('f-min')), rounds: Number(val('f-rounds')) || 0, reps: Number(val('f-reps2')) || 0, work: val('f-work') || null };
@@ -488,6 +512,8 @@ function openSessionForm() {
       if (d.times.length === 1 && d.reps > 1) d.times = Array(d.reps).fill(d.times[0]);
     }
     if ((type === 'emom' || type === 'amrap') && !(d.min > 0)) return (err.textContent = 'Pon los minutos.');
+    if (type === 'hibrido' && !d.blocks.length) return (err.textContent = 'Añade al menos un bloque.');
+    if (type === 'fartlek' && !(d.km || d.secs)) return (err.textContent = 'Pon distancia o tiempo.');
     if (type === 'fuerza' && !d.title) return (err.textContent = 'Escribe qué has hecho.');
     const row = { user_id: S.me.id, day: val('s-day'), type, data: d, rpe: Number($r.value), note: val('s-note') || null };
     const { data, error } = await sb.from('sessions').insert(row).select().single();
@@ -506,6 +532,10 @@ function openSummary(x, fresh) {
       <span class="bt">${fmtVal(v, 'time')}</span><i style="height:${Math.round(35 + 65 * (1 - (v - min) / ((max - min) || 1)))}%"></i><span class="bn">${i + 1}</span></div>`).join('')}</div>
       <p class="muted small">Barra más alta = serie más rápida · en azul tu mejor serie</p>`;
   }
+  if (x.type === 'hibrido' && d.blocks?.length) {
+    bars = `<h2>${d.rounds > 1 ? d.rounds + ' rondas de' : 'Bloques'}</h2><div class="tl">${d.blocks.map((b, i) => `<div class="tl-i ${isRun(b) ? 'run' : ''}"><span class="tl-n">${i + 1}</span><span class="tl-ic">${isRun(b) ? '🏃' : '💥'}</span><b>${esc(b)}</b></div>`).join('')}</div>`;
+  }
+  if (x.type === 'fuerza' && d.title) bars = `<div class="card" style="margin-top:12px;white-space:pre-wrap">${esc(d.title)}</div>`;
   const bg = sheet(`<div class="sum-hero" style="--c:${t.color}">
       <div class="pb-tag">${fresh ? '¡Buen trabajo! 💥' : esc(niceDate(x.day))}</div>
       <div class="sum-type">${t.icon} ${esc(t.label)}</div>
@@ -531,6 +561,8 @@ const AI_PROMPT = `Eres mi asistente de entrenamiento. Cuando te mande un audio,
 Tipos posibles y campos:
 - Rodaje o tirada larga: {"tipo":"rodaje" o "larga","fecha":"AAAA-MM-DD","km":10,"tiempo":"45:30"}
 - Series: {"tipo":"series","fecha":"AAAA-MM-DD","series":8,"metros":400,"tiempos":["1:22","1:21"],"recuperacion":"90 s"}
+- Fartlek: {"tipo":"fartlek","fecha":"AAAA-MM-DD","km":8,"tiempo":"40:00","cambios":8,"estructura":"1' fuerte / 1' suave"}
+- Entreno híbrido o circuito (estilo Hyrox: carrera + estaciones): {"tipo":"hibrido","fecha":"AAAA-MM-DD","nombre":"Simulacro","rondas":2,"bloques":["1 km run","30 sentadillas","500 m remo"],"tiempo":"38:20","km_carrera":3}
 - EMOM: {"tipo":"emom","fecha":"AAAA-MM-DD","minutos":20,"rondas":20,"trabajo":"12 wall balls + 10 burpees"}
 - AMRAP: {"tipo":"amrap","fecha":"AAAA-MM-DD","minutos":15,"rondas":6,"reps":12,"trabajo":"..."}
 - Fuerza u otro: {"tipo":"fuerza","fecha":"AAAA-MM-DD","titulo":"Sentadilla 5x5 a 100 kg","minutos":60}
@@ -538,7 +570,7 @@ Tipos posibles y campos:
 
 Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
 
-MUY IMPORTANTE: usa solo los datos que yo diga o que salgan en la imagen; no inventes ni redondees nada. Si cuento varias cosas (por ejemplo calentamiento + series + un récord), crea un objeto para cada una. Si algo no encaja en ningún tipo, usa "fuerza" con un "titulo" que lo resuma con mis palabras. Escribe la "nota" con mis palabras.
+MUY IMPORTANTE: usa solo los datos que yo diga o que salgan en la imagen; no inventes ni redondees nada. Si cuento varias cosas (por ejemplo calentamiento + series + un récord), crea un objeto para cada una. "Fartlek" siempre es tipo fartlek. Si mezcla carrera con ejercicios o estaciones, es "hibrido" y cada ejercicio va como un bloque corto («1 km run», «30 sentadillas», «30 m zancadas 20 kg»), sin repetir los bloques de cada ronda. Si algo no encaja en ningún tipo, usa "fuerza" con un "titulo" que lo resuma con mis palabras. Escribe la "nota" con mis palabras.
 
 Ejemplo: «hoy 10 minutos de calentamiento y luego 6 por 1000 a 3:45, 3:43, 3:44, 3:40, 3:41 y 3:38 con 2 minutos de descanso, muy cansado» →
 [{"tipo":"series","series":6,"metros":1000,"tiempos":["3:45","3:43","3:44","3:40","3:41","3:38"],"recuperacion":"2 min","sensacion":8,"nota":"10 min de calentamiento, muy cansado"}]`;
@@ -552,6 +584,9 @@ function aiToSession(o) {
     const reps = Number(o.series), times = (Array.isArray(o.tiempos) ? o.tiempos : [o.tiempos]).map((x) => parseVal(x, 'time')).filter((x) => x > 0);
     return { ...base, type: 'series', data: { reps, dist: Number(o.metros), times: times.length === 1 && reps > 1 ? Array(reps).fill(times[0]) : times, rest: o.recuperacion || null } };
   }
+  if (t === 'fartlek') return { ...base, type: 'fartlek', data: { km: Number(String(o.km || '').replace(',', '.')) || null, secs: parseVal(o.tiempo, 'time') || null, changes: Number(o.cambios) || null, detail: o.estructura || null } };
+  if (t === 'hibrido' || t === 'híbrido' || t === 'circuito') { const blocks = (o.bloques || []).map(String); const rounds = Number(o.rondas) || 1;
+    return { ...base, type: 'hibrido', data: { name: o.nombre || null, rounds, secs: parseVal(o.tiempo, 'time') || null, blocks, km: Number(o.km_carrera) || runKm(blocks) * rounds || null } }; }
   if (t === 'emom') return { ...base, type: 'emom', data: { min: Number(o.minutos), rounds: Number(o.rondas ?? o.minutos), work: o.trabajo || null } };
   if (t === 'amrap') return { ...base, type: 'amrap', data: { min: Number(o.minutos), rounds: Number(o.rondas) || 0, reps: Number(o.reps) || 0, work: o.trabajo || null } };
   if (t === 'fuerza' || t === 'otro') return { ...base, type: 'fuerza', data: { title: o.titulo || 'Sesión', min: Number(o.minutos) || null } };
