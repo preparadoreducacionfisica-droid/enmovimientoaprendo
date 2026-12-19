@@ -7,7 +7,7 @@ const $app = document.getElementById('app');
 // ---------- Estado ----------
 const S = {
   session: null, me: null, tab: 'hoy',
-  tests: [], profiles: [], plan: [], records: [],
+  tests: [], profiles: [], plan: [], records: [], sessions: [], qOff: 0,
   calMode: 'semana', selDay: iso(new Date()), monthRef: firstOfMonth(new Date()),
   rankTest: null, authMode: 'login',
 };
@@ -67,6 +67,8 @@ async function loadAll() {
   ]);
   S.profiles = p.data || []; S.tests = t.data || []; S.records = r.data || [];
   S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
+  const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(300);
+  S.sessions = ses.data || [];
   await loadPlan();
 }
 async function loadPlan() {
@@ -94,6 +96,7 @@ const I = {
   hoy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   rec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
+  ses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M7 21l3-6 3 2v5M10 15l1-5 4 2 3-1M6 12l3-3 3 1"/></svg>',
   rank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V12M12 20V4M20 20v-6"/></svg>',
   admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
@@ -101,12 +104,13 @@ const I = {
 // ---------- Render principal ----------
 function render() {
   if (!S.session) return renderAuth();
-  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Calendario', I.cal], ['rec', 'Récords', I.rec], ['rank', 'Ranking', I.rank]];
+  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rec', 'Récords', I.rec], ['rank', 'Ranking', I.rank]];
   if (S.me?.is_admin) tabs.push(['admin', 'Planes', I.admin]);
   let body = '';
   if (S.tab === 'hoy') body = viewHoy();
   if (S.tab === 'cal') body = viewCal();
   if (S.tab === 'rec') body = viewRec();
+  if (S.tab === 'ses') body = viewSes();
   if (S.tab === 'rank') body = viewRank();
   if (S.tab === 'admin') body = viewAdmin();
   $app.innerHTML = body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
@@ -126,12 +130,19 @@ function itemCard(it) {
 const QUOTES = [
   ['Primero tienes que ser constante para luego poder ser excepcional.', 'Alex Hormozi'],
   ['No necesitas ser listo. Necesitas ser constante.', 'Alex Hormozi'],
+  ['El volumen anula la suerte.', 'Alex Hormozi'],
   ['Sin esfuerzo, el talento solo te lleva hasta cierto punto.', 'Gary Vaynerchuk'],
+  ['El legado vale más que el dinero.', 'Gary Vaynerchuk'],
   ['La disciplina es libertad.', 'Jocko Willink'],
-  ['Odié cada minuto de entrenamiento, pero me dije: no abandones. Sufre ahora y vive el resto de tu vida como un campeón.', 'Muhammad Ali'],
   ['¿Quién va a cargar los barcos?', 'David Goggins'],
+  ['Cuando crees que has terminado, solo vas por el 40 % de lo que tu cuerpo es capaz.', 'David Goggins'],
+  ['Stay hard.', 'David Goggins'],
+  ['Odié cada minuto de entrenamiento, pero me dije: no abandones. Sufre ahora y vive el resto de tu vida como un campeón.', 'Muhammad Ali'],
+  ['Ningún ser humano tiene límites.', 'Eliud Kipchoge'],
+  ['Todos sufrimos una de dos cosas: el dolor de la disciplina o el dolor del arrepentimiento.', 'Jim Rohn'],
+  ['Las últimas tres o cuatro repeticiones son las que hacen crecer el músculo.', 'Arnold Schwarzenegger'],
 ];
-function quoteOfDay() { const d = parseDay(iso(new Date())); const n = Math.floor(d.getTime() / 864e5); return QUOTES[((n % QUOTES.length) + QUOTES.length) % QUOTES.length]; }
+function quoteOfDay() { const d = parseDay(iso(new Date())); const n = Math.floor(d.getTime() / 864e5); const k = n + S.qOff; return QUOTES[((k % QUOTES.length) + QUOTES.length) % QUOTES.length]; }
 function streak() {
   const doneDays = new Set(S.plan.filter((i) => i.done).map((i) => i.day));
   let d = iso(new Date()), n = 0; if (!doneDays.has(d)) d = addDays(d, -1);
@@ -159,7 +170,7 @@ function viewHoy() {
         <div class="stat"><div class="sv">🏆 ${pbs}</div><div class="sl">Récords</div></div>
       </div>
     </div>
-    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><span>— ${esc(who)}</span></div>
+    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Descansa o sal a disfrutar.</div>`}
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
@@ -364,6 +375,155 @@ function openItemForm(day) {
   });
 }
 
+// ---------- Sesiones de entrenamiento (running, series, EMOM, AMRAP…) ----------
+const STYPES = {
+  rodaje: { label: 'Rodaje', icon: '🏃', color: '#1a5cff' },
+  series: { label: 'Series', icon: '⚡', color: '#f43f5e' },
+  larga: { label: 'Tirada larga', icon: '🛣️', color: '#7c3aed' },
+  emom: { label: 'EMOM', icon: '⏱️', color: '#f59e0b' },
+  amrap: { label: 'AMRAP', icon: '🔥', color: '#ea580c' },
+  fuerza: { label: 'Fuerza / Otro', icon: '🏋️', color: '#0f766e' },
+};
+const RPE = ['😴', '🙂', '🙂', '😊', '😤', '😤', '🥵', '🥵', '💀', '💀'];
+const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
+const parseTimes = (str) => String(str || '').split(/[\s,;]+/).map((x) => parseVal(x, 'time')).filter((x) => isFinite(x) && x > 0);
+
+function sessionMetrics(x) {
+  const d = x.data || {};
+  if (x.type === 'rodaje' || x.type === 'larga') return [['Distancia', `${d.km} km`], ['Tiempo', fmtVal(d.secs, 'time')], ['Ritmo', pace(d.secs, d.km)]];
+  if (x.type === 'series') {
+    const t = d.times || [], avg = t.length ? t.reduce((a, b) => a + b, 0) / t.length : 0;
+    const best = t.length ? Math.min(...t) : 0, km = (d.dist * d.reps) / 1000;
+    return [['Series', `${d.reps} × ${d.dist} m`], ['Media', avg ? fmtVal(avg, 'time') : '—'], ['Mejor', best ? fmtVal(best, 'time') : '—'],
+      ['Ritmo medio', avg ? pace(avg, d.dist / 1000) : '—'], ['Volumen', `${km.toLocaleString('es-ES')} km`], ['Recuperación', d.rest || '—']];
+  }
+  if (x.type === 'emom') return [['Duración', `${d.min} min`], ['Rondas', `${d.rounds ?? d.min}/${d.min}`], ['Trabajo', d.work || '—']];
+  if (x.type === 'amrap') return [['Duración', `${d.min} min`], ['Resultado', `${d.rounds || 0} rondas${d.reps ? ' + ' + d.reps + ' reps' : ''}`], ['Trabajo', d.work || '—']];
+  return [['Sesión', d.title || '—'], ['Duración', d.min ? `${d.min} min` : '—']];
+}
+function sessionTitle(x) {
+  const d = x.data || {};
+  if (x.type === 'rodaje' || x.type === 'larga') return `${d.km} km · ${pace(d.secs, d.km)}`;
+  if (x.type === 'series') return `${d.reps} × ${d.dist} m`;
+  if (x.type === 'emom') return `EMOM ${d.min}'`;
+  if (x.type === 'amrap') return `AMRAP ${d.min}' · ${d.rounds || 0} rondas`;
+  return d.title || 'Sesión';
+}
+
+function viewSes() {
+  const mon = mondayOf(iso(new Date()));
+  const wk = S.sessions.filter((x) => x.day >= mon);
+  const km = wk.reduce((a, x) => a + (x.type === 'series' ? (x.data.dist * x.data.reps) / 1000 : Number(x.data.km || 0)), 0);
+  const mins = wk.reduce((a, x) => a + (x.data.secs ? x.data.secs / 60 : Number(x.data.min || 0)), 0);
+  return `<h1>Entrenos</h1><p class="sub">Registra tu sesión en segundos y mira el trabajo hecho.</p>
+    <div class="wk-card"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km</div><div class="sl">Esta semana</div></div>
+      <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
+    <button class="btn block big" data-act="new-session">+ Registrar sesión</button>
+    <h2>Historial</h2>
+    ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
+      <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
+        <div class="ses-ic">${t.icon}</div>
+        <div class="grow"><div class="muted small">${esc(t.label)} · ${esc(niceDate(x.day))}</div><b>${esc(sessionTitle(x))}</b></div>
+        ${x.rpe ? `<span class="rpe">${RPE[x.rpe - 1]} ${x.rpe}</span>` : ''}
+      </div>`; }).join('') : `<div class="card empty">Aún no has registrado sesiones.</div>`}`;
+}
+
+function openSessionForm() {
+  let type = 'rodaje';
+  const bg = sheet(`<h3>Registrar sesión</h3>
+    <div class="chips" id="s-types">${Object.entries(STYPES).map(([k, t]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${t.icon} ${t.label}</button>`).join('')}</div>
+    <div id="s-fields"></div>
+    <div class="live" id="s-live"></div>
+    <label>¿Cómo te has sentido? <b id="s-rpev">6</b>/10 <span id="s-rpee">😤</span></label>
+    <input id="s-rpe" type="range" min="1" max="10" value="6" style="padding:0">
+    <label>Fecha</label><input id="s-day" type="date" value="${iso(new Date())}">
+    <label>Nota (opcional)</label><input id="s-note" placeholder="Ej.: con viento, piernas cargadas…">
+    <div id="s-err" class="err"></div>
+    <button class="btn block big" id="s-save" style="margin-top:16px">Guardar sesión</button>`);
+  const $f = bg.querySelector('#s-fields'), $live = bg.querySelector('#s-live');
+  const F = {
+    rodaje: `<div class="grid2"><div><label>Distancia (km)</label><input id="f-km" inputmode="decimal" placeholder="10"></div><div><label>Tiempo</label><input id="f-t" inputmode="decimal" placeholder="45:30"></div></div>`,
+    larga: '',
+    series: `<div class="grid2"><div><label>Nº de series</label><input id="f-reps" inputmode="numeric" placeholder="8"></div><div><label>Distancia (m)</label><input id="f-dist" inputmode="numeric" placeholder="400"></div></div>
+      <label>Tiempos de cada serie</label><input id="f-times" inputmode="decimal" placeholder="1:22 1:21 1:20 1:19… (o solo la media)">
+      <label>Recuperación</label><input id="f-rest" placeholder="90 s · 1' trote">`,
+    emom: `<div class="grid2"><div><label>Minutos</label><input id="f-min" inputmode="numeric" placeholder="20"></div><div><label>Rondas completadas</label><input id="f-rounds" inputmode="numeric" placeholder="20"></div></div>
+      <label>Qué hacías cada minuto</label><input id="f-work" placeholder="12 wall balls + 10 burpees">`,
+    amrap: `<div class="grid2"><div><label>Minutos</label><input id="f-min" inputmode="numeric" placeholder="15"></div><div><label>Rondas</label><input id="f-rounds" inputmode="numeric" placeholder="6"></div></div>
+      <label>Reps extra</label><input id="f-reps2" inputmode="numeric" placeholder="12">
+      <label>Ejercicios</label><input id="f-work" placeholder="10 KB swings + 10 box jumps + 200 m">`,
+    fuerza: `<label>Qué has hecho</label><input id="f-title" placeholder="Pierna: sentadilla 5×5 a 100 kg"><label>Duración (min)</label><input id="f-min" inputmode="numeric" placeholder="60">`,
+  };
+  F.larga = F.rodaje;
+  const val = (id) => bg.querySelector('#' + id)?.value?.trim() || '';
+  const read = () => {
+    if (type === 'rodaje' || type === 'larga') return { km: Number(val('f-km').replace(',', '.')), secs: parseVal(val('f-t'), 'time') };
+    if (type === 'series') return { reps: Number(val('f-reps')), dist: Number(val('f-dist')), times: parseTimes(val('f-times')), rest: val('f-rest') || null };
+    if (type === 'emom') return { min: Number(val('f-min')), rounds: val('f-rounds') ? Number(val('f-rounds')) : Number(val('f-min')), work: val('f-work') || null };
+    if (type === 'amrap') return { min: Number(val('f-min')), rounds: Number(val('f-rounds')) || 0, reps: Number(val('f-reps2')) || 0, work: val('f-work') || null };
+    return { title: val('f-title'), min: Number(val('f-min')) || null };
+  };
+  const live = () => {
+    const d = read(); let h = '';
+    if ((type === 'rodaje' || type === 'larga') && d.km && d.secs) h = `Ritmo: <b>${pace(d.secs, d.km)}</b>`;
+    if (type === 'series' && d.reps && d.dist) {
+      const t = d.times; h = `Volumen: <b>${((d.reps * d.dist) / 1000).toLocaleString('es-ES')} km</b>`;
+      if (t.length) { const avg = t.reduce((a, b) => a + b, 0) / t.length; h += ` · Media <b>${fmtVal(avg, 'time')}</b> (${pace(avg, d.dist / 1000)})`; }
+    }
+    $live.innerHTML = h;
+  };
+  const paint = () => { $f.innerHTML = F[type]; bg.querySelectorAll('#s-types .chip').forEach((c) => c.classList.toggle('on', c.dataset.t === type)); live(); };
+  bg.querySelector('#s-types').addEventListener('click', (e) => { const c = e.target.closest('[data-t]'); if (c) { type = c.dataset.t; paint(); } });
+  $f.addEventListener('input', live);
+  const $r = bg.querySelector('#s-rpe');
+  $r.addEventListener('input', () => { bg.querySelector('#s-rpev').textContent = $r.value; bg.querySelector('#s-rpee').textContent = RPE[$r.value - 1]; });
+  paint();
+  bg.querySelector('#s-save').addEventListener('click', async () => {
+    const err = bg.querySelector('#s-err'); err.textContent = '';
+    const d = read();
+    if ((type === 'rodaje' || type === 'larga') && !(d.km > 0 && d.secs > 0)) return (err.textContent = 'Pon distancia y tiempo.');
+    if (type === 'series') {
+      if (!(d.reps > 0 && d.dist > 0)) return (err.textContent = 'Pon nº de series y distancia.');
+      if (d.times.length === 1 && d.reps > 1) d.times = Array(d.reps).fill(d.times[0]);
+    }
+    if ((type === 'emom' || type === 'amrap') && !(d.min > 0)) return (err.textContent = 'Pon los minutos.');
+    if (type === 'fuerza' && !d.title) return (err.textContent = 'Escribe qué has hecho.');
+    const row = { user_id: S.me.id, day: val('s-day'), type, data: d, rpe: Number($r.value), note: val('s-note') || null };
+    const { data, error } = await sb.from('sessions').insert(row).select().single();
+    if (error) return (err.textContent = 'No se pudo guardar. Inténtalo de nuevo.');
+    S.sessions.unshift(data); S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
+    bg.remove(); S.tab = 'ses'; render(); openSummary(data, true);
+  });
+}
+
+function openSummary(x, fresh) {
+  const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
+  let bars = '';
+  if (x.type === 'series' && d.times?.length) {
+    const max = Math.max(...d.times), min = Math.min(...d.times);
+    bars = `<h2>Serie a serie</h2><div class="bars">${d.times.map((v, i) => `<div class="b ${v === min ? 'best' : ''}">
+      <span class="bt">${fmtVal(v, 'time')}</span><i style="height:${Math.round(35 + 65 * (1 - (v - min) / ((max - min) || 1)))}%"></i><span class="bn">${i + 1}</span></div>`).join('')}</div>
+      <p class="muted small">Barra más alta = serie más rápida · en azul tu mejor serie</p>`;
+  }
+  const bg = sheet(`<div class="sum-hero" style="--c:${t.color}">
+      <div class="pb-tag">${fresh ? '¡Buen trabajo! 💥' : esc(niceDate(x.day))}</div>
+      <div class="sum-type">${t.icon} ${esc(t.label)}</div>
+      <div class="sum-title">${esc(sessionTitle(x))}</div>
+      ${x.rpe ? `<div class="pb-meta">Sensación ${RPE[x.rpe - 1]} ${x.rpe}/10</div>` : ''}
+    </div>
+    <div class="metrics">${sessionMetrics(x).map(([k, v]) => `<div class="m"><div class="mk">${esc(k)}</div><div class="mv">${esc(v)}</div></div>`).join('')}</div>
+    ${bars}
+    ${x.note ? `<div class="card"><div class="muted small">Nota</div>${esc(x.note)}</div>` : ''}
+    <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="link" id="sum-del" style="color:var(--muted)">Borrar</button></div>`);
+  bg.querySelector('#sum-ok').onclick = () => bg.remove();
+  bg.querySelector('#sum-del').onclick = async () => {
+    if (!confirm('¿Borrar esta sesión?')) return;
+    const { error } = await sb.from('sessions').delete().eq('id', x.id);
+    if (error) return toast('No se pudo borrar');
+    S.sessions = S.sessions.filter((z) => z.id !== x.id); bg.remove(); render();
+  };
+}
+
 // ---------- Importar plan (admin) ----------
 const KIND_MAP = { entreno: 'entreno', entrenamiento: 'entreno', carrera: 'carrera', competicion: 'carrera', 'competición': 'carrera', test: 'test', record: 'test', 'récord': 'test', descanso: 'descanso' };
 async function importPlan() {
@@ -427,6 +587,9 @@ $app.addEventListener('click', async (e) => {
     const { error } = await sb.from('plan_items').update({ done: it.done, done_at: it.done ? new Date().toISOString() : null }).eq('id', it.id);
     if (error) { it.done = !it.done; render(); toast('No se pudo guardar'); } else if (it.done) toast('¡Entreno hecho! 💪');
   }
+  if (a === 'new-session') openSessionForm();
+  if (a === 'open-session') { const x = S.sessions.find((z) => z.id === Number(el.dataset.id)); if (x) openSummary(x); }
+  if (a === 'next-quote') { S.qOff++; render(); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
   if (a === 'new-item') openItemForm(S.selDay);
   if (a === 'del-item') {
