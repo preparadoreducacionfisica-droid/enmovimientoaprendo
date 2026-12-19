@@ -615,7 +615,7 @@ function viewSes() {
   return `<h1>Entrenos</h1>
     <div class="wk3d">
       <div class="wk-top"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small> km</small></div><div class="sl">Esta semana</div></div>
-        <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${hm(mins, true)}</div><div class="sl">Tiempo</div></div></div>
+        <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv sv-t">${(() => { const m = Math.round(mins || 0), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}min` : `${m}min`; })()}</div><div class="sl">Tiempo</div></div></div>
       <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
@@ -623,7 +623,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 50</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 51</p>`;
 }
 
 function openSessionForm() {
