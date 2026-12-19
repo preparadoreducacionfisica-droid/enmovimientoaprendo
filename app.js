@@ -235,7 +235,7 @@ function viewHoy() {
       <h1>Hola${first ? ', ' + esc(first) : ''}</h1>
       <p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <div class="stats">
-        <div class="stat"><div class="sv">${wkDone}/${wk.length}</div><div class="sl">Semana</div><div class="bar"><i style="width:${pct}%"></i></div></div>
+        <div class="stat"><span class="tile3d t-time">${G.run}</span><div class="sv">${S.sessions.filter((x) => x.day >= mon).reduce((a, x) => a + sesKm(x), 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small style="font-size:13px"> km</small></div><div class="sl">Esta semana</div>${wk.length ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</div>
         <div class="stat"><span class="tile3d t-flame">${G.flame}</span><div class="sv">${streak()}</div><div class="sl">Racha de días</div></div>
         <div class="stat"><span class="tile3d gold">${G.trophy}</span><div class="sv">${pbs}</div><div class="sl">Récords</div></div>
       </div>
@@ -539,7 +539,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 26</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 27</p>`;
 }
 
 function openSessionForm() {
