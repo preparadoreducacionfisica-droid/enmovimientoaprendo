@@ -29,7 +29,7 @@ const S = {
   session: null, me: null, tab: 'hoy',
   tests: [], profiles: [], plan: [], records: [], sessions: [], qOff: 0, run: (() => { try { return localStorage.getItem('ema-run') === '1'; } catch { return false; } })(),
   calMode: 'semana', selDay: iso(new Date()), monthRef: firstOfMonth(new Date()),
-  rankTest: null, authMode: 'login', recCat: 'Todo', statTab: 'mt', volMode: 'mes', volOff: 0,
+  rankTest: null, authMode: 'login', recCat: 'Todo', statTab: '', volMode: 'mes', volOff: 0,
 };
 
 // ---------- Utilidades ----------
@@ -148,7 +148,7 @@ function render() {
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
     `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div></nav>`
-    + (S.tab === 'rec' && (S.statTab || 'mt') === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
+    + (S.tab === 'rec' && S.statTab === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
   if (S.tab === 'hoy' && S._anim !== S.tab + S.run) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
   S._anim = S.tab + S.run;
 }
@@ -311,10 +311,16 @@ function viewCal() {
 const ICON = { time: i3('timer'), reps: i3('flame'), kg: i3('dumbbell'), distance: i3('road') };
 const testIcon = (t) => { if (!t) return ''; const c = recCatT(t); return c === 'Running' ? i3('run') : c === 'Hyrox' || c === 'DEKA' || c === 'Hybrid Day' ? i3('medal') : c === 'CrossFit' ? i3('barbell') : ICON[t.kind] || i3('trophy'); };
 function viewStats() {
-  const tabsS = [['mt', 'Mejores tiempos'], ['vol', 'Volumen'], ['prog', 'Progreso']];
-  const seg = `<div class="seg st-seg2">${tabsS.map(([k, l]) => `<button data-act="stat-tab" data-k="${k}" class="${S.statTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (!S.statTab) {
+    const nPB = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id))).length;
+    const kmM = volOf(periodOf('mes', 0)).km;
+    const nProg = [...new Set(S.records.filter((r) => r.user_id === S.me.id).map((r) => r.test_id))].filter((id) => S.records.filter((r) => r.user_id === S.me.id && r.test_id === id).length >= 2).length;
+    const items = [['mt', 'trophy', 'Mejores tiempos', `${nPB} marcas`], ['vol', 'road', 'Volumen', `${kmM.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km este mes · compara semanas y meses`], ['prog', 'sprint', 'Progreso', nProg ? `${nProg} pruebas con evolución` : 'Cómo mejoran tus marcas']];
+    return `<h1>Estadísticas</h1><div class="sm">${items.map(([k, ic, t, sub]) => `<button class="sm-r" data-act="stat-tab" data-k="${k}"><span class="sm-i">${i3(ic)}</span><div class="grow"><b>${t}</b><small>${esc(sub)}</small></div><span class="sm-c">›</span></button>`).join('')}</div>`;
+  }
+  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso' }[S.statTab];
   const body = S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
-  return `<h1>Estadísticas</h1>${seg}${body}`;
+  return `<button class="sm-back" data-act="stat-tab" data-k="">‹ Estadísticas</button><h1 style="margin-top:2px">${T}</h1>${body}`;
 }
 const MONTHS_S = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function periodOf(mode, off) {
@@ -691,7 +697,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 53</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 54</p>`;
 }
 
 function openSessionForm() {
@@ -1434,7 +1440,7 @@ function renderAuth() {
 // ---------- Eventos ----------
 $app.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-tab],[data-act]'); if (!el) return;
-  if (el.dataset.tab) { S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.tab) { if (el.dataset.tab === 'rec') S.statTab = ''; S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
   const a = el.dataset.act;
   if (a === 'toggle') {
     const it = S.plan.find((i) => i.id === Number(el.dataset.id)); if (!it) return;

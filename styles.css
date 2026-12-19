@@ -860,3 +860,12 @@ body.run-mode .vb.sel i { background: linear-gradient(180deg, #eaff9e, #c6ff3d 5
 .pg-f { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
 .pg-f b { color: #fff; }
 .st-seg2 button { white-space: nowrap; font-size: 12.5px; padding-left: 6px; padding-right: 6px; }
+.sm { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.sm-r { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 18px; text-align: left; color: #fff; cursor: pointer; font: inherit;
+  background: linear-gradient(160deg, #171a28, #10121c); border: 1px solid rgba(255,255,255,.07); box-shadow: 0 16px 30px -22px rgba(0,0,0,.9); }
+.sm-r:active { transform: scale(.985); }
+.sm-i { width: 48px; height: 48px; flex: none; }
+.sm-r b { display: block; font-size: 17px; font-weight: 800; }
+.sm-r small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.sm-c { color: var(--gold); font-size: 26px; font-weight: 300; }
+.sm-back { background: none; border: 0; color: var(--gold); font: inherit; font-size: 14px; font-weight: 700; padding: 4px 0; cursor: pointer; }
