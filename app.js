@@ -623,7 +623,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 51</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 52</p>`;
 }
 
 function openSessionForm() {
@@ -1046,11 +1046,7 @@ function openSettings() {
       <div class="st-row"><span>Modo Run al abrir</span><button class="st-tg ${S.run ? 'on' : ''}" id="st-run"><i></i></button></div>
     </div>
     <div id="st-err" class="err"></div>
-    <button class="btn block big" id="st-save">Guardar cambios</button>
-    <div class="st-box" style="margin-top:14px">
-      <div class="st-row"><span>Strava · Salud</span><span class="muted small">Próximamente</span></div>
-      <button class="st-row st-out" id="st-out">Cerrar sesión</button>
-    </div>`);
+    <button class="btn block big" id="st-save">Guardar cambios</button>`);
   bg.classList.add('st-sheet'); document.body.classList.add('st-open');
   new MutationObserver((m, o) => { if (!bg.isConnected) { document.body.classList.remove('st-open'); o.disconnect(); } }).observe(document.body, { childList: true });
   bg.querySelector('#st-gender').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; gender = b.dataset.g; bg.querySelectorAll('#st-gender button').forEach((x) => x.classList.toggle('on', x === b)); };
@@ -1072,7 +1068,6 @@ function openSettings() {
     Object.assign(me, upd); const p = S.profiles.find((x) => x.id === me.id); if (p) Object.assign(p, upd);
     bg.remove(); toast('Perfil guardado'); render();
   };
-  bg.querySelector('#st-out').onclick = async () => { await sb.auth.signOut(); try { localStorage.clear(); } catch {} location.reload(); };
 }
 function openRecordsImport() {
   const bg = sheet(`<h3>Importar marcas</h3>
