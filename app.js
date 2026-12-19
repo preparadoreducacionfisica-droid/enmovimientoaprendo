@@ -697,4 +697,19 @@ async function start(session) {
 sb.auth.getSession().then(({ data }) => start(data.session));
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); if (ev === 'SIGNED_OUT') start(null); });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// Actualizaciones automáticas: al volver a la app busca versión nueva y recarga sola
+if ('serviceWorker' in navigator) {
+  let reloading = false;
+  navigator.serviceWorker.register('/sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+}
+// Al volver a la app, refresca datos (marcas de los demás, planes nuevos…)
+let lastLoad = Date.now();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && S.session && Date.now() - lastLoad > 60 * 1000) {
+    lastLoad = Date.now(); try { await loadAll(); render(); } catch {}
+  }
+});
