@@ -482,3 +482,40 @@ nav.tabs button svg { width: 22px; height: 22px; margin-bottom: 2px; }
 #app { padding-bottom: calc(96px + var(--safe-b)); }
 .fab { bottom: calc(84px + var(--safe-b)); padding: 12px 16px; }
 .run-hero { margin-top: 44px; }
+
+/* =========================================================
+   v9 · Iconos en 3D (piezas con relieve, brillo y extrusión)
+   ========================================================= */
+.s3d-ic, .tile3d { position: relative; overflow: hidden; }
+.s3d-ic::before, .tile3d::before { content: ""; position: absolute; left: 8%; right: 8%; top: 4%; height: 46%; border-radius: 14px 14px 40% 40%;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); pointer-events: none; }
+.s3d-ic::after, .tile3d::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 -6px 10px rgba(0,0,0,.28), inset 0 2px 1px rgba(255,255,255,.35); pointer-events: none; }
+.s3d-ic .ic, .tile3d .ic { position: relative; z-index: 1; stroke-width: 2.4;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)) drop-shadow(0 2px 0 rgba(0,0,0,.18)) drop-shadow(0 4px 5px rgba(0,0,0,.35)); }
+.s3d-ic { background: radial-gradient(120% 100% at 30% 0%, color-mix(in srgb, var(--c) 55%, white) 0%, var(--c) 45%, color-mix(in srgb, var(--c) 55%, black) 100%) !important; }
+
+.tile3d { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; margin-right: 8px; vertical-align: middle; color: #fff;
+  background: radial-gradient(120% 100% at 30% 0%, #8aa8ff, #4f7dff 45%, #2a3f99); box-shadow: 0 6px 12px -6px rgba(0,0,0,.8); }
+.tile3d .ic { width: 15px; height: 15px; }
+.tile3d.t-time { background: radial-gradient(120% 100% at 30% 0%, #9be7ff, #06b6d4 45%, #075e74); }
+.tile3d.t-reps { background: radial-gradient(120% 100% at 30% 0%, #ffb3c0, #f43f5e 45%, #8a1530); }
+.tile3d.t-kg { background: radial-gradient(120% 100% at 30% 0%, #d6dbe6, #94a3b8 45%, #3f4a5c); }
+.tile3d.t-distance { background: radial-gradient(120% 100% at 30% 0%, #c9b6ff, #8b5cf6 45%, #43237f); }
+.tile3d.t-flame { background: radial-gradient(120% 100% at 30% 0%, #ffd0a8, #f97316 45%, #8a3207); }
+.tile3d.gold { background: radial-gradient(120% 100% at 30% 0%, #fff1c9, #f5c76b 40%, #9a6a1a); color: #3a2604; }
+.tile3d.gold .ic { filter: drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.pb-name .tile3d { width: 30px; height: 30px; } .pb-name .tile3d .ic { width: 17px; height: 17px; }
+.stat .tile3d { width: 30px; height: 30px; margin: 0 0 6px; } .stat .tile3d .ic { width: 16px; height: 16px; }
+.rec-top .name { display: flex; align-items: center; }
+
+/* Avatares del ranking como esferas */
+.pod .av { background: radial-gradient(circle at 32% 28%, #b9ccff 0, #4f7dff 38%, #1c2c78 100%) !important; box-shadow: 0 10px 18px -8px rgba(0,0,0,.9), inset 0 -6px 10px rgba(0,0,0,.35), inset 0 3px 4px rgba(255,255,255,.45) !important; }
+.pod.p1 .av { background: radial-gradient(circle at 32% 28%, #fff4d1 0, #f5c76b 38%, #8a5c12 100%) !important; }
+.pos { box-shadow: inset 0 -3px 5px rgba(0,0,0,.35), inset 0 2px 2px rgba(255,255,255,.15); }
+.md { box-shadow: 0 4px 8px rgba(0,0,0,.6), inset 0 -3px 4px rgba(0,0,0,.3), inset 0 2px 2px rgba(255,255,255,.7) !important; }
+
+/* Menú: icono activo en pieza 3D */
+nav.tabs button.on svg { background: radial-gradient(120% 100% at 30% 0%, #fff1c9, #f5c76b 40%, #9a6a1a); color: #2a1b03 !important; border-radius: 10px; padding: 3px; width: 28px; height: 28px;
+  box-shadow: inset 0 -3px 5px rgba(0,0,0,.3), inset 0 2px 2px rgba(255,255,255,.6), 0 6px 12px -6px rgba(245,199,107,.6); }
+.run-mode nav.tabs button.on svg { background: radial-gradient(120% 100% at 30% 0%, #f2ffd0, #c6ff3d 40%, #5c8a0b); color: #0b1200 !important; }
+nav.tabs button svg { margin-bottom: 1px; }

@@ -212,8 +212,8 @@ function viewHoy() {
       <p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <div class="stats">
         <div class="stat"><div class="sv">${wkDone}/${wk.length}</div><div class="sl">Semana</div><div class="bar"><i style="width:${pct}%"></i></div></div>
-        <div class="stat"><div class="sv">${streak()}</div><div class="sl">Racha de días</div></div>
-        <div class="stat"><div class="sv">${pbs}</div><div class="sl">Récords</div></div>
+        <div class="stat"><span class="tile3d t-flame">${G.flame}</span><div class="sv">${streak()}</div><div class="sl">Racha de días</div></div>
+        <div class="stat"><span class="tile3d gold">${G.trophy}</span><div class="sv">${pbs}</div><div class="sl">Récords</div></div>
       </div>
     </div>
     <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>
@@ -272,13 +272,13 @@ function viewRec() {
   return `<h1>Mis récords</h1><p class="sub">Tu sala de trofeos. Toca una marca para ver su evolución.</p>
     ${latest ? `<div class="pb-hero" data-act="open-test" data-id="${latest.t.id}">
         <div class="pb-tag">Último récord</div>
-        <div class="pb-name">${ICON[latest.t.kind] || ''} ${esc(latest.t.name)}</div>
+        <div class="pb-name"><span class="tile3d gold">${ICON[latest.t.kind] || ''}</span>${esc(latest.t.name)}</div>
         <div class="pb-val">${fmtVal(latest.r.value, latest.t.kind)}</div>
         <div class="pb-meta">${shortDate(latest.r.day)} · ${medal(latest.rank)} en el grupo${latest.trend ? ' · ' + latest.trend : ''}</div>
       </div>` : ''}
     ${rest.length ? `<div class="grid2">${rest.map(({ t, r, trend, n, rank }) => `
       <div class="rec" data-act="open-test" data-id="${t.id}">
-        <div class="rec-top"><span class="name">${ICON[t.kind] || ''} ${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
+        <div class="rec-top"><span class="name"><span class="tile3d t-${t.kind}">${ICON[t.kind] || ''}</span>${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
         <div class="val">${fmtVal(r.value, t.kind)}</div>
         <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
       </div>`).join('')}</div>` : ''}
@@ -502,7 +502,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 20</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 21</p>`;
 }
 
 function openSessionForm() {
