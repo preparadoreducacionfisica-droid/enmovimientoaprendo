@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   if (text) parts.push({ text });
   if (media && mime) parts.push({ inline_data: { mime_type: mime, data: media } });
 
-  const models = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest'].filter(Boolean);
+  const models = [process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let attempt = 0;
   let last = '';

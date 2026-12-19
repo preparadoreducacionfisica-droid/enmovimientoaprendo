@@ -420,7 +420,7 @@ function viewSes() {
       <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
     <h2>Historial</h2>
-    <p class="muted small" style="text-align:center;margin:-4px 0 0">versión 12</p>
+    <p class="muted small" style="text-align:center;margin:-4px 0 0">versión 13</p>
     ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
       <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
         <div class="ses-ic">${t.icon}</div>
@@ -567,7 +567,7 @@ function openAIPaste() {
   const $st = bg.querySelector('#ai-status');
   const askAI = async (payload) => {
     bg.querySelector('#ai-err').textContent = '';
-    const t0 = Date.now(); let stage = 'Enviando';
+    const t0 = Date.now(); let stage = 'La IA está analizando';
     const tick = setInterval(() => { $st.innerHTML = `⏳ ${stage}… ${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
     const done = () => clearInterval(tick);
     try {
