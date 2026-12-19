@@ -521,7 +521,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 31</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 32</p>`;
 }
 
 function openSessionForm() {
@@ -968,17 +968,17 @@ const WODS = [
   { cat: 'CrossFit', name: 'DT', kind: 'time', format: '5 rondas for time', items: ['12 peso muerto 70/47 kg', '9 hang power clean', '6 push jerk'] },
   { cat: 'CrossFit', name: 'Murph', kind: 'time', format: 'For time · con chaleco 9/6 kg', items: ['1 milla (1,6 km) carrera', '100 dominadas', '200 flexiones', '300 sentadillas', '1 milla (1,6 km) carrera'] },
   // Hyrox
-  { cat: 'Hyrox', name: 'Simulacro Hyrox completo', kind: 'time', format: '8 × (1 km carrera + estación)', items: ['SkiErg 1000 m', 'Sled push 50 m', 'Sled pull 50 m', 'Burpee broad jump 80 m', 'Remo 1000 m', 'Farmers carry 200 m', 'Sandbag lunges 100 m', 'Wall balls 100'] },
+  { cat: 'Hyrox', name: 'Simulacro Hyrox completo', short: 'Hyrox completo', kind: 'time', format: '8 × (1 km carrera + estación)', items: ['SkiErg 1000 m', 'Sled push 50 m', 'Sled pull 50 m', 'Burpee broad jump 80 m', 'Remo 1000 m', 'Farmers carry 200 m', 'Sandbag lunges 100 m', 'Wall balls 100'] },
   { cat: 'Hyrox', name: 'Medio Hyrox', kind: 'time', format: '8 × (500 m carrera + media estación)', items: ['SkiErg 500 m', 'Sled push 25 m', 'Sled pull 25 m', 'Burpee broad jump 40 m', 'Remo 500 m', 'Farmers carry 100 m', 'Sandbag lunges 50 m', 'Wall balls 50'] },
-  { cat: 'Hyrox', name: 'Compromised running 4×', kind: 'time', format: '4 rondas for time', items: ['1 km carrera', 'Wall balls 25', '1 km carrera', 'Sandbag lunges 25 m'] },
+  { cat: 'Hyrox', name: 'Compromised running 4×', short: 'Compromised 4×', kind: 'time', format: '4 rondas for time', items: ['1 km carrera', 'Wall balls 25', '1 km carrera', 'Sandbag lunges 25 m'] },
   { cat: 'Hyrox', name: '100 wall balls', kind: 'time', format: 'For time', items: ['100 wall balls 6/4 kg'] },
-  { cat: 'Hyrox', name: 'Erg doble 1000/1000', kind: 'time', format: 'For time', items: ['SkiErg 1000 m', 'Remo 1000 m'] },
+  { cat: 'Hyrox', name: 'Erg doble 1000/1000', short: 'Erg doble', kind: 'time', format: 'For time', items: ['SkiErg 1000 m', 'Remo 1000 m'] },
   { cat: 'Hyrox', name: 'Roxzone 5×', kind: 'time', format: '5 rondas for time', items: ['500 m carrera', '20 burpee broad jump m', '20 wall balls'] },
   // Running
   { cat: 'Running', name: 'Test de Cooper', kind: 'reps', format: '12 min a tope · metros', items: ['Corre la máxima distancia en 12 minutos'] },
   { cat: 'Running', name: 'Yasso 800s', kind: 'time', format: '10 × 800 m · media', items: ['10 × 800 m', 'Recuperación: el mismo tiempo trotando'] },
   { cat: 'Running', name: '1 km a tope', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '1 km a máxima velocidad'] },
-  { cat: 'Running', name: '5K time trial', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '5 km a ritmo de carrera'] },
+  { cat: 'Running', name: '5K time trial', short: '5K a tope', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '5 km a ritmo de carrera'] },
 ];
 const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
 
@@ -993,7 +993,10 @@ function openRoulette() {
   const paint = () => {
     const L = list(), n = L.length, seg = 360 / n;
     $w.style.background = `conic-gradient(${L.map((w, i) => `${WCOL[w.cat]}${i % 2 ? '' : 'cc'} ${i * seg}deg ${(i + 1) * seg}deg`).join(',')})`;
-    $w.innerHTML = L.map((w, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(-118px) rotate(90deg)">${esc(w.name.length > 14 ? w.name.slice(0, 13) + '…' : w.name)}</span>`).join('');
+    const fs = n <= 6 ? 13 : n <= 12 ? 12 : 10;
+    $w.innerHTML = L.map((w, i) => { const a = i * seg + seg / 2, flip = a > 180;
+      const t = w.short || w.name, f = Math.max(9, Math.min(fs, Math.floor(84 / (0.62 * t.length))));
+      return `<span class="wl" style="transform:rotate(${a - 90}deg);font-size:${f}px"><b class="${flip ? 'fl' : ''}">${esc(t)}</b></span>`; }).join('');
   };
   paint();
   bg.querySelector('#rl-cats').onclick = (e) => { const c = e.target.closest('[data-c]'); if (!c || spinning) return; cat = c.dataset.c;

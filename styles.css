@@ -599,3 +599,9 @@ nav.tabs button.on svg.ms { width: 30px; height: 30px; padding: 4px; }
   box-shadow: 0 10px 20px rgba(0,0,0,.6), inset 0 -4px 8px rgba(0,0,0,.3), inset 0 3px 4px rgba(255,255,255,.6); }
 .wheel-btn:active { transform: scale(.95); }
 .wod-card { margin-top: 14px; }
+
+/* v11 ruleta: etiquetas radiales legibles */
+.wheel span.wl { position:absolute; left:50%; top:50%; width:92px; height:16px; margin:-8px 0 0 0; transform-origin:0 50%;
+  font-weight:900; color:#0b0c12; letter-spacing:-.01em; text-align:left; pointer-events:none; }
+.wheel span.wl b { display:block; position:absolute; left:46px; width:88px; height:16px; line-height:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; padding-right:4px; }
+.wheel span.wl b.fl { transform:rotate(180deg); text-align:left; padding:0 0 0 4px; }
