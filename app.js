@@ -24,7 +24,7 @@ const S = {
   session: null, me: null, tab: 'hoy',
   tests: [], profiles: [], plan: [], records: [], sessions: [], qOff: 0, run: (() => { try { return localStorage.getItem('ema-run') === '1'; } catch { return false; } })(),
   calMode: 'semana', selDay: iso(new Date()), monthRef: firstOfMonth(new Date()),
-  rankTest: null, authMode: 'login',
+  rankTest: null, authMode: 'login', recCat: 'Todo',
 };
 
 // ---------- Utilidades ----------
@@ -317,7 +317,21 @@ function viewRec() {
   const rest = cards.slice(1).sort((a, b) => a.t.name.localeCompare(b.t.name, 'es'));
   const medal = (n) => medalB(n);
   const found = foundPBs();
-  return `<h1>Mis récords</h1><p class="sub">Tu sala de trofeos. Toca una marca para ver su evolución.</p>
+  const myRecs = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id)));
+  const cats = REC_CATS.filter((c) => myRecs.some((r) => recCat(r) === c));
+  if (S.recCat !== 'Todo' && !cats.includes(S.recCat)) S.recCat = 'Todo';
+  const tabs = cats.length > 1 ? `<div class="chips rec-cats">${['Todo', ...cats].map((c) => `<button class="chip ${S.recCat === c ? 'on' : ''}" data-act="rec-cat" data-c="${c}">${c}${c !== 'Todo' ? ` <small>${myRecs.filter((r) => recCat(r) === c).length}</small>` : ''}</button>`).join('')}</div>` : '';
+  if (S.recCat !== 'Todo') {
+    const inCat = myRecs.filter((r) => recCat(r) === S.recCat);
+    const groups = [...new Set(inCat.map((r) => r.test_id))].map((id) => ({ t: testById(id), list: inCat.filter((r) => r.test_id === id).sort((a, b) => (testById(id).lower_is_better ? a.value - b.value : b.value - a.value)) }))
+      .sort((a, b) => (testKm(a.t) || 0) - (testKm(b.t) || 0) || a.t.name.localeCompare(b.t.name, 'es'));
+    return `<h1>Mis récords</h1>${tabs}
+      ${groups.map(({ t, list }) => `<div class="rc-g"><div class="rc-gh" data-act="open-test" data-id="${t.id}"><span class="tile3d t-${t.kind}">${ICON[t.kind] || ''}</span><b>${esc(t.name)}</b><span class="muted small">${list.length} ${list.length > 1 ? 'marcas' : 'marca'}</span></div>
+        ${list.map((r, i) => `<div class="rc-r ${i === 0 ? 'best' : ''}"><span class="rc-pos">${i === 0 ? medalB(1) : i + 1}</span>
+          <div class="grow" style="min-width:0"><div class="rc-v">${fmtVal(r.value, t.kind)}${paceOf(t, r.value) ? ` <span class="rpace">${paceOf(t, r.value)}</span>` : ''}</div><div class="rc-n">${esc(r.note || '')}${r.note ? ' · ' : ''}${shortDate(r.day)}</div></div>
+          ${i > 0 ? `<span class="rc-gap">+${fmtVal(Math.abs(r.value - list[0].value), t.kind === 'time' ? 'time' : t.kind)}</span>` : '<span class="rc-gap pb">PB</span>'}</div>`).join('')}</div>`).join('')}`;
+  }
+  return `<h1>Mis récords</h1>${tabs}<p class="sub">Tu sala de trofeos. Toca una marca para ver su evolución.</p>
     ${found.length ? `<div class="found"><div class="found-h">${G.spark} Encontrado en tus entrenos</div>${found.map((f) => `<div class="found-r">
       <div class="grow"><b>${esc(f.t.name)} · ${fmtVal(f.secs, 'time')}</b><span>${shortDate(f.day)} · ${f.km.toLocaleString('es-ES')} km${f.prev ? ' · tu marca: ' + fmtVal(f.prev, 'time') : ''}</span></div>
       <button class="btn" data-act="save-found" data-t="${f.t.id}" data-v="${f.secs}" data-d="${f.day}">Guardar</button><button class="link small" data-act="skip-found" data-k="${f.key}" style="color:var(--muted)">${G.x}</button></div>`).join('')}</div>` : ''}
@@ -336,6 +350,17 @@ function viewRec() {
     ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}`;
 }
 
+const REC_CATS = ['Running', 'Hyrox', 'DEKA', 'Hybrid Day', 'CrossFit', 'Otros'];
+function recCat(r) {
+  const t = testById(r.test_id); if (!t) return 'Otros';
+  const txt = `${t.name} ${r.note || ''}`;
+  if (/hybrid ?day|champions ?day/i.test(txt)) return 'Hybrid Day';
+  if (/deka/i.test(txt)) return 'DEKA';
+  if (/hyrox|skierg|remo|wall ?ball|roxzone|compromised|vcf|pft/i.test(t.name)) return 'Hyrox';
+  if (isRunTest(t) || /cooper|navette|friel|milla|1 km/i.test(t.name)) return 'Running';
+  if (WODS.some((w) => w.cat === 'CrossFit' && w.name === t.name)) return 'CrossFit';
+  return 'Otros';
+}
 function foundPBs() {
   let skip = []; try { skip = JSON.parse(localStorage.getItem('ema-skip-pb') || '[]'); } catch {}
   const out = [];
@@ -592,7 +617,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 40</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 41</p>`;
 }
 
 function openSessionForm() {
@@ -1280,6 +1305,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'next-quote') { S.qOff++; render(); }
   if (a === 'home-day') { S.homeDay = el.dataset.d; render(); if (navigator.vibrate) navigator.vibrate(8); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
+  if (a === 'rec-cat') { S.recCat = el.dataset.c; render(); window.scrollTo(0, 0); }
   if (a === 'new-item') openItemForm(S.selDay);
   if (a === 'del-item') {
     if (!confirm('¿Quitar este entreno del calendario?')) return;
