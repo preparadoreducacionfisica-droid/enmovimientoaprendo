@@ -420,7 +420,7 @@ function viewSes() {
       <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
     <h2>Historial</h2>
-    <p class="muted small" style="text-align:center;margin:-4px 0 0">versión 13</p>
+    <p class="muted small" style="text-align:center;margin:-4px 0 0">versión 14</p>
     ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
       <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
         <div class="ses-ic">${t.icon}</div>
@@ -536,7 +536,12 @@ Tipos posibles y campos:
 - Fuerza u otro: {"tipo":"fuerza","fecha":"AAAA-MM-DD","titulo":"Sentadilla 5x5 a 100 kg","minutos":60}
 - Marca o récord: {"tipo":"marca","fecha":"AAAA-MM-DD","prueba":"5K","resultado":"18:13"}
 
-Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.`;
+Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
+
+MUY IMPORTANTE: usa solo los datos que yo diga o que salgan en la imagen; no inventes ni redondees nada. Si cuento varias cosas (por ejemplo calentamiento + series + un récord), crea un objeto para cada una. Si algo no encaja en ningún tipo, usa "fuerza" con un "titulo" que lo resuma con mis palabras. Escribe la "nota" con mis palabras.
+
+Ejemplo: «hoy 10 minutos de calentamiento y luego 6 por 1000 a 3:45, 3:43, 3:44, 3:40, 3:41 y 3:38 con 2 minutos de descanso, muy cansado» →
+[{"tipo":"series","series":6,"metros":1000,"tiempos":["3:45","3:43","3:44","3:40","3:41","3:38"],"recuperacion":"2 min","sensacion":8,"nota":"10 min de calentamiento, muy cansado"}]`;
 
 function aiToSession(o) {
   const t = String(o.tipo || '').toLowerCase();
