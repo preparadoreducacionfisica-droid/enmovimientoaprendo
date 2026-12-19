@@ -523,3 +523,10 @@ nav.tabs button svg { margin-bottom: 1px; }
 html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 button, a, label, [data-act], [data-tab] { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 input, select, textarea { font-size: 16px !important; } /* evita que iPhone haga zoom al escribir */
+/* Datos de carrera a golpe de vista */
+.rstats { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.rstats span { display: flex; align-items: baseline; gap: 3px; font-size: 11px; color: #8e93a8; font-weight: 700; padding: 5px 9px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.06); }
+.rstats b { font-size: 15px; color: #fff; font-weight: 800; letter-spacing: -.01em; }
+.rstats .pace { background: color-mix(in srgb, var(--c) 18%, transparent); border-color: color-mix(in srgb, var(--c) 35%, transparent); }
+.rstats .pace b { color: color-mix(in srgb, var(--c) 55%, white); font-size: 16px; }
+.run-mode .rstats .pace { background: rgba(198,255,61,.12); border-color: rgba(198,255,61,.3); } .run-mode .rstats .pace b { color: #c6ff3d; }

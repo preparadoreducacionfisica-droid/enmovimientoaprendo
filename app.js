@@ -488,6 +488,18 @@ function sessionTitle(x) {
 }
 
 const runKm = (blocks) => blocks.filter(isRun).reduce((a, b) => { const m = b.match(/(\d+(?:[.,]\d+)?)\s*(km|m)\b/i); if (!m) return a; const v = Number(m[1].replace(',', '.')); return a + (m[2].toLowerCase() === 'km' ? v : v / 1000); }, 0);
+function runTitle(x) {
+  const d = x.data || {};
+  if (['rodaje', 'larga', 'fartlek'].includes(x.type) && d.km) return (x.note && x.note.length < 34 ? x.note : `${d.km.toLocaleString('es-ES')} km`);
+  return '';
+}
+function runStats(x) {
+  const d = x.data || {}; let a = [];
+  if (['rodaje', 'larga', 'fartlek'].includes(x.type) && d.km && d.secs) a = [[fmtVal(d.secs, 'time'), 'tiempo'], [fmtVal(d.secs / d.km, 'time'), '/km'], [d.km.toLocaleString('es-ES') + '', 'km']];
+  else if (x.type === 'series' && d.times?.length) { const avg = d.times.reduce((p, c) => p + c, 0) / d.times.length;
+    a = [[fmtVal(avg, 'time'), 'media serie'], [fmtVal(avg / (d.dist / 1000), 'time'), '/km'], [fmtVal(d.times.reduce((p, c) => p + c, 0), 'time'), 'en series']]; }
+  return a.length ? `<div class="rstats">${a.map(([v, l], i) => `<span class="${i === 1 ? 'pace' : ''}"><b>${v}</b>${l}</span>`).join('')}</div>` : '';
+}
 const sesKm = (x) => (x.type === 'series' ? (x.data.dist * x.data.reps) / 1000 : Number(x.data.km || 0));
 const sesMin = (x) => (x.data.secs ? x.data.secs / 60 : Number(x.data.min || 0));
 const isRun = (b) => /\b(km|m)\b.*\b(run|carrera|correr|corriendo)\b|\b(run|carrera|correr)\b|^\s*\d+([.,]\d+)?\s*(km|m)\s*$/i.test(b);
@@ -506,7 +518,7 @@ function viewSes() {
     const title = x.type === 'fuerza' && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
     return `<div class="s3d" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
       <div class="s3d-ic">${t.icon}</div>
-      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(t.label)}</div><div class="s3d-title">${esc(title)}</div>${chips ? `<div class="bks">${chips}</div>` : ''}</div>
+      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(t.label)}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
       <div class="s3d-side">${sesKm(x) ? `<b>${sesKm(x).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b><span>km</span>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}</b><span>min</span>` : ''}${x.rpe ? `<em>${rpeBadge(x.rpe)}</em>` : ''}</div></div>`; };
   return `<h1>Entrenos</h1>
     <div class="wk3d">
@@ -517,7 +529,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 23</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 24</p>`;
 }
 
 function openSessionForm() {
