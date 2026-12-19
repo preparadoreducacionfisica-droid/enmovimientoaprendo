@@ -420,6 +420,7 @@ function viewSes() {
       <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
     <h2>Historial</h2>
+    <p class="muted small" style="text-align:center;margin:-4px 0 0">versión 12</p>
     ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
       <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
         <div class="ses-ic">${t.icon}</div>
@@ -565,16 +566,20 @@ function openAIPaste() {
     <button class="btn block big" id="ai-go" style="margin-top:12px">Revisar</button>`);
   const $st = bg.querySelector('#ai-status');
   const askAI = async (payload) => {
-    $st.innerHTML = '⏳ Analizando…'; bg.querySelector('#ai-err').textContent = '';
+    bg.querySelector('#ai-err').textContent = '';
+    const t0 = Date.now(); let stage = 'Enviando';
+    const tick = setInterval(() => { $st.innerHTML = `⏳ ${stage}… ${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
+    const done = () => clearInterval(tick);
     try {
       const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
       const r = await fetch('/api/ai', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
         body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, ...payload }) });
+      stage = 'Leyendo respuesta';
       clearTimeout(timer);
       const j = await r.json().catch(() => ({ error: r.status === 413 ? 'El archivo es demasiado grande. Prueba con un audio más corto.' : 'Error del servidor (' + r.status + ')' }));
       if (!r.ok) throw new Error(j.error || 'Error');
-      $st.innerHTML = '✓ Listo, revisa y guarda'; bg.querySelector('#ai-txt').value = j.result; items = null; bg.querySelector('#ai-go').click();
-    } catch (e) { $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.name === 'AbortError' ? 'Ha tardado demasiado. Inténtalo otra vez.' : (e.message || 'No se pudo analizar.'); }
+      done(); $st.innerHTML = '✓ Listo, revisa y guarda'; bg.querySelector('#ai-txt').value = j.result; items = null; bg.querySelector('#ai-go').click();
+    } catch (e) { done(); $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.name === 'AbortError' ? 'Ha tardado demasiado. Inténtalo otra vez.' : (e.message || 'No se pudo analizar.'); }
   };
   const toB64 = (blob) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   let rec = null, chunks = [];
