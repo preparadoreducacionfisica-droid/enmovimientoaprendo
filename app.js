@@ -453,8 +453,9 @@ function viewSes() {
       <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
+    <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">🟠 Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 16</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 17</p>`;
 }
 
 function openSessionForm() {
@@ -717,6 +718,64 @@ function openAIPaste() {
   };
 }
 
+// ---------- Importar desde Strava (activities.csv del archivo de exportación) ----------
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.length > 1);
+}
+function stravaToSessions(text) {
+  const rows = parseCSV(text); const h = rows.shift().map((x) => x.trim().toLowerCase());
+  const col = (names) => h.findIndex((x) => names.includes(x));
+  const iDate = col(['activity date', 'fecha de la actividad']), iName = col(['activity name', 'nombre de la actividad']), iType = col(['activity type', 'tipo de actividad']);
+  const iTime = col(['moving time', 'tiempo en movimiento']), iEl = col(['elapsed time', 'tiempo transcurrido']), iDist = col(['distance', 'distancia']);
+  if (iDate < 0 || iType < 0) throw new Error('Este archivo no parece el activities.csv de Strava.');
+  const runTypes = /run|carrera|correr|trail/i;
+  return rows.map((r) => {
+    const d = new Date(r[iDate]); if (isNaN(d)) return null;
+    const day = iso(d), type = r[iType] || '', name = r[iName] || type;
+    const secs = Math.round(Number(r[iTime]) || Number(r[iEl]) || 0);
+    let km = Number(String(r[iDist] || '').replace(',', '.')) || 0; if (km > 300) km = km / 1000;
+    km = Math.round(km * 100) / 100;
+    if (runTypes.test(type) && km > 0) {
+      const t = /fartlek/i.test(name) ? 'fartlek' : km >= 18 ? 'larga' : 'rodaje';
+      return { user_id: S.me.id, day, type: t, data: { km, secs }, note: name || null };
+    }
+    return { user_id: S.me.id, day, type: 'fuerza', data: { title: `${type}${name && name !== type ? ' · ' + name : ''}${km ? ` · ${km} km` : ''}`, min: secs ? Math.round(secs / 60) : null }, note: null };
+  }).filter(Boolean);
+}
+function openStravaImport() {
+  const bg = sheet(`<h3>Importar de Strava 🟠</h3>
+    <p class="muted small">Sube el archivo <b>activities.csv</b> que viene dentro del archivo de datos que te manda Strava por correo.</p>
+    <label class="ai-big" for="st-file" style="margin-top:14px"><span>📂</span>Elegir activities.csv</label><input type="file" id="st-file" accept=".csv,text/csv" hidden>
+    <div id="st-msg" class="live"></div>`);
+  bg.querySelector('#st-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return; const $m = bg.querySelector('#st-msg');
+    try {
+      const all = stravaToSessions(await f.text());
+      const seen = new Set(S.sessions.map((x) => `${x.day}|${x.type}|${x.data.km || ''}|${x.data.secs || x.data.min || ''}`));
+      const rows = all.filter((x) => !seen.has(`${x.day}|${x.type}|${x.data.km || ''}|${x.data.secs || x.data.min || ''}`));
+      if (!rows.length) { $m.innerHTML = 'No hay actividades nuevas que importar.'; return; }
+      let ok = 0;
+      for (let i = 0; i < rows.length; i += 200) {
+        $m.innerHTML = `⏳ Importando ${Math.min(i + 200, rows.length)} de ${rows.length}…`;
+        const { data, error } = await sb.from('sessions').insert(rows.slice(i, i + 200)).select();
+        if (error) throw new Error('Error al guardar: ' + error.message);
+        S.sessions.push(...data); ok += data.length;
+      }
+      S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
+      bg.remove(); toast(`✓ ${ok} actividades importadas`); render();
+    } catch (err) { $m.innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  };
+}
+
 // ---------- Importar plan (admin) ----------
 const KIND_MAP = { entreno: 'entreno', entrenamiento: 'entreno', carrera: 'carrera', competicion: 'carrera', 'competición': 'carrera', test: 'test', record: 'test', 'récord': 'test', descanso: 'descanso' };
 async function importPlan() {
@@ -782,6 +841,7 @@ $app.addEventListener('click', async (e) => {
   }
   if (a === 'new-session') openSessionForm();
   if (a === 'ai-paste') openAIPaste();
+  if (a === 'strava') openStravaImport();
   if (a === 'open-session') { const x = S.sessions.find((z) => z.id === Number(el.dataset.id)); if (x) openSummary(x); }
   if (a === 'next-quote') { S.qOff++; render(); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
