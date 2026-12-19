@@ -495,9 +495,9 @@ function runTitle(x) {
 }
 function runStats(x) {
   const d = x.data || {}; let a = [];
-  if (['rodaje', 'larga', 'fartlek'].includes(x.type) && d.km && d.secs) a = [[fmtVal(d.secs, 'time'), 'tiempo'], [fmtVal(d.secs / d.km, 'time'), '/km'], [d.km.toLocaleString('es-ES') + '', 'km']];
+  if (['rodaje', 'larga', 'fartlek'].includes(x.type) && d.km && d.secs) a = [[fmtVal(d.secs, 'time'), 'tiempo'], [fmtVal(d.secs / d.km, 'time'), '/km']];
   else if (x.type === 'series' && d.times?.length) { const avg = d.times.reduce((p, c) => p + c, 0) / d.times.length;
-    a = [[fmtVal(avg, 'time'), 'media serie'], [fmtVal(avg / (d.dist / 1000), 'time'), '/km'], [fmtVal(d.times.reduce((p, c) => p + c, 0), 'time'), 'en series']]; }
+    a = [[fmtVal(d.times.reduce((p, c) => p + c, 0), 'time'), 'en series'], [fmtVal(avg / (d.dist / 1000), 'time'), '/km']]; if (d.dist !== 1000) a.push([fmtVal(avg, 'time'), 'media serie']); }
   return a.length ? `<div class="rstats">${a.map(([v, l], i) => `<span class="${i === 1 ? 'pace' : ''}"><b>${v}</b>${l}</span>`).join('')}</div>` : '';
 }
 const sesKm = (x) => (x.type === 'series' ? (x.data.dist * x.data.reps) / 1000 : Number(x.data.km || 0));
