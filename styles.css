@@ -424,3 +424,4 @@ nav.tabs button.on svg { color: var(--gold); filter: drop-shadow(0 0 8px rgba(24
 h1 { margin-bottom: 14px; }
 .stat .sl, .wk-top .sl { letter-spacing: .1em; font-size: 10px; }
 .boot { height: 70vh; display: grid; place-items: center; } .boot-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); animation: pulse 1s infinite; box-shadow: 0 0 20px var(--gold); }
+.rpe-b { width: 30px; height: 30px; font-size: 13px; background: radial-gradient(circle, #151826 0 58%, transparent 60%), conic-gradient(hsl(var(--h) 85% 55%) var(--p), rgba(255,255,255,.12) 0); }
