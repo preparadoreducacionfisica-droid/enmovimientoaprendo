@@ -198,6 +198,15 @@ function streak() {
 const RUN_TYPES = ['rodaje', 'series', 'larga', 'fartlek'];
 const isRunTest = (t) => t && t.kind === 'time' && /(^|\b)(\d+([.,]\d+)?\s?k(m)?|maratón|maraton|media|milla|\d+\s?m)\b/i.test(t.name) && !/hyrox|deka|wall|skierg|remo|flexion/i.test(t.name);
 const visSessions = () => (S.run ? S.sessions.filter((x) => RUN_TYPES.includes(x.type)) : S.sessions);
+const testKm = (t) => {
+  if (!t || t.kind !== 'time' || /hyrox|deka|wall|skierg|remo|flexion|burpee/i.test(t.name)) return 0;
+  if (/marat[oó]n/i.test(t.name) && !/media/i.test(t.name)) return 42.195;
+  if (/media/i.test(t.name)) return 21.0975;
+  const m = t.name.match(/(\d+(?:[.,]\d+)?)\s*(k|km)\b/i); if (m) return Number(m[1].replace(',', '.'));
+  const mm = t.name.match(/(\d+)\s*m\b/i); if (mm) return Number(mm[1]) / 1000;
+  return 0;
+};
+const paceOf = (t, v) => { const k = testKm(t); return k ? `${fmtVal(v / k, 'time')}/km` : ''; };
 const visTest = (t) => !S.run || isRunTest(t);
 function viewHoy() {
   const today = iso(new Date());
@@ -216,7 +225,7 @@ function viewHoy() {
     const bestRun = [...bests(S.me.id).values()].filter((r) => isRunTest(testById(r.test_id))).sort((a, b) => b.day.localeCompare(a.day))[0];
     return `<div class="run-hero"><div class="rh-k">${kmW.toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small>km</small></div><div class="rh-l">esta semana · ${kmM.toLocaleString('es-ES', { maximumFractionDigits: 0 })} km en 30 días</div></div>
       ${last ? `<h2>Última salida</h2>${'<div data-act="open-session" data-id="' + last.id + '" class="s3d" style="--c:' + STYPES[last.type].color + '"><div class="s3d-ic">' + STYPES[last.type].icon + '</div><div class="grow"><div class="s3d-type">' + STYPES[last.type].label + ' · ' + esc(niceDate(last.day)) + '</div><div class="s3d-title">' + esc(sessionTitle(last)) + '</div></div></div>'}` : ''}
-      ${bestRun ? `<h2>Último récord</h2><div class="card row" data-act="open-test" data-id="${bestRun.test_id}"><div class="grow"><div class="muted small">${esc(testById(bestRun.test_id).name)}</div><b style="font-size:24px">${fmtVal(bestRun.value, 'time')}</b></div><span class="muted small">${shortDate(bestRun.day)}</span></div>` : ''}
+      ${bestRun ? `<h2>Último récord</h2><div class="card row" data-act="open-test" data-id="${bestRun.test_id}"><div class="grow"><div class="muted small">${esc(testById(bestRun.test_id).name)}</div><b style="font-size:24px">${fmtVal(bestRun.value, 'time')}</b> <span class="rpace">${paceOf(testById(bestRun.test_id), bestRun.value)}</span></div><span class="muted small">${shortDate(bestRun.day)}</span></div>` : ''}
       ${upcoming.length ? `<h2>Próximas carreras</h2>${upcoming.map((i) => `<div class="card row"><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}
       <button class="btn block big" data-act="new-session" style="margin-top:18px">Registrar carrera</button>`;
   }
@@ -288,13 +297,13 @@ function viewRec() {
     ${latest ? `<div class="pb-hero" data-act="open-test" data-id="${latest.t.id}">
         <div class="pb-tag">Último récord</div>
         <div class="pb-name"><span class="tile3d gold">${ICON[latest.t.kind] || ''}</span>${esc(latest.t.name)}</div>
-        <div class="pb-val">${fmtVal(latest.r.value, latest.t.kind)}</div>
+        <div class="pb-val">${fmtVal(latest.r.value, latest.t.kind)}</div>${paceOf(latest.t, latest.r.value) ? `<div class="rpace gold">${paceOf(latest.t, latest.r.value)}</div>` : ''}
         <div class="pb-meta">${shortDate(latest.r.day)} · ${medal(latest.rank)} en el grupo${latest.trend ? ' · ' + latest.trend : ''}</div>
       </div>` : ''}
     ${rest.length ? `<div class="grid2">${rest.map(({ t, r, trend, n, rank }) => `
       <div class="rec" data-act="open-test" data-id="${t.id}">
         <div class="rec-top"><span class="name"><span class="tile3d t-${t.kind}">${ICON[t.kind] || ''}</span>${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
-        <div class="val">${fmtVal(r.value, t.kind)}</div>
+        <div class="val">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="rpace">${paceOf(t, r.value)}</div>` : ''}
         <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
       </div>`).join('')}</div>` : ''}
     ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}`;
@@ -311,7 +320,7 @@ function viewRank() {
   const ini = (uid) => esc((nameOf(uid) || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
   const podium = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pod p${[2, 1, 3][i]} ${r.user_id === S.me.id ? 'mine' : ''}">
       <div class="av">${ini(r.user_id)}</div><div class="pn">${esc(nameOf(r.user_id).split(' ')[0])}</div>
-      <div class="pv">${fmtVal(r.value, t.kind)}</div><div class="block">${medalB([2, 1, 3][i])}</div></div>` : '<div class="pod empty"></div>').join('');
+      <div class="pv">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="ppace">${paceOf(t, r.value)}</div>` : ''}<div class="block">${medalB([2, 1, 3][i])}</div></div>` : '<div class="pod empty"></div>').join('');
   const gap = (r) => { const d = Math.abs(Number(r.value) - Number(lead.value)); return d ? `+${fmtVal(d, t.kind === 'time' ? 'time' : t.kind)}` : ''; };
   return `<h1>Ranking</h1><p class="sub">La mejor marca de cada uno. Que empiece el pique.</p>
     <div class="chips">${used.map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
@@ -319,7 +328,7 @@ function viewRank() {
     ${rows.length > 3 ? `<div class="card">${rows.slice(3).map((r, i) => `
       <div class="rank-row"><div class="pos">${i + 4}</div>
         <div class="grow ${r.user_id === S.me.id ? 'me' : ''}">${esc(nameOf(r.user_id))}${r.user_id === S.me.id ? ' (tú)' : ''}<div class="muted small">${shortDate(r.day)}</div></div>
-        <div style="text-align:right"><b>${fmtVal(r.value, t.kind)}</b><div class="muted small">${gap(r)}</div></div></div>`).join('')}</div>` : ''}`;
+        <div style="text-align:right"><b>${fmtVal(r.value, t.kind)}</b><div class="muted small">${[paceOf(t, r.value), gap(r)].filter(Boolean).join(' · ')}</div></div></div>`).join('')}</div>` : ''}`;
 }
 
 function viewAdmin() {
@@ -405,7 +414,7 @@ function openTest(testId) {
   const bg = sheet(`<h3>${esc(t.name)}</h3><p class="muted small">Mejor marca: <b style="color:var(--ink)">${fmtVal(best.value, t.kind)}</b> · ${hist.length} registro${hist.length > 1 ? 's' : ''}</p>
     ${chartSVG(hist, t)}
     <h2>Historial</h2>
-    <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row"><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
+    <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row"><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
     <button class="btn block ghost" id="add-here">+ Añadir marca de ${esc(t.name)}</button>`);
   bg.querySelector('#add-here').addEventListener('click', () => { bg.remove(); openRecordForm(testId); });
   bg.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
@@ -529,7 +538,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 24</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 25</p>`;
 }
 
 function openSessionForm() {
