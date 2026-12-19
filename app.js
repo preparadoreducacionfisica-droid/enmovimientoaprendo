@@ -98,7 +98,22 @@ async function loadAll() {
   const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(300);
   S.sessions = ses.data || [];
   await loadPlan();
+  await applySeeds();
   try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan })); } catch {}
+}
+// Marcas que Claude deja preparadas para cargarse solas en la cuenta correspondiente (una sola vez)
+const SEEDS = [
+  { email: 'preparadoreducacionfisica@gmail.com', test: 'Maratón', kind: 'time', value: 13329, day: '2025-12-07', note: 'Maratón Valencia 2025 · media en 1:46:25' },
+];
+async function applySeeds() {
+  const mine = SEEDS.filter((x) => (S.me.email || S.session.user.email || '').toLowerCase() === x.email);
+  for (const x of mine) {
+    let t = S.tests.find((z) => z.name === x.test);
+    if (!t) { const r = await sb.from('tests').insert({ name: x.test, kind: x.kind, lower_is_better: true, created_by: S.me.id }).select().single(); if (r.error) continue; t = r.data; S.tests.push(t); }
+    if (S.records.some((r) => r.user_id === S.me.id && r.test_id === t.id && Number(r.value) === x.value)) continue;
+    const r = await sb.from('records').insert({ user_id: S.me.id, test_id: t.id, value: x.value, day: x.day, note: x.note }).select().single();
+    if (!r.error) { S.records.push(r.data); S.records.sort((a, b) => a.day.localeCompare(b.day)); }
+  }
 }
 async function loadPlan() {
   const from = addDays(iso(new Date()), -62), to = addDays(iso(new Date()), 120);
@@ -502,7 +517,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 22</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 23</p>`;
 }
 
 function openSessionForm() {
