@@ -325,8 +325,8 @@ function viewRec() {
   if (S.recCat !== 'Todo' && !cats.includes(S.recCat)) S.recCat = 'Todo';
   const CIC = { Todo: 'trophy', Running: 'run', Hyrox: 'medal', DEKA: 'kettle', 'Hybrid Day': 'hybrid', CrossFit: 'barbell', Otros: 'flame' };
   const cnt = (c) => (c === 'Todo' ? myRecs.length : myRecs.filter((r) => recCat(r) === c).length);
-  const tabs = cats.length ? `<div class="rsel"><button class="rsel-b ${S.recOpen ? 'open' : ''}" data-act="rec-open"><span class="rsel-i">${i3(CIC[S.recCat])}</span><b>${S.recCat === 'Todo' ? 'Todo' : S.recCat}</b><small>${cnt(S.recCat)} marcas</small><span class="rsel-c">${S.recOpen ? '▲' : '▼'}</span></button>
-    ${S.recOpen ? `<div class="rsel-g">${['Todo', ...cats].map((c) => `<button class="rsel-o ${S.recCat === c ? 'on' : ''}" data-act="rec-cat" data-c="${c}"><span class="rsel-oi">${i3(CIC[c])}</span><b>${c}</b><small>${cnt(c)}</small></button>`).join('')}</div>` : ''}</div>` : '';
+  const tabs = cats.length ? `<div class="dd"><button class="dd-b" data-act="rec-open">${S.recCat}<span class="dd-c">▾</span></button>
+    ${S.recOpen ? `<div class="dd-bg" data-act="rec-open"></div><div class="dd-m">${['Todo', ...cats].map((c) => `<button class="dd-o ${S.recCat === c ? 'on' : ''}" data-act="rec-cat" data-c="${c}">${c}<small>${cnt(c)}</small></button>`).join('')}</div>` : ''}</div>` : '';
   if (S.recCat !== 'Todo') {
     const inCat = myRecs.filter((r) => recCat(r) === S.recCat);
     const groups = [...new Set(inCat.map((r) => r.test_id))].map((id) => ({ t: testById(id), list: inCat.filter((r) => r.test_id === id).sort((a, b) => (testById(id).lower_is_better ? a.value - b.value : b.value - a.value)) }))
@@ -625,7 +625,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 43</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 44</p>`;
 }
 
 function openSessionForm() {
