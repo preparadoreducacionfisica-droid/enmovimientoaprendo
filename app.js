@@ -455,7 +455,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">🟠 Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 17</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 18</p>`;
 }
 
 function openSessionForm() {
@@ -640,21 +640,28 @@ function openAIPaste() {
     <div id="ai-prev"></div><div id="ai-err" class="err"></div>
     <button class="btn block big" id="ai-go" style="margin-top:12px">Revisar</button>`);
   const $st = bg.querySelector('#ai-status');
-  const askAI = async (payload) => {
+  const askAI = async (payload, tries = 0) => {
     bg.querySelector('#ai-err').textContent = '';
-    const t0 = Date.now(); let stage = 'La IA está analizando';
+    const t0 = Date.now(); let stage = tries ? `Reintento ${tries} · la IA está analizando` : 'La IA está analizando';
     const tick = setInterval(() => { $st.innerHTML = `⏳ ${stage}… ${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
     const done = () => clearInterval(tick);
     try {
-      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 75000);
       const r = await fetch('/api/ai', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
         body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, ...payload }) });
-      stage = 'Leyendo respuesta';
       clearTimeout(timer);
       const j = await r.json().catch(() => ({ error: r.status === 413 ? 'El archivo es demasiado grande. Prueba con un audio más corto.' : 'Error del servidor (' + r.status + ')' }));
-      if (!r.ok) throw new Error(j.error || 'Error');
+      if (!r.ok) { const e = new Error(j.error || 'Error'); e.retry = j.retry; throw e; }
       done(); $st.innerHTML = '✓ Listo, revisa y guarda'; bg.querySelector('#ai-txt').value = j.result; items = null; bg.querySelector('#ai-go').click();
-    } catch (e) { done(); $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.name === 'AbortError' ? 'Ha tardado demasiado. Inténtalo otra vez.' : (e.message || 'No se pudo analizar.'); }
+    } catch (e) {
+      done();
+      if ((e.retry || e.name === 'AbortError') && tries < 3 && document.body.contains(bg)) {
+        // Guardamos el audio y lo reintentamos solos con cuenta atrás
+        let n = 20; const cd = setInterval(() => { $st.innerHTML = `🔁 ${esc(e.message || 'La IA va lenta')} Reintento automático en ${n--} s… (tu audio está guardado)`; if (n < 0) { clearInterval(cd); askAI(payload, tries + 1); } }, 1000);
+        return;
+      }
+      $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.name === 'AbortError' ? 'Ha tardado demasiado. Inténtalo otra vez.' : (e.message || 'No se pudo analizar.') + (e.retry ? ' Prueba en unos minutos.' : '');
+    }
   };
   const toB64 = (blob) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   let rec = null, chunks = [];

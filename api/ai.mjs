@@ -20,24 +20,27 @@ export default async function handler(req, res) {
 
   const models = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest'].filter(Boolean);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  let attempt = 0;
-  let last = '';
-  for (const m of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok) {
-      const out = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-      return res.status(200).json({ result: out });
+  const started = Date.now();
+  let last = '', lastStatus = 0;
+  // Varias pasadas por todos los modelos con esperas crecientes (hasta ~40 s en total)
+  for (let pass = 0; pass < 3 && Date.now() - started < 40000; pass++) {
+    for (const m of models) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const out = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        if (out) return res.status(200).json({ result: out, model: m });
+      }
+      last = j?.error?.message || `HTTP ${r.status}`; lastStatus = r.status;
+      if (Date.now() - started > 40000) break;
     }
-    last = j?.error?.message || `HTTP ${r.status}`;
-    // 404: modelo no disponible · 429/500/503: saturado → probar el siguiente tras una pausa
-    // Si un modelo falla (no disponible, saturado…) probamos el siguiente
-    if ([429, 500, 503].includes(r.status)) await wait(600 * ++attempt);
+    await wait(2500 * (pass + 1));
   }
-  const busy = /demand|overload|unavailable|exhausted|quota/i.test(last);
-  return res.status(502).json({ error: busy ? 'La IA de Google está saturada ahora mismo. Espera un minuto y vuelve a intentarlo.' : 'La IA no ha podido procesarlo: ' + last });
+  const quota = /quota|exhausted|per day|rate limit/i.test(last) || lastStatus === 429;
+  const busy = /demand|overload|unavailable/i.test(last) || lastStatus === 503;
+  return res.status(502).json({ retry: busy || quota, error: quota ? 'Se ha alcanzado el límite gratuito de la IA por ahora.' : busy ? 'La IA de Google está saturada ahora mismo.' : 'La IA no ha podido procesarlo: ' + last });
 }
 
