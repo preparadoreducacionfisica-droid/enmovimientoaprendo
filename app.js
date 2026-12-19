@@ -403,7 +403,15 @@ function sessionMetrics(x) {
   if (x.type === 'hibrido') return [['Rondas', d.rounds || 1], ['Bloques', (d.blocks || []).length], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Carrera', d.km ? `${d.km} km` : '—']];
   if (x.type === 'emom') return [['Duración', `${d.min} min`], ['Rondas', `${d.rounds ?? d.min}/${d.min}`], ['Trabajo', d.work || '—']];
   if (x.type === 'amrap') return [['Duración', `${d.min} min`], ['Resultado', `${d.rounds || 0} rondas${d.reps ? ' + ' + d.reps + ' reps' : ''}`], ['Trabajo', d.work || '—']];
-  return [['Sesión', d.title || '—'], ['Duración', d.min ? `${d.min} min` : '—']];
+  const fb = splitBlocks(d.title);
+  return [fb.rounds > 1 ? ['Rondas', fb.rounds] : null, fb.blocks.length > 1 ? ['Bloques', fb.blocks.length] : null, d.min ? ['Duración', `${d.min} min`] : null].filter(Boolean);
+}
+function splitBlocks(text) {
+  let t = String(text || '').trim(), rounds = 1;
+  const m = t.match(/^(\d+)\s*(rondas?|vueltas?|rounds?|x)\s*[:\-–]?\s*(?:de\s*)?/i);
+  if (m) { rounds = Number(m[1]); t = t.slice(m[0].length); }
+  const blocks = t.split(/\s*(?:,|;|\n|\+|\s y \s)\s*/).map((b) => b.trim()).filter(Boolean);
+  return { rounds, blocks };
 }
 function sessionTitle(x) {
   const d = x.data || {};
@@ -413,6 +421,8 @@ function sessionTitle(x) {
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') return `AMRAP ${d.min}' · ${d.rounds || 0} rondas`;
+  const fb = splitBlocks(d.title);
+  if (fb.blocks.length > 2) return `${fb.rounds > 1 ? fb.rounds + ' rondas · ' : ''}${fb.blocks.length} bloques`;
   const tt = d.title || 'Sesión'; return tt.length > 42 ? tt.slice(0, 40) + '…' : tt;
 }
 
@@ -429,7 +439,8 @@ function viewSes() {
   const max = Math.max(30, ...perDay);
   const groups = []; S.sessions.forEach((x) => { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.items.push(x); else groups.push({ day: x.day, items: [x] }); });
   const card = (x) => { const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
-    const chips = x.type === 'hibrido' ? (d.blocks || []).slice(0, 5).map((b) => `<span class="bk ${isRun(b) ? 'run' : ''}">${esc(b)}</span>`).join('') + ((d.blocks || []).length > 5 ? `<span class="bk">+${d.blocks.length - 5}</span>` : '') : '';
+    const blocksOf = x.type === 'fuerza' ? splitBlocks(d.title).blocks : d.blocks;
+    const chips = (x.type === 'hibrido' || (x.type === 'fuerza' && blocksOf.length > 2)) ? (blocksOf || []).slice(0, 5).map((b) => `<span class="bk ${isRun(b) ? 'run' : ''}">${esc(b)}</span>`).join('') + ((blocksOf || []).length > 5 ? `<span class="bk">+${blocksOf.length - 5}</span>` : '') : '';
     const title = x.type === 'fuerza' && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
     return `<div class="s3d" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
       <div class="s3d-ic">${t.icon}</div>
@@ -443,7 +454,7 @@ function viewSes() {
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 15</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 16</p>`;
 }
 
 function openSessionForm() {
@@ -535,18 +546,41 @@ function openSummary(x, fresh) {
   if (x.type === 'hibrido' && d.blocks?.length) {
     bars = `<h2>${d.rounds > 1 ? d.rounds + ' rondas de' : 'Bloques'}</h2><div class="tl">${d.blocks.map((b, i) => `<div class="tl-i ${isRun(b) ? 'run' : ''}"><span class="tl-n">${i + 1}</span><span class="tl-ic">${isRun(b) ? '🏃' : '💥'}</span><b>${esc(b)}</b></div>`).join('')}</div>`;
   }
-  if (x.type === 'fuerza' && d.title) bars = `<div class="card" style="margin-top:12px;white-space:pre-wrap">${esc(d.title)}</div>`;
+  if (x.type === 'fuerza' && d.title) {
+    const fb = splitBlocks(d.title);
+    bars = fb.blocks.length > 1
+      ? `<h2>${fb.rounds > 1 ? fb.rounds + ' rondas de' : 'Bloques'}</h2><div class="tl">${fb.blocks.map((b, i) => `<div class="tl-i ${isRun(b) ? 'run' : ''}"><span class="tl-n">${i + 1}</span><span class="tl-ic">${isRun(b) ? '🏃' : '💥'}</span><b>${esc(b)}</b></div>`).join('')}</div>`
+      : `<div class="card" style="margin-top:12px">${esc(d.title)}</div>`;
+    bars += `<button class="btn block ghost" id="sum-ai" style="margin-top:6px">✨ Ordenar con IA</button>`;
+  }
   const bg = sheet(`<div class="sum-hero" style="--c:${t.color}">
       <div class="pb-tag">${fresh ? '¡Buen trabajo! 💥' : esc(niceDate(x.day))}</div>
       <div class="sum-type">${t.icon} ${esc(t.label)}</div>
       <div class="sum-title">${esc(sessionTitle(x))}</div>
       ${x.rpe ? `<div class="pb-meta">Sensación ${RPE[x.rpe - 1]} ${x.rpe}/10</div>` : ''}
     </div>
-    <div class="metrics">${sessionMetrics(x).map(([k, v]) => `<div class="m"><div class="mk">${esc(k)}</div><div class="mv">${esc(v)}</div></div>`).join('')}</div>
+    <div class="metrics" ${sessionMetrics(x).length ? '' : 'hidden'}>${sessionMetrics(x).map(([k, v]) => `<div class="m"><div class="mk">${esc(k)}</div><div class="mv">${esc(v)}</div></div>`).join('')}</div>
     ${bars}
     ${x.note ? `<div class="card"><div class="muted small">Nota</div>${esc(x.note)}</div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="link" id="sum-del" style="color:var(--muted)">Borrar</button></div>`);
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
+  const $ai = bg.querySelector('#sum-ai');
+  if ($ai) $ai.onclick = async () => {
+    $ai.disabled = true; $ai.textContent = '⏳ Ordenando…';
+    try {
+      const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
+        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, text: `Fecha: ${x.day}. ${d.title}${x.note ? '. ' + x.note : ''}` }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      const raw = j.result; let arr = JSON.parse(raw.slice(raw.search(/[\[{]/), Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}')) + 1));
+      if (!Array.isArray(arr)) arr = [arr];
+      const ses = arr.map(aiToSession).find(Boolean); if (!ses) throw new Error('No lo he podido ordenar.');
+      ses.day = x.day; ses.rpe = ses.rpe || x.rpe; ses.note = ses.note || x.note;
+      const ins = await sb.from('sessions').insert(ses).select().single(); if (ins.error) throw new Error('No se pudo guardar.');
+      await sb.from('sessions').delete().eq('id', x.id);
+      S.sessions = S.sessions.filter((z) => z.id !== x.id); S.sessions.unshift(ins.data); S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
+      bg.remove(); render(); openSummary(ins.data);
+    } catch (e) { $ai.disabled = false; $ai.textContent = '✨ Ordenar con IA'; toast(e.message || 'No se pudo'); }
+  };
   bg.querySelector('#sum-del').onclick = async () => {
     if (!confirm('¿Borrar esta sesión?')) return;
     const { error } = await sb.from('sessions').delete().eq('id', x.id);

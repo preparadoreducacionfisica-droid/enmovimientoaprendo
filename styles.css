@@ -248,3 +248,13 @@ nav.tabs button { padding: 10px 0 9px; } nav.tabs button.on { color: var(--blue)
 .pb-hero, .hero, .quote { transform: perspective(900px) rotateX(2deg); }
 .rec { transition: transform .15s; } .rec:active { transform: scale(.98); }
 .pod .block { box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 12px 22px -8px rgba(15,23,42,.25); }
+
+/* ---------- v5: ficha de sesión ---------- */
+.sum-hero { padding: 24px 20px 22px; }
+.sum-hero::before { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.28), transparent 70%); }
+.sum-title { font-size: 30px; }
+.metrics { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.metrics[hidden] { display: none; }
+.mv { font-size: 18px; }
+.tl-i b { font-weight: 700; font-size: 15px; } .tl-i { padding: 11px 14px; }
+.tl-i:nth-child(odd) { background: linear-gradient(180deg,#fff,#fafbff); }
