@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   if (text) parts.push({ text });
   if (media && mime) parts.push({ inline_data: { mime_type: mime, data: media } });
 
-  const models = [process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest'].filter(Boolean);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let attempt = 0;
   let last = '';
@@ -34,8 +34,8 @@ export default async function handler(req, res) {
     }
     last = j?.error?.message || `HTTP ${r.status}`;
     // 404: modelo no disponible · 429/500/503: saturado → probar el siguiente tras una pausa
-    if (![404, 429, 500, 503].includes(r.status)) break;
-    if (r.status !== 404) await wait(800 * ++attempt);
+    // Si un modelo falla (no disponible, saturado…) probamos el siguiente
+    if ([429, 500, 503].includes(r.status)) await wait(600 * ++attempt);
   }
   const busy = /demand|overload|unavailable|exhausted|quota/i.test(last);
   return res.status(502).json({ error: busy ? 'La IA de Google está saturada ahora mismo. Espera un minuto y vuelve a intentarlo.' : 'La IA no ha podido procesarlo: ' + last });
