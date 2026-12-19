@@ -123,14 +123,43 @@ function itemCard(it) {
     </div><button class="link small" data-act="del-item" data-id="${it.id}" style="color:var(--muted);align-self:flex-start">✕</button></div>`;
 }
 
+const QUOTES = [
+  ['Primero tienes que ser constante para luego poder ser excepcional.', 'Alex Hormozi'],
+  ['No necesitas ser listo. Necesitas ser constante.', 'Alex Hormozi'],
+  ['Sin esfuerzo, el talento solo te lleva hasta cierto punto.', 'Gary Vaynerchuk'],
+  ['La disciplina es libertad.', 'Jocko Willink'],
+  ['Odié cada minuto de entrenamiento, pero me dije: no abandones. Sufre ahora y vive el resto de tu vida como un campeón.', 'Muhammad Ali'],
+  ['¿Quién va a cargar los barcos?', 'David Goggins'],
+];
+function quoteOfDay() { const d = parseDay(iso(new Date())); const n = Math.floor(d.getTime() / 864e5); return QUOTES[((n % QUOTES.length) + QUOTES.length) % QUOTES.length]; }
+function streak() {
+  const doneDays = new Set(S.plan.filter((i) => i.done).map((i) => i.day));
+  let d = iso(new Date()), n = 0; if (!doneDays.has(d)) d = addDays(d, -1);
+  while (doneDays.has(d)) { n++; d = addDays(d, -1); }
+  return n;
+}
 function viewHoy() {
   const today = iso(new Date());
   const items = S.plan.filter((i) => i.day === today);
   const upcoming = S.plan.filter((i) => i.day > today && (i.kind === 'carrera' || i.kind === 'test')).slice(0, 4);
   const first = (S.me?.name || '').split(' ')[0];
-  return `<div class="brand">EnMovimiento<b>Aprendo</b></div>
-    <h1>Hola${first ? ', ' + esc(first) : ''}</h1>
-    <p class="sub">${esc(niceDate(today))[0].toUpperCase() + esc(niceDate(today)).slice(1)} · ${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+  const mon = mondayOf(today), sun = addDays(mon, 6);
+  const wk = S.plan.filter((i) => i.day >= mon && i.day <= sun && i.kind !== 'descanso');
+  const wkDone = wk.filter((i) => i.done).length;
+  const pbs = bests(S.me.id).size;
+  const [q, who] = quoteOfDay();
+  const pct = wk.length ? Math.round((wkDone / wk.length) * 100) : 0;
+  return `<div class="hero">
+      <div class="brand light">EnMovimiento<b>Aprendo</b></div>
+      <h1>Hola${first ? ', ' + esc(first) : ''} 👋</h1>
+      <p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <div class="stats">
+        <div class="stat"><div class="sv">${wkDone}/${wk.length}</div><div class="sl">Semana</div><div class="bar"><i style="width:${pct}%"></i></div></div>
+        <div class="stat"><div class="sv">🔥 ${streak()}</div><div class="sl">Racha de días</div></div>
+        <div class="stat"><div class="sv">🏆 ${pbs}</div><div class="sl">Récords</div></div>
+      </div>
+    </div>
+    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><span>— ${esc(who)}</span></div>
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Descansa o sal a disfrutar.</div>`}
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
@@ -168,27 +197,35 @@ function viewCal() {
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
+const ICON = { time: '⏱', reps: '💪', kg: '🏋️', distance: '📏' };
 function viewRec() {
   const mine = [...bests(S.me.id).values()];
   const cards = mine.map((r) => {
     const t = testById(r.test_id);
     const hist = S.records.filter((x) => x.user_id === S.me.id && x.test_id === r.test_id);
-    const isNew = hist.length > 1 && hist[hist.length - 1].id === r.id;
     const first = hist[0];
     let trend = '';
-    if (hist.length > 1 && first.id !== r.id) {
-      const diff = Math.abs(Number(r.value) - Number(first.value));
-      trend = `▲ ${t.kind === 'time' ? fmtVal(diff, 'time') : fmtVal(diff, t.kind)} desde el inicio`;
-    }
-    return { t, r, isNew, trend };
-  }).sort((a, b) => a.t.name.localeCompare(b.t.name, 'es'));
-  return `<h1>Mis récords</h1><p class="sub">Tus mejores marcas. Toca una para ver su evolución.</p>
-    ${cards.length ? `<div class="grid2">${cards.map(({ t, r, isNew, trend }) => `
-      <div class="rec ${isNew ? 'new' : ''}" data-act="open-test" data-id="${t.id}">
-        <div class="name">${esc(t.name)}</div><div class="val">${fmtVal(r.value, t.kind)}</div>
-        <div class="when">${shortDate(r.day)}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
-      </div>`).join('')}</div>`
-      : `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>`}`;
+    if (hist.length > 1 && first.id !== r.id) trend = `▲ ${fmtVal(Math.abs(Number(r.value) - Number(first.value)), t.kind === 'time' ? 'time' : t.kind)} de mejora`;
+    const rank = [...bests().values()].filter((x) => x.test_id === t.id).sort((a, b) => (t.lower_is_better ? a.value - b.value : b.value - a.value)).findIndex((x) => x.user_id === S.me.id) + 1;
+    return { t, r, trend, n: hist.length, rank };
+  }).sort((a, b) => b.r.day.localeCompare(a.r.day));
+  const latest = cards[0];
+  const rest = cards.slice(1).sort((a, b) => a.t.name.localeCompare(b.t.name, 'es'));
+  const medal = (n) => (n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : `#${n}`);
+  return `<h1>Mis récords</h1><p class="sub">Tu sala de trofeos. Toca una marca para ver su evolución.</p>
+    ${latest ? `<div class="pb-hero" data-act="open-test" data-id="${latest.t.id}">
+        <div class="pb-tag">Último récord</div>
+        <div class="pb-name">${ICON[latest.t.kind] || ''} ${esc(latest.t.name)}</div>
+        <div class="pb-val">${fmtVal(latest.r.value, latest.t.kind)}</div>
+        <div class="pb-meta">${shortDate(latest.r.day)} · ${medal(latest.rank)} en el grupo${latest.trend ? ' · ' + latest.trend : ''}</div>
+      </div>` : ''}
+    ${rest.length ? `<div class="grid2">${rest.map(({ t, r, trend, n, rank }) => `
+      <div class="rec" data-act="open-test" data-id="${t.id}">
+        <div class="rec-top"><span class="name">${ICON[t.kind] || ''} ${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
+        <div class="val">${fmtVal(r.value, t.kind)}</div>
+        <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
+      </div>`).join('')}</div>` : ''}
+    ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}`;
 }
 
 function viewRank() {
@@ -198,12 +235,19 @@ function viewRank() {
   const t = testById(S.rankTest);
   const rows = [...bests().values()].filter((r) => r.test_id === t.id)
     .sort((a, b) => (t.lower_is_better ? a.value - b.value : b.value - a.value));
-  return `<h1>Ranking del grupo</h1><p class="sub">Mejor marca de cada persona.</p>
-    <select data-act="rank-test">${used.map((x) => `<option value="${x.id}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-    <div class="card" style="margin-top:12px">${rows.map((r, i) => `
-      <div class="rank-row"><div class="pos ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</div>
+  const lead = rows[0];
+  const ini = (uid) => esc((nameOf(uid) || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
+  const podium = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pod p${[2, 1, 3][i]} ${r.user_id === S.me.id ? 'mine' : ''}">
+      <div class="av">${ini(r.user_id)}</div><div class="pn">${esc(nameOf(r.user_id).split(' ')[0])}</div>
+      <div class="pv">${fmtVal(r.value, t.kind)}</div><div class="block">${['🥈', '🥇', '🥉'][i]}</div></div>` : '<div class="pod empty"></div>').join('');
+  const gap = (r) => { const d = Math.abs(Number(r.value) - Number(lead.value)); return d ? `+${fmtVal(d, t.kind === 'time' ? 'time' : t.kind)}` : ''; };
+  return `<h1>Ranking</h1><p class="sub">La mejor marca de cada uno. Que empiece el pique.</p>
+    <div class="chips">${used.map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="podium">${podium}</div>
+    ${rows.length > 3 ? `<div class="card">${rows.slice(3).map((r, i) => `
+      <div class="rank-row"><div class="pos">${i + 4}</div>
         <div class="grow ${r.user_id === S.me.id ? 'me' : ''}">${esc(nameOf(r.user_id))}${r.user_id === S.me.id ? ' (tú)' : ''}<div class="muted small">${shortDate(r.day)}</div></div>
-        <b>${fmtVal(r.value, t.kind)}</b></div>`).join('')}</div>`;
+        <div style="text-align:right"><b>${fmtVal(r.value, t.kind)}</b><div class="muted small">${gap(r)}</div></div></div>`).join('')}</div>` : ''}`;
 }
 
 function viewAdmin() {
@@ -383,6 +427,7 @@ $app.addEventListener('click', async (e) => {
     const { error } = await sb.from('plan_items').update({ done: it.done, done_at: it.done ? new Date().toISOString() : null }).eq('id', it.id);
     if (error) { it.done = !it.done; render(); toast('No se pudo guardar'); } else if (it.done) toast('¡Entreno hecho! 💪');
   }
+  if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
   if (a === 'new-item') openItemForm(S.selDay);
   if (a === 'del-item') {
     if (!confirm('¿Quitar este entreno del calendario?')) return;
