@@ -234,8 +234,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const fmt1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const R = 54, C = 2 * Math.PI * R;
   const last = all[0];
-  const sCard = (x) => { const t = STYPES[x.type] || STYPES.fuerza;
-    return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(t.label)}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${fmt1(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; };
+  const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light">EnMovimiento<b>Aprendo</b></div>
       <h1>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
     <div class="hx">
@@ -249,8 +248,8 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
           ${kmPrevFull > 0 ? `<div class="hx-goal">${Math.round((km / kmPrevFull) * 100)}% de tus ${fmt1(kmPrevFull)} km de la semana pasada</div>` : ''}
         </div>
       </div>
-      <div class="hx-bars">${days.map((d, i) => { const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : 3;
-        return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? '' : perMin[i] ? 'gym' : ''}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
+      <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
+        return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? '' : has ? 'gym' : ''}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
       <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
         ${selS.length ? selS.map(sCard).join('') : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
     </div>
@@ -266,6 +265,9 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
 }
 
+function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(t.label)}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
+
 function countUp() {
   document.querySelectorAll('[data-count]').forEach((el) => {
     const to = Number(el.dataset.count); if (!(to > 0)) return;
@@ -277,7 +279,8 @@ function countUp() {
 }
 
 function dotsFor(day) {
-  return S.plan.filter((i) => i.day === day).slice(0, 4).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
+  const ses = S.sessions.filter((x) => x.day === day).slice(0, 3).map((x) => `<span class="dot ses" style="background:${(STYPES[x.type] || STYPES.fuerza).color}"></span>`).join('');
+  return ses + S.plan.filter((i) => i.day === day).slice(0, 4 - Math.min(3, S.sessions.filter((x) => x.day === day).length)).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
 }
 
 function viewCal() {
@@ -304,6 +307,7 @@ function viewCal() {
     ${grid}
     <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span></div>
     <h2 style="text-transform:capitalize">${esc(niceDate(S.selDay))}</h2>
+    ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>` : ''}
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
@@ -540,7 +544,15 @@ function runStats(x) {
     a = [[fmtVal(d.times.reduce((p, c) => p + c, 0), 'time'), 'en series'], [fmtVal(avg / (d.dist / 1000), 'time'), '/km']]; if (d.dist !== 1000) a.push([fmtVal(avg, 'time'), 'media serie']); }
   return a.length ? `<div class="rstats">${a.map(([v, l], i) => `<span class="${i === 1 ? 'pace' : ''}"><b>${v}</b>${l}</span>`).join('')}</div>` : '';
 }
-const sesKm = (x) => (x.type === 'series' ? (x.data.dist * x.data.reps) / 1000 : Number(x.data.km || 0));
+const sesKm = (x) => {
+  const d = x.data || {};
+  if (x.type === 'series') return (d.dist * d.reps) / 1000;
+  if (d.km) return Number(d.km);
+  const src = x.type === 'hibrido' ? { rounds: d.rounds || 1, blocks: d.blocks || [] } : x.type === 'emom' || x.type === 'amrap' ? { rounds: x.type === 'emom' ? (d.rounds ?? Math.floor(d.min / emomEvery(d))) : (d.rounds || 1), blocks: splitBlocks(d.work || '').blocks } : x.type === 'fuerza' ? splitBlocks(d.title) : null;
+  if (!src) return 0;
+  const km = src.blocks.map(parseBlock).filter((b) => b.qty && b.name === 'Carrera' || (b.qty && /carrera|run|correr/i.test(b.name))).reduce((a, b) => a + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0);
+  return Math.round(km * src.rounds * 100) / 100;
+};
 const sesMin = (x) => (x.data.secs ? x.data.secs / 60 : Number(x.data.min || 0));
 const isRun = (b) => /\b(km|m)\b.*\b(run|carrera|correr|corriendo)\b|\b(run|carrera|correr)\b|^\s*\d+([.,]\d+)?\s*(km|m)\s*$/i.test(b);
 function viewSes() {
@@ -571,7 +583,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 34</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 35</p>`;
 }
 
 function openSessionForm() {
@@ -665,12 +677,16 @@ function parseBlock(b) {
   if (m) { qty = Number(m[1].replace(',', '.')); unit = (m[2] || '').toLowerCase(); name = m[3] || raw; if (unit === 'x' || unit.startsWith('rep')) unit = ''; }
   name = name.replace(/\s*(con\s+)?(dos|2)?\s*(\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*kg.*$/i, '').replace(/\s+de$/i, '').trim();
   name = name.replace(/\s+con\s+(dos|2|una|1)?\s*(kettlebells?|kbs?|mancuernas?|discos?|pesas?|balón|pelota)?\s*$/i, '').trim();
+  if (m && !m[3] && (unit === 'km' || unit === 'm')) name = unit === 'km' ? 'Carrera' : 'Distancia';
+  if (/^(run|running|correr)$/i.test(name.trim())) name = 'Carrera';
   name = name.charAt(0).toUpperCase() + name.slice(1);
   const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/dos|2 kettle|2x/i.test(raw) ? '2×' : '')) + w[2] + ' kg' : '';
   return { raw, qty, unit, name: name || raw, weight };
 }
 function blockIcon(name) {
   const n = name.toLowerCase();
+  if (n === 'distancia') return G.road;
+  if (/flexi|push ?up|fondos/.test(n)) return G.bolt;
   if (/run|carrera|correr|trote|sprint/.test(n)) return G.run;
   if (/ski|esqu/.test(n)) return G.ski;
   if (/remo|row/.test(n)) return G.row;
