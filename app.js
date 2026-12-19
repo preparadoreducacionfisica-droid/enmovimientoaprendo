@@ -120,7 +120,7 @@ function itemCard(it) {
     <div class="grow">
       <div class="row" style="gap:8px"><span class="title" style="font-weight:700">${esc(it.title)}</span>${it.kind !== 'entreno' ? `<span class="pill ${it.kind}">${esc(it.kind)}</span>` : ''}</div>
       ${it.details ? `<div class="details">${esc(it.details)}</div>` : ''}
-    </div></div>`;
+    </div><button class="link small" data-act="del-item" data-id="${it.id}" style="color:var(--muted);align-self:flex-start">✕</button></div>`;
 }
 
 function viewHoy() {
@@ -164,7 +164,8 @@ function viewCal() {
     ${grid}
     <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span></div>
     <h2 style="text-transform:capitalize">${esc(niceDate(S.selDay))}</h2>
-    ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}`;
+    ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
+    <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
 function viewRec() {
@@ -300,6 +301,25 @@ function openTest(testId) {
   }));
 }
 
+function openItemForm(day) {
+  const bg = sheet(`<h3>Nuevo entreno</h3><p class="muted small" style="text-transform:capitalize">${esc(niceDate(day))}</p>
+    <label>Qué toca</label><input id="i-title" placeholder="Ej.: Rodaje suave 8 km">
+    <label>Tipo</label><select id="i-kind"><option value="entreno">Entreno</option><option value="carrera">Carrera</option><option value="test">Test de récord</option><option value="descanso">Descanso</option></select>
+    <label>Detalles (opcional)</label><textarea id="i-det" rows="3" placeholder="Series, ritmos, estaciones…"></textarea>
+    <label>Fecha</label><input id="i-day" type="date" value="${day}">
+    <div id="i-err" class="err"></div>
+    <button class="btn block" id="i-save" style="margin-top:16px">Guardar</button>`);
+  bg.querySelector('#i-save').addEventListener('click', async () => {
+    const title = bg.querySelector('#i-title').value.trim(); const err = bg.querySelector('#i-err');
+    if (!title) return (err.textContent = 'Escribe qué toca.');
+    const row = { user_id: S.me.id, day: bg.querySelector('#i-day').value, kind: bg.querySelector('#i-kind').value, title, details: bg.querySelector('#i-det').value.trim() || null };
+    const { data, error } = await sb.from('plan_items').insert(row).select().single();
+    if (error) return (err.textContent = 'No se pudo guardar.');
+    S.plan.push(data); S.plan.sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id); S.selDay = data.day;
+    bg.remove(); toast('Entreno añadido'); render();
+  });
+}
+
 // ---------- Importar plan (admin) ----------
 const KIND_MAP = { entreno: 'entreno', entrenamiento: 'entreno', carrera: 'carrera', competicion: 'carrera', 'competición': 'carrera', test: 'test', record: 'test', 'récord': 'test', descanso: 'descanso' };
 async function importPlan() {
@@ -362,6 +382,13 @@ $app.addEventListener('click', async (e) => {
     it.done = !it.done; render();
     const { error } = await sb.from('plan_items').update({ done: it.done, done_at: it.done ? new Date().toISOString() : null }).eq('id', it.id);
     if (error) { it.done = !it.done; render(); toast('No se pudo guardar'); } else if (it.done) toast('¡Entreno hecho! 💪');
+  }
+  if (a === 'new-item') openItemForm(S.selDay);
+  if (a === 'del-item') {
+    if (!confirm('¿Quitar este entreno del calendario?')) return;
+    const id = Number(el.dataset.id); const { error } = await sb.from('plan_items').delete().eq('id', id);
+    if (error) return toast('No se pudo borrar');
+    S.plan = S.plan.filter((i) => i.id !== id); render();
   }
   if (a === 'mode') { S.calMode = el.dataset.m; render(); }
   if (a === 'day') { S.selDay = el.dataset.d; render(); }
