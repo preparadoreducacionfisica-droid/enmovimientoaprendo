@@ -525,7 +525,7 @@ function openSummary(x, fresh) {
 }
 
 // ---------- Pegar desde IA ----------
-const AI_PROMPT = `Eres mi asistente de entrenamiento. Cuando te mande un audio o un texto contando lo que he entrenado o una marca, respóndeme SOLO con un bloque JSON (sin explicaciones) con este formato: una lista de objetos.
+const AI_PROMPT = `Eres mi asistente de entrenamiento. Cuando te mande un audio, un texto o una captura (Strava, reloj, resultados de una carrera, foto de la pizarra del box…) con lo que he entrenado o una marca, saca tú los datos y respóndeme SOLO con un bloque JSON (sin explicaciones) con este formato: una lista de objetos.
 
 Tipos posibles y campos:
 - Rodaje o tirada larga: {"tipo":"rodaje" o "larga","fecha":"AAAA-MM-DD","km":10,"tiempo":"45:30"}

@@ -1,5 +1,5 @@
 // Service worker mínimo: guarda la "carcasa" de la app para que abra rápido.
-const CACHE = 'ema-v7';
+const CACHE = 'ema-v8';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/config.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
