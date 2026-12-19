@@ -18,7 +18,9 @@ export default async function handler(req, res) {
   if (text) parts.push({ text });
   if (media && mime) parts.push({ inline_data: { mime_type: mime, data: media } });
 
-  const models = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
+  const models = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest'].filter(Boolean);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let attempt = 0;
   let last = '';
   for (const m of models) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
@@ -31,8 +33,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ result: out });
     }
     last = j?.error?.message || `HTTP ${r.status}`;
-    if (r.status !== 404) break;
+    // 404: modelo no disponible · 429/500/503: saturado → probar el siguiente tras una pausa
+    if (![404, 429, 500, 503].includes(r.status)) break;
+    if (r.status !== 404) await wait(800 * ++attempt);
   }
-  return res.status(502).json({ error: 'La IA no ha podido procesarlo: ' + last });
+  const busy = /demand|overload|unavailable|exhausted|quota/i.test(last);
+  return res.status(502).json({ error: busy ? 'La IA de Google está saturada ahora mismo. Espera un minuto y vuelve a intentarlo.' : 'La IA no ha podido procesarlo: ' + last });
 }
 
