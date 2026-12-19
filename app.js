@@ -381,10 +381,10 @@ const STYPES = {
   series: { label: 'Series', icon: '⚡', color: '#f43f5e' },
   larga: { label: 'Tirada larga', icon: '🛣️', color: '#7c3aed' },
   fartlek: { label: 'Fartlek', icon: '🌊', color: '#0891b2' },
-  hibrido: { label: 'Híbrido', icon: '⚔️', color: '#111827' },
+  hibrido: { label: 'Híbrido', icon: '⚔️', color: '#10b981' },
   emom: { label: 'EMOM', icon: '⏱️', color: '#f59e0b' },
   amrap: { label: 'AMRAP', icon: '🔥', color: '#ea580c' },
-  fuerza: { label: 'Fuerza / Otro', icon: '🏋️', color: '#0f766e' },
+  fuerza: { label: 'Fuerza / Otro', icon: '🏋️', color: '#64748b' },
 };
 const RPE = ['😴', '🙂', '🙂', '😊', '😤', '😤', '🥵', '🥵', '💀', '💀'];
 const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
