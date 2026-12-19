@@ -15,6 +15,8 @@ const G = {
   ski: ms('ski'), row: ms('row'), jump: ms('jump'), ball: ms('ball'), walk: ms('walk'), sled: ms('sled'), kettle: ms('kettle'), medal: ms('medal'), heart: ms('heart'),
   dot: '<span class="ic-dot"></span>',
 };
+const I3 = { run: '01', sprint: '02', road: '03', wave: '04', hybrid: '05', timer: '06', flame: '07', barbell: '08', shoe: '09', ski: '10', row: '11', bike: '12', jump: '13', ball: '14', kettle: '15', walk: '16', sled: '17', dumbbell: '18', mic: '19', spark: '20', trophy: '21', medal: '22' };
+const i3 = (k) => `<img class="i3d" src="icons/3d/${I3[k] || '07'}.webp" alt="" decoding="async" draggable="false">`;
 const rpeBadge = (n) => (n ? `<span class="rpe-b" style="--p:${n * 10}%;--h:${130 - n * 13}">${n}</span>` : '');
 const medalB = (n) => `<span class="md md${n <= 3 ? n : 0}">${n}</span>`;
 
@@ -243,9 +245,9 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
         ${selS.length ? selS.map(sCard).join('') : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
     </div>
     <div class="hx-acts">
-      <button data-act="ai-paste"><span class="tile3d gold">${G.mic}</span><b>Registrar</b><small>voz, foto o texto</small></button>
-      <button data-act="gen"><span class="tile3d t-time">${G.spark}</span><b>Crear</b><small>entreno con IA</small></button>
-      <button data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>benchmarks</small></button>
+      <button data-act="ai-paste"><span class="tile3d">${i3('mic')}</span><b>Registrar</b><small>voz, foto o texto</small></button>
+      <button data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear</b><small>entreno con IA</small></button>
+      <button data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>benchmarks</small></button>
     </div>
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
@@ -301,7 +303,8 @@ function viewCal() {
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
-const ICON = { time: G.timer, reps: G.flame, kg: G.dumbbell, distance: G.road };
+const ICON = { time: i3('timer'), reps: i3('flame'), kg: i3('dumbbell'), distance: i3('road') };
+const testIcon = (t) => { if (!t) return ''; const c = recCatT(t); return c === 'Running' ? i3('run') : c === 'Hyrox' || c === 'DEKA' || c === 'Hybrid Day' ? i3('medal') : c === 'CrossFit' ? i3('barbell') : ICON[t.kind] || i3('trophy'); };
 function viewRec() {
   const mine = [...bests(S.me.id).values()].filter((r) => visTest(testById(r.test_id)));
   const cards = mine.map((r) => {
@@ -320,13 +323,16 @@ function viewRec() {
   const myRecs = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id)));
   const cats = REC_CATS.filter((c) => myRecs.some((r) => recCat(r) === c));
   if (S.recCat !== 'Todo' && !cats.includes(S.recCat)) S.recCat = 'Todo';
-  const tabs = cats.length > 1 ? `<div class="chips rec-cats">${['Todo', ...cats].map((c) => `<button class="chip ${S.recCat === c ? 'on' : ''}" data-act="rec-cat" data-c="${c}">${c}${c !== 'Todo' ? ` <small>${myRecs.filter((r) => recCat(r) === c).length}</small>` : ''}</button>`).join('')}</div>` : '';
+  const CIC = { Todo: 'trophy', Running: 'run', Hyrox: 'medal', DEKA: 'kettle', 'Hybrid Day': 'hybrid', CrossFit: 'barbell', Otros: 'flame' };
+  const cnt = (c) => (c === 'Todo' ? myRecs.length : myRecs.filter((r) => recCat(r) === c).length);
+  const tabs = cats.length ? `<div class="rsel"><button class="rsel-b ${S.recOpen ? 'open' : ''}" data-act="rec-open"><span class="rsel-i">${i3(CIC[S.recCat])}</span><b>${S.recCat === 'Todo' ? 'Todo' : S.recCat}</b><small>${cnt(S.recCat)} marcas</small><span class="rsel-c">${S.recOpen ? '▲' : '▼'}</span></button>
+    ${S.recOpen ? `<div class="rsel-g">${['Todo', ...cats].map((c) => `<button class="rsel-o ${S.recCat === c ? 'on' : ''}" data-act="rec-cat" data-c="${c}"><span class="rsel-oi">${i3(CIC[c])}</span><b>${c}</b><small>${cnt(c)}</small></button>`).join('')}</div>` : ''}</div>` : '';
   if (S.recCat !== 'Todo') {
     const inCat = myRecs.filter((r) => recCat(r) === S.recCat);
     const groups = [...new Set(inCat.map((r) => r.test_id))].map((id) => ({ t: testById(id), list: inCat.filter((r) => r.test_id === id).sort((a, b) => (testById(id).lower_is_better ? a.value - b.value : b.value - a.value)) }))
       .sort((a, b) => (testKm(a.t) || 0) - (testKm(b.t) || 0) || a.t.name.localeCompare(b.t.name, 'es'));
     return `<h1>Mis récords</h1>${tabs}
-      ${groups.map(({ t, list }) => `<div class="rc-g"><div class="rc-gh" data-act="open-test" data-id="${t.id}"><span class="tile3d t-${t.kind}">${ICON[t.kind] || ''}</span><b>${esc(t.name)}</b><span class="muted small">${list.length} ${list.length > 1 ? 'marcas' : 'marca'}</span></div>
+      ${groups.map(({ t, list }) => `<div class="rc-g"><div class="rc-gh" data-act="open-test" data-id="${t.id}"><span class="tile3d t-${t.kind}">${testIcon(t)}</span><b>${esc(t.name)}</b><span class="muted small">${list.length} ${list.length > 1 ? 'marcas' : 'marca'}</span></div>
         ${list.map((r, i) => `<div class="rc-r ${i === 0 ? 'best' : ''}"><span class="rc-pos">${i === 0 ? medalB(1) : i + 1}</span>
           <div class="grow" style="min-width:0"><div class="rc-v">${fmtVal(r.value, t.kind)}${paceOf(t, r.value) ? ` <span class="rpace">${paceOf(t, r.value)}</span>` : ''}</div><div class="rc-n">${esc(r.note || '')}${r.note ? ' · ' : ''}${shortDate(r.day)}</div></div>
           ${i > 0 ? `<span class="rc-gap">+${fmtVal(Math.abs(r.value - list[0].value), t.kind === 'time' ? 'time' : t.kind)}</span>` : '<span class="rc-gap pb">PB</span>'}</div>`).join('')}</div>`).join('')}`;
@@ -337,13 +343,13 @@ function viewRec() {
       <button class="btn" data-act="save-found" data-t="${f.t.id}" data-v="${f.secs}" data-d="${f.day}">Guardar</button><button class="link small" data-act="skip-found" data-k="${f.key}" style="color:var(--muted)">${G.x}</button></div>`).join('')}</div>` : ''}
     ${latest ? `<div class="pb-hero" data-act="open-test" data-id="${latest.t.id}">
         <div class="pb-tag">Último récord</div>
-        <div class="pb-name"><span class="tile3d gold">${ICON[latest.t.kind] || ''}</span>${esc(latest.t.name)}</div>
+        <div class="pb-name"><span class="tile3d gold">${testIcon(latest.t)}</span>${esc(latest.t.name)}</div>
         <div class="pb-val">${fmtVal(latest.r.value, latest.t.kind)}</div>${paceOf(latest.t, latest.r.value) ? `<div class="rpace gold">${paceOf(latest.t, latest.r.value)}</div>` : ''}
         <div class="pb-meta">${shortDate(latest.r.day)} · ${medal(latest.rank)} en el grupo${latest.trend ? ' · ' + latest.trend : ''}</div>
       </div>` : ''}
     ${rest.length ? `<div class="grid2">${rest.map(({ t, r, trend, n, rank }) => `
       <div class="rec" data-act="open-test" data-id="${t.id}">
-        <div class="rec-top"><span class="name"><span class="tile3d t-${t.kind}">${ICON[t.kind] || ''}</span>${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
+        <div class="rec-top"><span class="name"><span class="tile3d t-${t.kind}">${testIcon(t)}</span>${esc(t.name)}</span><span class="medal">${medal(rank)}</span></div>
         <div class="val">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="rpace">${paceOf(t, r.value)}</div>` : ''}
         <div class="when">${shortDate(r.day)} · ${n} registro${n > 1 ? 's' : ''}</div>${trend ? `<div class="trend">${trend}</div>` : ''}
       </div>`).join('')}</div>` : ''}
@@ -351,9 +357,9 @@ function viewRec() {
 }
 
 const REC_CATS = ['Running', 'Hyrox', 'DEKA', 'Hybrid Day', 'CrossFit', 'Otros'];
-function recCat(r) {
-  const t = testById(r.test_id); if (!t) return 'Otros';
-  const txt = `${t.name} ${r.note || ''}`;
+function recCatT(t, note = '') {
+  if (!t) return 'Otros';
+  const txt = `${t.name} ${note}`;
   if (/hybrid ?day|champions ?day/i.test(txt)) return 'Hybrid Day';
   if (/deka/i.test(txt)) return 'DEKA';
   if (/hyrox|skierg|remo|wall ?ball|roxzone|compromised|vcf|pft/i.test(t.name)) return 'Hyrox';
@@ -361,6 +367,7 @@ function recCat(r) {
   if (WODS.some((w) => w.cat === 'CrossFit' && w.name === t.name)) return 'CrossFit';
   return 'Otros';
 }
+const recCat = (r) => recCatT(testById(r.test_id), r.note || '');
 function foundPBs() {
   let skip = []; try { skip = JSON.parse(localStorage.getItem('ema-skip-pb') || '[]'); } catch {}
   const out = [];
@@ -515,14 +522,14 @@ function openItemForm(day) {
 
 // ---------- Sesiones de entrenamiento (running, series, EMOM, AMRAP…) ----------
 const STYPES = {
-  rodaje: { label: 'Rodaje', icon: G.run, color: '#4f7dff' },
-  series: { label: 'Series', icon: G.sprint, color: '#f43f5e' },
-  larga: { label: 'Tirada larga', icon: G.road, color: '#8b5cf6' },
-  fartlek: { label: 'Fartlek', icon: G.wave, color: '#06b6d4' },
-  hibrido: { label: 'Híbrido', icon: G.hybrid, color: '#10b981' },
-  emom: { label: 'EMOM', icon: G.timer, color: '#f59e0b' },
-  amrap: { label: 'AMRAP', icon: G.flame, color: '#f97316' },
-  fuerza: { label: 'Fuerza / Otro', icon: G.dumbbell, color: '#94a3b8' },
+  rodaje: { label: 'Rodaje', icon: i3('run'), color: '#4f7dff' },
+  series: { label: 'Series', icon: i3('sprint'), color: '#f43f5e' },
+  larga: { label: 'Tirada larga', icon: i3('road'), color: '#8b5cf6' },
+  fartlek: { label: 'Fartlek', icon: i3('wave'), color: '#06b6d4' },
+  hibrido: { label: 'Híbrido', icon: i3('hybrid'), color: '#10b981' },
+  emom: { label: 'EMOM', icon: i3('timer'), color: '#f59e0b' },
+  amrap: { label: 'AMRAP', icon: i3('flame'), color: '#f97316' },
+  fuerza: { label: 'Fuerza / Otro', icon: i3('barbell'), color: '#94a3b8' },
 };
 
 const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
@@ -613,11 +620,11 @@ function viewSes() {
       <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
-    <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d gold">${G.spark}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
-      <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
+    <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
+      <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 41</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 42</p>`;
 }
 
 function openSessionForm() {
@@ -719,19 +726,20 @@ function parseBlock(b) {
 }
 function blockIcon(name) {
   const n = name.toLowerCase();
-  if (n === 'distancia') return G.road;
-  if (/flexi|push ?up|fondos/.test(n)) return G.bolt;
-  if (/run|carrera|correr|trote|sprint/.test(n)) return G.run;
-  if (/ski|esqu/.test(n)) return G.ski;
-  if (/remo|row/.test(n)) return G.row;
-  if (/bici|bike|assault|airbike/.test(n)) return G.wave;
-  if (/burpee|salto|jump|box/.test(n)) return G.jump;
-  if (/wall ?ball|balón|pelota|ball/.test(n)) return G.ball;
-  if (/kettle|farmer|carry|swing/.test(n)) return G.kettle;
-  if (/zancada|lunge|walking/.test(n)) return G.walk;
-  if (/sled|trineo/.test(n)) return G.sled;
-  if (/sentadilla|squat|peso|press|thruster|muerto|deadlift|sandbag|dominada|pull/.test(n)) return G.dumbbell;
-  return G.flame;
+  if (n === 'distancia') return i3('road');
+  if (/run|carrera|correr|trote|sprint|milla|\bkm\b/.test(n)) return i3('shoe');
+  if (/ski|esqu/.test(n)) return i3('ski');
+  if (/remo|row/.test(n)) return i3('row');
+  if (/bici|bike|assault|airbike/.test(n)) return i3('bike');
+  if (/burpee|salto|jump|box|cajón/.test(n)) return i3('jump');
+  if (/wall ?ball|balón|pelota|ball/.test(n)) return i3('ball');
+  if (/kettle|farmer|carry|swing|kb/.test(n)) return i3('kettle');
+  if (/zancada|lunge|walking/.test(n)) return i3('walk');
+  if (/sled|trineo/.test(n)) return i3('sled');
+  if (/thruster|clean|snatch|jerk|muerto|deadlift|barra|overhead|sentadilla|squat/.test(n)) return i3('barbell');
+  if (/peso|press|mancuerna|dumbbell|sandbag|saco|dominada|pull/.test(n)) return i3('dumbbell');
+  if (/calent|movilidad|estira|calma/.test(n)) return i3('wave');
+  return i3('flame');
 }
 const fmtQty = (q, u) => (u === 'km' ? `${q.toLocaleString('es-ES')} km` : u === 'm' ? (q >= 1000 ? `${(q / 1000).toLocaleString('es-ES')} km` : `${q} m`) : u === 'cal' ? `${q} cal` : `${q}`);
 function openSummary(x, fresh) {
@@ -1305,7 +1313,8 @@ $app.addEventListener('click', async (e) => {
   if (a === 'next-quote') { S.qOff++; render(); }
   if (a === 'home-day') { S.homeDay = el.dataset.d; render(); if (navigator.vibrate) navigator.vibrate(8); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
-  if (a === 'rec-cat') { S.recCat = el.dataset.c; render(); window.scrollTo(0, 0); }
+  if (a === 'rec-cat') { S.recCat = el.dataset.c; S.recOpen = false; render(); window.scrollTo(0, 0); }
+  if (a === 'rec-open') { S.recOpen = !S.recOpen; render(); }
   if (a === 'new-item') openItemForm(S.selDay);
   if (a === 'del-item') {
     if (!confirm('¿Quitar este entreno del calendario?')) return;
