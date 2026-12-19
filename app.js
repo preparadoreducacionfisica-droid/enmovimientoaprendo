@@ -537,9 +537,9 @@ function viewSes() {
       <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
-    <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
+    <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 27</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 28</p>`;
 }
 
 function openSessionForm() {
@@ -823,20 +823,41 @@ function openAIPaste() {
 }
 
 // ---------- Importar desde Strava (activities.csv del archivo de exportación) ----------
-function parseCSV(text) {
+function parseCSV(text, sep = ',') {
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
-    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; }
     else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
     else f += c;
   }
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter((r) => r.length > 1);
 }
+function hmsToSecs(v) { const p = String(v || '').trim().split(':').map(Number); if (p.some(isNaN) || !p.length) return 0; return p.reduce((a, b) => a * 60 + b, 0); }
+function genericToSessions(rows) {
+  // Formato tipo «Fecha;Hora;Distancia (km);Tiempo total (hh:mm:ss);Ritmo medio;Pulsaciones»
+  const h = rows.shift().map((x) => x.trim().toLowerCase());
+  const iD = h.findIndex((x) => /^fecha|^date/.test(x)), iK = h.findIndex((x) => /distancia|distance/.test(x)), iT = h.findIndex((x) => /tiempo|time|duraci/.test(x));
+  if (iD < 0 || iK < 0 || iT < 0) throw new Error('No reconozco las columnas del archivo (necesito fecha, distancia y tiempo).');
+  const inMeters = /\(m\)|metros|meters/.test(h[iK]);
+  return rows.map((r) => {
+    const raw = (r[iD] || '').trim(); let day = '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) day = raw.slice(0, 10);
+    else if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(raw)) { const [d, m, y] = raw.split('/'); day = `${y.slice(0, 4)}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`; }
+    else { const dt = new Date(raw); if (!isNaN(dt)) day = iso(dt); }
+    let km = Number(String(r[iK] || '').replace(',', '.')) || 0; if (inMeters) km /= 1000; km = Math.round(km * 100) / 100;
+    const secs = /:/.test(r[iT] || '') ? hmsToSecs(r[iT]) : Math.round(Number(r[iT]) || 0);
+    if (!day || km < 1 || !secs || secs / km > 540) return null; // fuera tramos sueltos, caminatas y pausas
+    return { user_id: S.me.id, day, type: km >= 18 ? 'larga' : 'rodaje', data: { km, secs }, note: null };
+  }).filter(Boolean);
+}
 function stravaToSessions(text) {
-  const rows = parseCSV(text); const h = rows.shift().map((x) => x.trim().toLowerCase());
+  const first = text.split(/\r?\n/)[0] || '';
+  if ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length) return genericToSessions(parseCSV(text, ';'));
+  const rows = parseCSV(text);
+  if (!rows[0].some((x) => /activity date|fecha de la actividad/i.test(x))) return genericToSessions(rows); const h = rows.shift().map((x) => x.trim().toLowerCase());
   const col = (names) => h.findIndex((x) => names.includes(x));
   const iDate = col(['activity date', 'fecha de la actividad']), iName = col(['activity name', 'nombre de la actividad']), iType = col(['activity type', 'tipo de actividad']);
   const iTime = col(['moving time', 'tiempo en movimiento']), iEl = col(['elapsed time', 'tiempo transcurrido']), iDist = col(['distance', 'distancia']);
@@ -849,6 +870,7 @@ function stravaToSessions(text) {
     let km = Number(String(r[iDist] || '').replace(',', '.')) || 0; if (km > 300) km = km / 1000;
     km = Math.round(km * 100) / 100;
     if (runTypes.test(type) && km > 0) {
+      if (km < 1 || (secs && secs / km > 540)) return null;
       const t = /fartlek/i.test(name) ? 'fartlek' : km >= 18 ? 'larga' : 'rodaje';
       return { user_id: S.me.id, day, type: t, data: { km, secs }, note: name || null };
     }
@@ -856,16 +878,20 @@ function stravaToSessions(text) {
   }).filter(Boolean);
 }
 function openStravaImport() {
-  const bg = sheet(`<h3>Importar de Strava</h3>
-    <p class="muted small">Sube el archivo <b>activities.csv</b> que viene dentro del archivo de datos que te manda Strava por correo.</p>
-    <label class="ai-big" for="st-file" style="margin-top:14px"><span>${G.upload}</span>Elegir activities.csv</label><input type="file" id="st-file" accept=".csv,text/csv" hidden>
+  const bg = sheet(`<h3>Importar actividades</h3>
+    <p class="muted small">Sube el <b>activities.csv</b> de Strava o cualquier CSV de tu reloj o app con <b>fecha, distancia y tiempo</b>. No se duplica lo que ya tengas.</p>
+    <label class="ai-big" for="st-file" style="margin-top:14px"><span>${G.upload}</span>Elegir archivo CSV</label><input type="file" id="st-file" accept=".csv,text/csv" hidden>
     <div id="st-msg" class="live"></div>`);
   bg.querySelector('#st-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; const $m = bg.querySelector('#st-msg');
     try {
       const all = stravaToSessions(await f.text());
-      const seen = new Set(S.sessions.map((x) => `${x.day}|${x.type}|${x.data.km || ''}|${x.data.secs || x.data.min || ''}`));
-      const rows = all.filter((x) => !seen.has(`${x.day}|${x.type}|${x.data.km || ''}|${x.data.secs || x.data.min || ''}`));
+      const have = S.sessions.map((z) => [z.day, Number(z.data?.km || 0), z.data?.title || '']);
+      const rows = all.filter((x) => !have.some(([d, k, t]) => d === x.day && (x.data.km ? Math.abs(k - x.data.km) < 0.3 : t === x.data.title)));
+      // Si ese día ya tiene la carrera guardada como récord (p. ej. un maratón mal registrado por el reloj), no se duplica
+      const raceDays = S.records.filter((r) => r.user_id === S.me.id).map((r) => [r.day, testKm(testById(r.test_id))]).filter(([, k]) => k);
+      const rows2 = rows.filter((x) => !(x.data.km && raceDays.some(([d, k]) => d === x.day && x.data.km >= k * 0.8)));
+      rows.length = 0; rows.push(...rows2);
       if (!rows.length) { $m.innerHTML = 'No hay actividades nuevas que importar.'; return; }
       let ok = 0;
       for (let i = 0; i < rows.length; i += 200) {
