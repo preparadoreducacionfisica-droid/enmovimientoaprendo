@@ -471,7 +471,7 @@ function sessionMetrics(x) {
   }
   if (x.type === 'fartlek') return [['Distancia', d.km ? `${d.km} km` : '—'], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Ritmo', d.km && d.secs ? pace(d.secs, d.km) : '—'], ['Cambios', d.changes || '—'], ['Estructura', d.detail || '—']];
   if (x.type === 'hibrido') return [['Rondas', d.rounds || 1], ['Bloques', (d.blocks || []).length], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Carrera', d.km ? `${d.km} km` : '—']];
-  if (x.type === 'emom') { const ev = d.every || 1; const tot = Math.floor(d.min / ev);
+  if (x.type === 'emom') { const ev = emomEvery(d); const tot = Math.floor(d.min / ev);
     return [['Cada', `${ev} min`], ['Duración', `${d.min} min`], ['Rondas', `${d.rounds ?? tot}/${tot}`], ['Trabajo', d.work || '—']]; }
   if (x.type === 'amrap') return [['Duración', `${d.min} min`], ['Resultado', `${d.rounds || 0} rondas${d.reps ? ' + ' + d.reps + ' reps' : ''}`], ['Trabajo', d.work || '—']];
   const fb = splitBlocks(d.title);
@@ -481,14 +481,14 @@ function splitBlocks(text) {
   let t = String(text || '').trim(), rounds = 1;
   const m = t.match(/^(\d+)\s*(rondas?|vueltas?|rounds?|x)\s*[:\-–]?\s*(?:de\s*)?/i);
   if (m) { rounds = Number(m[1]); t = t.slice(m[0].length); }
-  const blocks = t.split(/\s*(?:,|;|\n|\+|\s y \s)\s*/).map((b) => b.trim()).filter(Boolean);
+  const blocks = t.split(/\s*(?:,|;|\n|\+)\s*|\s+y\s+(?=\d)/).map((b) => b.trim()).filter(Boolean);
   return { rounds, blocks };
 }
 function sessionTitle(x) {
   const d = x.data || {};
   if (x.type === 'rodaje' || x.type === 'larga') return `${d.km} km · ${pace(d.secs, d.km)}`;
   if (x.type === 'series') return `${d.reps} × ${d.dist} m`;
-  if (x.type === 'emom') return `${(d.every || 1) > 1 ? 'E' + d.every + 'MOM' : 'EMOM'} ${d.min}' · ${d.rounds ?? Math.floor(d.min / (d.every || 1))} rondas`;
+  if (x.type === 'emom') { const ev = emomEvery(d); return `${ev > 1 ? 'E' + ev + 'MOM' : 'EMOM'} ${d.min}' · ${d.rounds ?? Math.floor(d.min / ev)} rondas`; }
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') return `AMRAP ${d.min}' · ${d.rounds || 0} rondas`;
@@ -539,7 +539,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 28</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 29</p>`;
 }
 
 function openSessionForm() {
@@ -621,42 +621,98 @@ function openSessionForm() {
   });
 }
 
+function emomEvery(d) {
+  let ev = d.every || 1;
+  if (ev === 1 && d.rounds && d.min && d.rounds < d.min && d.min % d.rounds === 0) ev = d.min / d.rounds; // datos antiguos sin «cada»
+  return ev;
+}
+function parseBlock(b) {
+  const raw = String(b).trim(); const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*kg/i);
+  const m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(km|m|cal|reps?|x)?\b\s*(?:de\s+)?(.*)$/i);
+  let qty = null, unit = '', name = raw;
+  if (m) { qty = Number(m[1].replace(',', '.')); unit = (m[2] || '').toLowerCase(); name = m[3] || raw; if (unit === 'x' || unit.startsWith('rep')) unit = ''; }
+  name = name.replace(/\s*(con\s+)?(dos|2)?\s*(\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*kg.*$/i, '').replace(/\s+de$/i, '').trim();
+  name = name.replace(/\s+con\s+(dos|2|una|1)?\s*(kettlebells?|kbs?|mancuernas?|discos?|pesas?|balón|pelota)?\s*$/i, '').trim();
+  name = name.charAt(0).toUpperCase() + name.slice(1);
+  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/dos|2 kettle|2x/i.test(raw) ? '2×' : '')) + w[2] + ' kg' : '';
+  return { raw, qty, unit, name: name || raw, weight };
+}
+function blockIcon(name) {
+  const n = name.toLowerCase();
+  if (/run|carrera|correr|trote/.test(n)) return G.run;
+  if (/ski|esqu|remo|row|bici|bike|assault/.test(n)) return G.wave;
+  if (/burpee|salto|jump|box/.test(n)) return G.bolt;
+  if (/wall|kettle|farmer|sandbag|zancada|lunge|sled|trineo|sentadilla|squat|peso|press|thruster|swing|carry/.test(n)) return G.dumbbell;
+  return G.flame;
+}
+const fmtQty = (q, u) => (u === 'km' ? `${q.toLocaleString('es-ES')} km` : u === 'm' ? (q >= 1000 ? `${(q / 1000).toLocaleString('es-ES')} km` : `${q} m`) : u === 'cal' ? `${q} cal` : `${q}`);
 function openSummary(x, fresh) {
   const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
+  const nf = (n, dec = 1) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: dec });
+  let head = sessionTitle(x), kpis = [], blocks = [], rounds = 1, extra = '';
+  if (['rodaje', 'larga', 'fartlek'].includes(x.type)) {
+    head = d.km ? `${nf(d.km, 2)} km` : t.label;
+    kpis = [[d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km && d.secs ? fmtVal(d.secs / d.km, 'time') : '—', 'min/km'], [d.km ? nf(d.km, 2) : '—', 'km']];
+    if (x.type === 'fartlek' && (d.changes || d.detail)) extra = `<div class="sx-chip">${d.changes ? d.changes + ' cambios' : ''}${d.changes && d.detail ? ' · ' : ''}${esc(d.detail || '')}</div>`;
+  } else if (x.type === 'series') {
+    const tt = d.times || [], avg = tt.length ? tt.reduce((p, c) => p + c, 0) / tt.length : 0;
+    head = `${d.reps} × ${d.dist >= 1000 ? nf(d.dist / 1000) + ' km' : d.dist + ' m'}`;
+    kpis = [[avg ? fmtVal(avg / (d.dist / 1000), 'time') : '—', 'min/km'], [tt.length ? fmtVal(Math.min(...tt), 'time') : '—', 'mejor serie'], [nf((d.dist * d.reps) / 1000), 'km de calidad']];
+    if (d.rest) extra = `<div class="sx-chip">Recuperación ${esc(d.rest)}</div>`;
+  } else if (x.type === 'emom') {
+    const ev = emomEvery(d); rounds = d.rounds ?? Math.floor(d.min / ev);
+    head = `${ev > 1 ? 'E' + ev + 'MOM' : 'EMOM'} · ${d.min}'`;
+    kpis = [[rounds, 'rondas'], [`${ev}'`, 'cada'], [`${d.min}'`, 'total']];
+    blocks = splitBlocks(d.work || '').blocks;
+  } else if (x.type === 'amrap') {
+    rounds = d.rounds || 1; head = `AMRAP · ${d.min}'`;
+    kpis = [[d.rounds || 0, 'rondas'], [d.reps ? '+' + d.reps : '—', 'reps extra'], [`${d.min}'`, 'total']];
+    blocks = splitBlocks(d.work || '').blocks;
+  } else if (x.type === 'hibrido') {
+    rounds = d.rounds || 1; blocks = d.blocks || [];
+    head = d.name || `${rounds > 1 ? rounds + ' rondas' : 'Híbrido'}`;
+    kpis = [[rounds, 'rondas'], [d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km ? nf(d.km) : '—', 'km carrera']];
+  } else {
+    const fb = splitBlocks(d.title); rounds = fb.rounds; blocks = fb.blocks.length > 1 ? fb.blocks : [];
+    head = blocks.length ? (rounds > 1 ? `${rounds} rondas` : 'Sesión') : (d.title || 'Sesión');
+    kpis = [[blocks.length || '—', 'bloques'], [rounds, 'rondas'], [d.min ? d.min + "'" : '—', 'duración']];
+  }
+  const pb = blocks.map(parseBlock);
+  const blocksHtml = pb.length ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
+    ${pb.map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span>
+      <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
+      ${b.qty != null ? `<div class="sx-bq"><b>${fmtQty(b.qty, b.unit)}</b>${rounds > 1 ? `<span>${fmtQty(Math.round(b.qty * rounds * 100) / 100, b.unit)} total</span>` : ''}</div>` : ''}</div>`).join('')}</div>` : '';
   let bars = '';
   if (x.type === 'series' && d.times?.length) {
     const max = Math.max(...d.times), min = Math.min(...d.times);
-    bars = `<h2>Serie a serie</h2><div class="bars">${d.times.map((v, i) => `<div class="b ${v === min ? 'best' : ''}">
-      <span class="bt">${fmtVal(v, 'time')}</span><i style="height:${Math.round(35 + 65 * (1 - (v - min) / ((max - min) || 1)))}%"></i><span class="bn">${i + 1}</span></div>`).join('')}</div>
-      <p class="muted small">Barra más alta = serie más rápida · en azul tu mejor serie</p>`;
+    bars = `<div class="sx-sec"><div class="sx-h">Serie a serie</div><div class="bars">${d.times.map((v, i) => `<div class="b ${v === min ? 'best' : ''}">
+      <span class="bt">${fmtVal(v, 'time')}</span><i style="height:${Math.round(35 + 65 * (1 - (v - min) / ((max - min) || 1)))}%"></i><span class="bn">${i + 1}</span></div>`).join('')}</div></div>`;
   }
-  if (x.type === 'hibrido' && d.blocks?.length) {
-    bars = `<h2>${d.rounds > 1 ? d.rounds + ' rondas de' : 'Bloques'}</h2><div class="tl">${d.blocks.map((b, i) => `<div class="tl-i ${isRun(b) ? 'run' : ''}"><span class="tl-n">${i + 1}</span><span class="tl-ic">${isRun(b) ? G.run : G.bolt}</span><b>${esc(b)}</b></div>`).join('')}</div>`;
-  }
-  if (x.type === 'fuerza' && d.title) {
-    const fb = splitBlocks(d.title);
-    bars = fb.blocks.length > 1
-      ? `<h2>${fb.rounds > 1 ? fb.rounds + ' rondas de' : 'Bloques'}</h2><div class="tl">${fb.blocks.map((b, i) => `<div class="tl-i ${isRun(b) ? 'run' : ''}"><span class="tl-n">${i + 1}</span><span class="tl-ic">${isRun(b) ? G.run : G.bolt}</span><b>${esc(b)}</b></div>`).join('')}</div>`
-      : `<div class="card" style="margin-top:12px">${esc(d.title)}</div>`;
-    bars += `<button class="btn block ghost" id="sum-ai" style="margin-top:6px">${G.spark} Ordenar con IA</button>`;
-  }
-  const bg = sheet(`<div class="sum-hero" style="--c:${t.color}">
-      <div class="pb-tag">${fresh ? '¡Buen trabajo!' : esc(niceDate(x.day))}</div>
-      <div class="sum-type">${t.icon} ${esc(t.label)}</div>
-      <div class="sum-title">${esc(sessionTitle(x))}</div>
-      ${x.rpe ? `<div class="pb-meta">Sensación ${rpeBadge(x.rpe)} ${x.rpe}/10</div>` : ''}
+  const vol = pb.filter((b) => b.qty && (b.unit === 'm' || b.unit === 'km')).reduce((a, b) => a + (b.unit === 'km' ? b.qty * 1000 : b.qty) * rounds, 0);
+  const reps = pb.filter((b) => b.qty && !b.unit).reduce((a, b) => a + b.qty * rounds, 0);
+  const motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión dura y bien hecha. Suma.' : vol || reps ? 'Trabajo hecho. Constancia > intensidad.' : 'Un día más en la cuenta. Sigue.';
+  const bg = sheet(`<div class="sx-hero" style="--c:${t.color}">
+      <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
+        ${x.rpe ? `<div class="sx-rpe">${rpeBadge(x.rpe)}<span>esfuerzo</span></div>` : ''}</div>
+      <div class="sx-title">${esc(head)}</div>
+      <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
+      ${vol || reps ? `<div class="sx-vol">Volumen total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b>` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
+      ${extra}
+      <div class="sx-motiv">${motiv}</div>
     </div>
-    <div class="metrics" ${sessionMetrics(x).length ? '' : 'hidden'}>${sessionMetrics(x).map(([k, v]) => `<div class="m"><div class="mk">${esc(k)}</div><div class="mv">${esc(v)}</div></div>`).join('')}</div>
-    ${bars}
-    ${x.note ? `<div class="card"><div class="muted small">Nota</div>${esc(x.note)}</div>` : ''}
-    <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="link" id="sum-del" style="color:var(--muted)">Borrar</button></div>`);
+    ${blocksHtml}${bars}
+    ${x.note ? `<div class="sx-sec"><div class="sx-h">Notas</div><div class="sx-note">${esc(x.note)}</div></div>` : ''}
+    <div class="sx-fix" hidden><textarea id="sum-fixtxt" rows="3" placeholder="Cuéntalo bien: «E4MOM 32 minutos, 8 rondas: 500 m SkiErg, 12 wall balls 12 kg, 40 m farmer 2×32 kg»"></textarea>
+      <button class="btn block big" id="sum-ai" style="margin-top:8px">${G.spark} Corregir con IA</button></div>
+    <div class="sx-actions"><button class="btn ghost" id="sum-edit">${G.spark} Corregir</button><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
+  bg.querySelector('#sum-edit').onclick = () => { const f = bg.querySelector('.sx-fix'); f.hidden = !f.hidden; if (!f.hidden) { bg.querySelector('#sum-fixtxt').value = x.type === 'fuerza' ? d.title || '' : ''; bg.querySelector('#sum-fixtxt').focus(); } };
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
   const $ai = bg.querySelector('#sum-ai');
   if ($ai) $ai.onclick = async () => {
-    $ai.disabled = true; $ai.innerHTML = 'Ordenando…';
+    $ai.disabled = true; $ai.innerHTML = 'Corrigiendo…';
     try {
       const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
-        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, text: `Fecha: ${x.day}. ${d.title}${x.note ? '. ' + x.note : ''}` }) });
+        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, text: `Fecha: ${x.day}. ${(bg.querySelector('#sum-fixtxt')?.value || '').trim() || d.title || ''}${x.note ? '. ' + x.note : ''}` }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error);
       const raw = j.result; let arr = JSON.parse(raw.slice(raw.search(/[\[{]/), Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}')) + 1));
       if (!Array.isArray(arr)) arr = [arr];
@@ -666,7 +722,7 @@ function openSummary(x, fresh) {
       await sb.from('sessions').delete().eq('id', x.id);
       S.sessions = S.sessions.filter((z) => z.id !== x.id); S.sessions.unshift(ins.data); S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
       bg.remove(); render(); openSummary(ins.data);
-    } catch (e) { $ai.disabled = false; $ai.innerHTML = G.spark + ' Ordenar con IA'; toast(e.message || 'No se pudo'); }
+    } catch (e) { $ai.disabled = false; $ai.innerHTML = G.spark + ' Corregir con IA'; toast(e.message || 'No se pudo'); }
   };
   bg.querySelector('#sum-del').onclick = async () => {
     if (!confirm('¿Borrar esta sesión?')) return;

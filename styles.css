@@ -535,3 +535,43 @@ input, select, textarea { font-size: 16px !important; } /* evita que iPhone haga
 .run-mode .rpace { color: #c6ff3d; background: rgba(198,255,61,.1); border-color: rgba(198,255,61,.3); }
 .ppace { font-size: 11px; font-weight: 800; color: #9db8ff; margin: -4px 0 6px; } .pod.p1 .ppace { color: var(--gold); }
 .run-mode .ppace { color: #c6ff3d; }
+
+/* =========================================================
+   v10 · Ficha de sesión profesional
+   ========================================================= */
+.sx-hero { position: relative; overflow: hidden; border-radius: 26px; padding: 18px 18px 16px; margin-top: 2px;
+  background: radial-gradient(140% 90% at 100% 0%, color-mix(in srgb, var(--c) 28%, transparent), transparent 60%), linear-gradient(170deg, #171a26, #0d0f17);
+  border: 1px solid color-mix(in srgb, var(--c) 28%, rgba(255,255,255,.06)); box-shadow: 0 30px 50px -30px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.06) inset; }
+.sx-top { display: flex; align-items: center; gap: 12px; }
+.sx-ic { width: 46px !important; height: 46px !important; border-radius: 15px !important; }
+.sx-type { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 60%, white); }
+.sx-date { font-size: 13px; color: #8e93a8; font-weight: 600; text-transform: capitalize; margin-top: 1px; }
+.sx-rpe { display: flex; flex-direction: column; align-items: center; gap: 3px; } .sx-rpe .rpe-b { width: 40px; height: 40px; font-size: 15px; }
+.sx-rpe span { font-size: 9px; color: #6f7590; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.sx-title { font-size: 38px; font-weight: 900; letter-spacing: -.04em; line-height: 1.02; margin: 16px 0 14px; color: #fff; }
+.sx-kpis { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
+.sx-kpis div { display: flex; flex-direction: column; } .sx-kpis div + div { padding-left: 12px; border-left: 1px solid rgba(255,255,255,.07); }
+.sx-kpis b { font-size: 24px; font-weight: 900; letter-spacing: -.03em; color: #fff; }
+.sx-kpis div:first-child b { color: color-mix(in srgb, var(--c) 55%, white); }
+.sx-kpis span { font-size: 10px; color: #8e93a8; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+.sx-vol { margin-top: 12px; font-size: 13px; color: #a3a8bd; font-weight: 600; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
+.sx-vol b { color: #fff; }
+.sx-chip { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 700; color: #c9cde0; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
+.sx-motiv { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--gold); letter-spacing: -.01em; }
+.sx-sec { margin-top: 16px; }
+.sx-h { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6f7590; margin: 0 2px 8px; }
+.sx-h span { color: var(--gold); margin-left: 4px; }
+.sx-b { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border-radius: 18px; margin-bottom: 8px;
+  background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.07); box-shadow: 0 14px 24px -18px rgba(0,0,0,.9); }
+.sx-n { font-size: 12px; font-weight: 900; color: #4b5068; width: 14px; text-align: center; }
+.sx-bi { width: 36px !important; height: 36px !important; border-radius: 12px !important; margin: 0 !important; }
+.sx-bi .ic { width: 19px !important; height: 19px !important; }
+.sx-bn { font-weight: 800; font-size: 16px; color: #fff; letter-spacing: -.01em; }
+.sx-bw { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 800; color: var(--gold); background: rgba(245,199,107,.12); padding: 2px 7px; border-radius: 6px; }
+.sx-bq { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+.sx-bq b { font-size: 19px; font-weight: 900; color: #fff; letter-spacing: -.02em; }
+.sx-bq span { font-size: 11px; color: #8e93a8; font-weight: 700; }
+.sx-note { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.04); color: #c9cde0; font-size: 14px; }
+.sx-fix { margin-top: 14px; }
+.sx-actions { display: flex; gap: 8px; margin-top: 16px; } .sx-actions .btn { padding: 13px 14px; }
+.sx-del { color: #ff7a7a !important; } .sx-del .ic { width: 18px; height: 18px; }
