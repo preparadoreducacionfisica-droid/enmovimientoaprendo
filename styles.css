@@ -818,3 +818,4 @@ body.run-mode .hx-ring svg { filter: drop-shadow(0 6px 14px rgba(198,255,61,.22)
 .wk-top .sv small { font-size: 13px; }
 .hx-mini b { white-space: nowrap; } .hx-mini { gap: 14px; }
 .wk-top .sv.sv-t, .sv.sv-t { font-size: 21px !important; white-space: nowrap; -webkit-text-fill-color: currentColor; background: none !important; color: #ffd9c2; }
+body.run-mode .wk-top .sv.sv-t { color: #dfff8a; }
