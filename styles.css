@@ -575,3 +575,9 @@ input, select, textarea { font-size: 16px !important; } /* evita que iPhone haga
 .sx-fix { margin-top: 14px; }
 .sx-actions { display: flex; gap: 8px; margin-top: 16px; } .sx-actions .btn { padding: 13px 14px; }
 .sx-del { color: #ff7a7a !important; } .sx-del .ic { width: 18px; height: 18px; }
+/* Iconos Material Symbols rellenos */
+.ic.ms { stroke: none !important; }
+.s3d-ic .ic.ms, .sx-ic .ic.ms { width: 27px !important; height: 27px !important; }
+.tile3d .ic.ms { width: 17px; height: 17px; } .sx-bi .ic.ms { width: 22px !important; height: 22px !important; }
+nav.tabs button svg.ms { width: 24px; height: 24px; }
+nav.tabs button.on svg.ms { width: 30px; height: 30px; padding: 4px; }
