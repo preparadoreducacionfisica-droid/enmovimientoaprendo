@@ -29,7 +29,7 @@ const S = {
   session: null, me: null, tab: 'hoy',
   tests: [], profiles: [], plan: [], records: [], sessions: [], qOff: 0, run: (() => { try { return localStorage.getItem('ema-run') === '1'; } catch { return false; } })(),
   calMode: 'semana', selDay: iso(new Date()), monthRef: firstOfMonth(new Date()),
-  rankTest: null, authMode: 'login', recCat: 'Todo',
+  rankTest: null, authMode: 'login', recCat: 'Todo', statTab: 'mt', volMode: 'mes', volOff: 0,
 };
 
 // ---------- Utilidades ----------
@@ -130,17 +130,17 @@ function bests(uid) {
 }
 
 // ---------- Iconos ----------
-const I = { hoy: ms('home'), cal: ms('cal'), ses: ms('run'), rec: ms('trophy'), rank: ms('rank'), admin: ms('plus') };
+const I = { hoy: ms('home'), cal: ms('cal'), ses: ms('run'), rec: ms('rank'), rank: ms('trophy'), admin: ms('plus') };
 
 // ---------- Render principal ----------
 function render() {
   if (!S.session) return renderAuth();
-  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rec', 'Récords', I.rec], ['rank', 'Ranking', I.rank]];
+  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rec', 'Estadísticas', I.rec], ['rank', 'Ranking', I.rank]];
   if (S.me?.is_admin) tabs.push(['admin', 'Planes', I.admin]);
   let body = '';
   if (S.tab === 'hoy') body = viewHoy();
   if (S.tab === 'cal') body = viewCal();
-  if (S.tab === 'rec') body = viewRec();
+  if (S.tab === 'rec') body = viewStats();
   if (S.tab === 'ses') body = viewSes();
   if (S.tab === 'rank') body = viewRank();
   if (S.tab === 'admin') body = viewAdmin();
@@ -148,7 +148,7 @@ function render() {
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
     `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div></nav>`
-    + (S.tab === 'rec' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
+    + (S.tab === 'rec' && (S.statTab || 'mt') === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
   if (S.tab === 'hoy' && S._anim !== S.tab + S.run) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
   S._anim = S.tab + S.run;
 }
@@ -310,6 +310,74 @@ function viewCal() {
 
 const ICON = { time: i3('timer'), reps: i3('flame'), kg: i3('dumbbell'), distance: i3('road') };
 const testIcon = (t) => { if (!t) return ''; const c = recCatT(t); return c === 'Running' ? i3('run') : c === 'Hyrox' || c === 'DEKA' || c === 'Hybrid Day' ? i3('medal') : c === 'CrossFit' ? i3('barbell') : ICON[t.kind] || i3('trophy'); };
+function viewStats() {
+  const tabsS = [['mt', 'Mejores tiempos'], ['vol', 'Volumen'], ['prog', 'Progreso']];
+  const seg = `<div class="seg st-seg2">${tabsS.map(([k, l]) => `<button data-act="stat-tab" data-k="${k}" class="${S.statTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const body = S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
+  return `<h1>Estadísticas</h1>${seg}${body}`;
+}
+const MONTHS_S = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function periodOf(mode, off) {
+  const now = new Date(), t = iso(now);
+  if (mode === 'semana') { const a = addDays(mondayOf(t), 7 * off); const b = addDays(a, 6); return { a, b, label: `${shortDate(a)} – ${shortDate(b)}`, short: `${parseDay(a).getDate()} ${MONTHS_S[parseDay(a).getMonth()]}` }; }
+  if (mode === 'mes') { const d = new Date(now.getFullYear(), now.getMonth() + off, 1); const e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    return { a: iso(d), b: iso(e), label: `${MONTHS[d.getMonth()]} ${d.getFullYear()}`, short: MONTHS_S[d.getMonth()] }; }
+  const y = now.getFullYear() + off; return { a: `${y}-01-01`, b: `${y}-12-31`, label: String(y), short: String(y) };
+}
+function volOf(p) {
+  const L = visSessions().filter((x) => x.day >= p.a && x.day <= p.b);
+  const km = L.reduce((a, x) => a + sesKm(x), 0), mins = L.reduce((a, x) => a + sesMin(x), 0);
+  const runs = L.filter((x) => ['rodaje', 'larga', 'fartlek'].includes(x.type) && x.data?.km && x.data?.secs);
+  const rk = runs.reduce((a, x) => a + Number(x.data.km), 0), rs = runs.reduce((a, x) => a + Number(x.data.secs), 0);
+  const by = {}; L.forEach((x) => { const g = RUN_TYPES.includes(x.type) ? 'Running' : x.type === 'fuerza' ? 'Fuerza' : 'Híbrido'; by[g] = (by[g] || 0) + (sesMin(x) || 30); });
+  return { L, km, mins, n: L.length, pace: rk ? rs / rk : 0, by };
+}
+function viewVolume() {
+  const mode = S.volMode, off = S.volOff, N = mode === 'año' ? 4 : mode === 'mes' ? 12 : 10;
+  const per = periodOf(mode, off), cur = volOf(per), prev = volOf(periodOf(mode, off - 1));
+  const end = off < -(N - 1) ? off : 0; const bars = Array.from({ length: N }, (_, i) => end - (N - 1) + i).map((o) => ({ o, p: periodOf(mode, o) }))
+    .map((b) => ({ ...b, km: volOf(b.p).km }));
+  const mx = Math.max(1, ...bars.map((b) => b.km)), f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const d = cur.km - prev.km, pct = prev.km ? Math.round((d / prev.km) * 100) : null;
+  const tot = Object.values(cur.by).reduce((a, b) => a + b, 0) || 1, COL = { Running: '#4f7dff', Híbrido: '#10b981', Fuerza: '#94a3b8' };
+  const unit = mode === 'semana' ? 'la semana anterior' : mode === 'mes' ? 'el mes anterior' : 'el año anterior';
+  return `<div class="seg vol-mode">${['semana', 'mes', 'año'].map((m) => `<button data-act="vol-mode" data-m="${m}" class="${mode === m ? 'on' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>
+    <div class="vol">
+      <div class="vol-nav"><button data-act="vol-off" data-n="-1" aria-label="Anterior">‹</button><b style="text-transform:capitalize">${esc(per.label)}</b><button data-act="vol-off" data-n="1" ${off >= 0 ? 'disabled' : ''} aria-label="Siguiente">›</button></div>
+      <div class="vol-big">${f1(cur.km)}<small> km</small></div>
+      <div class="vol-d ${d >= 0 ? 'up' : 'down'}">${prev.km || cur.km ? `${d >= 0 ? '▲' : '▼'} ${f1(Math.abs(d))} km${pct !== null ? ` (${d >= 0 ? '+' : ''}${pct} %)` : ''} vs. ${unit}` : 'Sin actividad'}</div>
+      <div class="vol-bars">${bars.map((b) => `<button class="vb ${b.o === off ? 'sel' : ''}" data-act="vol-pick" data-o="${b.o}"><em>${b.km ? Math.round(b.km) : ''}</em><i style="height:${b.km ? 8 + (b.km / mx) * 92 : 3}%"></i><span>${esc(b.p.short)}</span></button>`).join('')}</div>
+    </div>
+    <div class="vol-k">
+      <div><span>Tiempo</span><b>${hm(cur.mins)}</b><small>${prev.mins ? (cur.mins >= prev.mins ? '▲ ' : '▼ ') + hm(Math.abs(cur.mins - prev.mins)) : ''}</small></div>
+      <div><span>Actividades</span><b>${cur.n}</b><small>${prev.n || cur.n ? (cur.n - prev.n >= 0 ? '+' : '') + (cur.n - prev.n) + ' vs. antes' : ''}</small></div>
+      <div><span>Ritmo medio</span><b>${cur.pace ? fmtVal(cur.pace, 'time') + '<small class="u">/km</small>' : '—'}</b><small>${cur.pace && prev.pace ? (cur.pace <= prev.pace ? '▲ ' : '▼ ') + fmtVal(Math.abs(cur.pace - prev.pace), 'time') : ''}</small></div>
+      <div><span>Km anterior</span><b>${f1(prev.km)}</b><small>${esc(periodOf(mode, off - 1).label)}</small></div>
+    </div>
+    ${cur.n ? `<div class="vol-mix"><div class="vol-mixbar">${Object.entries(cur.by).map(([g, v]) => `<i style="width:${(v / tot) * 100}%;background:${COL[g]}"></i>`).join('')}</div>
+      <div class="vol-leg">${Object.entries(cur.by).map(([g, v]) => `<span><i style="background:${COL[g]}"></i>${g} ${Math.round((v / tot) * 100)} %</span>`).join('')}</div></div>` : ''}`;
+}
+function sparkline(pts, lowerBetter, fmt) {
+  const W = 320, H = 110, P = 14; const xs = pts.map((p) => parseDay(p.d).getTime()), ys = pts.map((p) => p.v);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = (x) => P + ((x - x0) / ((x1 - x0) || 1)) * (W - 2 * P), Y = (y) => (y1 === y0 ? H / 2 : P + ((lowerBetter ? y - y0 : y1 - y) / (y1 - y0)) * (H - 2 * P));
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(parseDay(p.d).getTime()).toFixed(1)},${(H - Y(p.v)).toFixed(1)}`).join(' ');
+  const best = lowerBetter ? Math.min(...ys) : Math.max(...ys);
+  return `<svg viewBox="0 0 ${W} ${H}" class="spark"><path d="${path}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map((p) => `<circle cx="${X(parseDay(p.d).getTime()).toFixed(1)}" cy="${(H - Y(p.v)).toFixed(1)}" r="${p.v === best ? 5 : 3.5}" fill="${p.v === best ? '#f5c76b' : '#1b1e2c'}" stroke="#f5c76b" stroke-width="2"/>`).join('')}</svg>`;
+}
+function viewProgress() {
+  const mine = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id)));
+  const ids = [...new Set(mine.map((r) => r.test_id))].filter((id) => mine.filter((r) => r.test_id === id).length >= 2);
+  const months = Array.from({ length: 12 }, (_, i) => periodOf('mes', i - 11)).map((p) => ({ p, v: volOf(p) }));
+  const pacePts = months.filter((m) => m.v.pace).map((m) => ({ d: m.p.a, v: m.v.pace }));
+  const card = (t) => { const L = mine.filter((r) => r.test_id === t.id).sort((a, b) => a.day.localeCompare(b.day)).map((r) => ({ d: r.day, v: Number(r.value) }));
+    const first = L[0].v, best = t.lower_is_better ? Math.min(...L.map((x) => x.v)) : Math.max(...L.map((x) => x.v)), gain = Math.abs(first - best);
+    return `<div class="pg"><div class="pg-h"><span class="rl-i">${testIcon(t)}</span><b>${esc(t.name)}</b><span class="pg-g">${gain ? '▲ ' + fmtVal(gain, t.kind === 'time' ? 'time' : t.kind) : 'Estable'}</span></div>
+      ${sparkline(L, t.lower_is_better, (v) => fmtVal(v, t.kind))}<div class="pg-f"><span>${shortDate(L[0].d)} · ${fmtVal(first, t.kind)}</span><span>Mejor: <b>${fmtVal(best, t.kind)}</b></span></div></div>`; };
+  return `${pacePts.length >= 2 ? `<div class="pg"><div class="pg-h"><span class="rl-i">${i3('shoe')}</span><b>Ritmo medio por mes</b><span class="pg-g">${fmtVal(pacePts[pacePts.length - 1].v, 'time')}/km</span></div>${sparkline(pacePts, true)}<div class="pg-f"><span>Últimos 12 meses</span><span>Mejor mes: <b>${fmtVal(Math.min(...pacePts.map((x) => x.v)), 'time')}/km</b></span></div></div>` : ''}
+    ${ids.length ? ids.map((id) => card(testById(id))).join('') : `<div class="card empty" style="margin-top:12px">Cuando tengas dos o más marcas de una misma prueba, aquí verás cómo has mejorado.</div>`}`;
+}
 function viewRec() {
   const mine = [...bests(S.me.id).values()].filter((r) => visTest(testById(r.test_id)));
   const cards = mine.map((r) => {
@@ -623,7 +691,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 52</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 53</p>`;
 }
 
 function openSessionForm() {
@@ -1398,6 +1466,10 @@ $app.addEventListener('click', async (e) => {
   if (a === 'wk') { S.selDay = addDays(S.selDay, Number(el.dataset.n)); render(); }
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
+  if (a === 'stat-tab') { S.statTab = el.dataset.k; render(); window.scrollTo(0, 0); }
+  if (a === 'vol-mode') { S.volMode = el.dataset.m; S.volOff = 0; render(); }
+  if (a === 'vol-off') { S.volOff = Math.min(0, S.volOff + Number(el.dataset.n)); render(); }
+  if (a === 'vol-pick') { S.volOff = Number(el.dataset.o); render(); if (navigator.vibrate) navigator.vibrate(8); }
   if (a === 'settings') openSettings();
   if (a === 'rec-import') openRecordsImport();
   if (a === 'save-found') { el.disabled = true;
