@@ -502,7 +502,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 21</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 22</p>`;
 }
 
 function openSessionForm() {
@@ -933,6 +933,9 @@ sb.auth.getSession().then(({ data }) => start(data.session));
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); else if (session) S.session = session; if (ev === 'SIGNED_OUT') start(null); });
 
 // Actualizaciones automáticas: al volver a la app busca versión nueva y recarga sola
+// Bloquear zoom con dos dedos (iOS ignora user-scalable)
+['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 if ('serviceWorker' in navigator) {
   let reloading = false;
   navigator.serviceWorker.register('/sw.js').then((reg) => {
