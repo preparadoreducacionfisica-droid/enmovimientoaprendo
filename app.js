@@ -571,7 +571,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 33</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 34</p>`;
 }
 
 function openSessionForm() {
@@ -1002,34 +1002,57 @@ function openStravaImport() {
 
 // ---------- Benchmarks míticos ----------
 const WODS = [
-  // CrossFit · «The Girls» y Hero WODs
-  { cat: 'CrossFit', name: 'Fran', kind: 'time', format: 'For time · 21-15-9', items: ['Thrusters 43/30 kg', 'Dominadas'] },
-  { cat: 'CrossFit', name: 'Grace', kind: 'time', format: 'For time', items: ['30 clean & jerk 61/43 kg'] },
-  { cat: 'CrossFit', name: 'Isabel', kind: 'time', format: 'For time', items: ['30 snatch 61/43 kg'] },
-  { cat: 'CrossFit', name: 'Diane', kind: 'time', format: 'For time · 21-15-9', items: ['Peso muerto 102/70 kg', 'Flexiones de pino (HSPU)'] },
-  { cat: 'CrossFit', name: 'Helen', kind: 'time', format: '3 rondas for time', items: ['400 m carrera', '21 KB swings 24/16 kg', '12 dominadas'] },
-  { cat: 'CrossFit', name: 'Cindy', kind: 'reps', format: 'AMRAP 20 min · rondas', items: ['5 dominadas', '10 flexiones', '15 sentadillas'] },
-  { cat: 'CrossFit', name: 'Chelsea', kind: 'reps', format: 'EMOM 30 min · rondas completadas', items: ['5 dominadas', '10 flexiones', '15 sentadillas'] },
-  { cat: 'CrossFit', name: 'Annie', kind: 'time', format: 'For time · 50-40-30-20-10', items: ['Double unders', 'Abdominales'] },
-  { cat: 'CrossFit', name: 'Karen', kind: 'time', format: 'For time', items: ['150 wall balls 9/6 kg'] },
-  { cat: 'CrossFit', name: 'Jackie', kind: 'time', format: 'For time', items: ['1000 m remo', '50 thrusters 20/15 kg', '30 dominadas'] },
-  { cat: 'CrossFit', name: 'Kelly', kind: 'time', format: '5 rondas for time', items: ['400 m carrera', '30 box jumps 60/50 cm', '30 wall balls 9/6 kg'] },
-  { cat: 'CrossFit', name: 'Nancy', kind: 'time', format: '5 rondas for time', items: ['400 m carrera', '15 overhead squat 43/30 kg'] },
-  { cat: 'CrossFit', name: 'DT', kind: 'time', format: '5 rondas for time', items: ['12 peso muerto 70/47 kg', '9 hang power clean', '6 push jerk'] },
-  { cat: 'CrossFit', name: 'Murph', kind: 'time', format: 'For time · con chaleco 9/6 kg', items: ['1 milla (1,6 km) carrera', '100 dominadas', '200 flexiones', '300 sentadillas', '1 milla (1,6 km) carrera'] },
-  // Hyrox
-  { cat: 'Hyrox', name: 'Simulacro Hyrox completo', short: 'Hyrox completo', kind: 'time', format: '8 × (1 km carrera + estación)', items: ['SkiErg 1000 m', 'Sled push 50 m', 'Sled pull 50 m', 'Burpee broad jump 80 m', 'Remo 1000 m', 'Farmers carry 200 m', 'Sandbag lunges 100 m', 'Wall balls 100'] },
-  { cat: 'Hyrox', name: 'Medio Hyrox', kind: 'time', format: '8 × (500 m carrera + media estación)', items: ['SkiErg 500 m', 'Sled push 25 m', 'Sled pull 25 m', 'Burpee broad jump 40 m', 'Remo 500 m', 'Farmers carry 100 m', 'Sandbag lunges 50 m', 'Wall balls 50'] },
-  { cat: 'Hyrox', name: 'Compromised running 4×', short: 'Compromised 4×', kind: 'time', format: '4 rondas for time', items: ['1 km carrera', 'Wall balls 25', '1 km carrera', 'Sandbag lunges 25 m'] },
-  { cat: 'Hyrox', name: '100 wall balls', kind: 'time', format: 'For time', items: ['100 wall balls 6/4 kg'] },
-  { cat: 'Hyrox', name: 'Erg doble 1000/1000', short: 'Erg doble', kind: 'time', format: 'For time', items: ['SkiErg 1000 m', 'Remo 1000 m'] },
-  { cat: 'Hyrox', name: 'Roxzone 5×', kind: 'time', format: '5 rondas for time', items: ['500 m carrera', '20 burpee broad jump m', '20 wall balls'] },
+  // Hyrox · oficiales y simulaciones
+  { cat: 'Hyrox', name: 'HYROX PFT', short: 'PFT', kind: 'time', format: 'Todo seguido · por tiempo', mide: 'Rendimiento híbrido global (test oficial)',
+    items: ['1.000 m carrera (cinta al 2 %)', '50 burpee broad jumps', '100 zancadas sin peso', '1.000 m remo', '30 flexiones hand release', '100 wall balls 6/4 kg'],
+    refs: [['15–25 min', 'Open / Pro'], ['25–35 min', 'Open'], ['30–40 min', 'Doubles'], ['35–45 min', 'Relay']] },
+  { cat: 'Hyrox', name: 'Half HYROX', short: 'Half HYROX', kind: 'time', format: '8 × (500 m carrera + media estación)', mide: 'Rendimiento global y transiciones',
+    items: ['500 m + 500 m SkiErg', '500 m + 25 m sled push', '500 m + 25 m sled pull', '500 m + 40 m burpee broad jumps', '500 m + 500 m remo', '500 m + 100 m farmer carry', '500 m + 50 m zancadas con saco', '500 m + 50 wall balls'] },
+  { cat: 'Hyrox', name: 'Full HYROX', short: 'Full HYROX', kind: 'time', format: '8 × (1 km carrera + estación) · formato oficial', mide: 'Simulación completa de competición',
+    items: ['1 km + 1.000 m SkiErg', '1 km + 50 m sled push', '1 km + 50 m sled pull', '1 km + 80 m burpee broad jumps', '1 km + 1.000 m remo', '1 km + 200 m farmer carry', '1 km + 100 m zancadas con saco', '1 km + 100 wall balls'],
+    tip: 'Apunta cada km, cada estación y las transiciones por separado.' },
+  { cat: 'Hyrox', name: 'VCF 15 Minutes Of', short: 'VCF 15 min', kind: 'reps', unit: 'wall balls', format: '15 min · cuenta los wall balls totales', mide: 'Trabajo sostenido bajo fatiga',
+    items: ['1.000 m remo', '50 wall balls 9/6 kg', '1.000 m remo', 'Máximos wall balls hasta el minuto 15'] },
+  { cat: 'Hyrox', name: 'VCF 30/60/90', short: 'VCF 30/60/90', kind: 'time', format: 'Por tiempo · sin material', mide: 'Resistencia muscular y tolerancia a la fatiga',
+    items: ['30 flexiones hand release', '60 burpees', '90 sentadillas con salto'] },
+  { cat: 'Hyrox', name: 'Compromised Running Test', short: 'Compromised', kind: 'time', format: '5 rondas por tiempo · sin descanso', mide: 'Carrera bajo fatiga',
+    items: ['1.000 m carrera', '20 wall balls', '10 burpee broad jumps', '20 zancadas con saco'], tip: 'Compara el 1.er km con el 5.º: ahí está la mejora.' },
+  { cat: 'Hyrox', name: 'HYROX Engine Test', short: 'Engine Test', kind: 'time', format: '3 rondas por tiempo · 9.000 m', mide: 'Motor aeróbico y eficiencia en ergómetros',
+    items: ['1.000 m SkiErg', '1.000 m carrera', '1.000 m remo'] },
   // Running
-  { cat: 'Running', name: 'Test de Cooper', kind: 'reps', format: '12 min a tope · metros', items: ['Corre la máxima distancia en 12 minutos'] },
-  { cat: 'Running', name: 'Yasso 800s', kind: 'time', format: '10 × 800 m · media', items: ['10 × 800 m', 'Recuperación: el mismo tiempo trotando'] },
-  { cat: 'Running', name: '1 km a tope', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '1 km a máxima velocidad'] },
-  { cat: 'Running', name: '5K time trial', short: '5K a tope', kind: 'time', format: 'Time trial', items: ['Calentamiento 10 min', '5 km a ritmo de carrera'] },
+  { cat: 'Running', name: 'Test de Cooper', short: 'Cooper', kind: 'distance', format: 'Máxima distancia en 12 min', mide: 'Capacidad aeróbica · VO₂máx estimado',
+    items: ['Calentamiento 15 min', '12 min a tope: apunta los metros'], calc: 'cooper' },
+  { cat: 'Running', name: 'Medio Cooper', short: 'Medio Cooper', kind: 'distance', format: 'Máxima distancia en 6 min', mide: 'VAM (velocidad aeróbica máxima)',
+    items: ['Calentamiento 15 min', '6 min a tope: apunta los metros'], calc: 'vam' },
+  { cat: 'Running', name: 'Course Navette', short: 'Navette', kind: 'reps', unit: 'periodo', format: 'Ida y vuelta de 20 m con pitidos', mide: 'Potencia aeróbica y cambios de dirección',
+    items: ['Ida y vuelta de 20 m al ritmo de los pitidos', 'Cada minuto sube la velocidad', 'Apunta el periodo al que llegas'] },
+  { cat: 'Running', name: 'Milla', short: 'Milla', kind: 'time', format: '1.609 m a tope', mide: 'Velocidad y resistencia', items: ['Calentamiento 15 min', '1.609 m a máxima velocidad'] },
+  { cat: 'Running', name: '5K', short: '5K', kind: 'time', format: '5.000 m a tope', mide: 'Rendimiento aeróbico', items: ['Calentamiento 15 min', '5 km a tope'] },
+  { cat: 'Running', name: '10K', short: '10K', kind: 'time', format: '10.000 m a tope', mide: 'Resistencia y ritmo sostenible', items: ['Calentamiento 15 min', '10 km a tope'] },
+  { cat: 'Running', name: 'Test de Joe Friel', short: 'Joe Friel 30\u2032', kind: 'distance', format: '30 min al máximo sostenible', mide: 'FC de umbral estimada',
+    items: ['Calentamiento 15–20 min', '30 min al máximo ritmo sostenible', 'Marca vuelta en el minuto 10'], tip: 'Tu FC media de los últimos 20 min ≈ tu FC de umbral.' },
+  // CrossFit
+  { cat: 'CrossFit', name: 'Fran', kind: 'time', format: '21-15-9 por tiempo', mide: 'Potencia metabólica', items: ['Thrusters 43/29 kg', 'Dominadas'],
+    refs: [['6 min', 'Buen nivel'], ['4 min', 'Muy bueno'], ['< 2:30', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Murph', kind: 'time', format: 'Por tiempo · con chaleco 9/6 kg', mide: 'Resistencia muscular y mental',
+    items: ['1.609 m carrera', '100 dominadas', '200 flexiones', '300 sentadillas', '1.609 m carrera'], tip: 'Lo del medio se puede partir en 20 rondas de 5-10-15.',
+    refs: [['55 min', 'Buen nivel'], ['45 min', 'Muy bueno'], ['< 35 min', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Cindy', kind: 'reps', unit: 'rondas', format: 'AMRAP 20 min · rondas', mide: 'Resistencia muscular relativa', items: ['5 dominadas', '10 flexiones', '15 sentadillas'],
+    refs: [['18 rondas', 'Buen nivel'], ['23 rondas', 'Muy bueno'], ['28+', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Helen', kind: 'time', format: '3 rondas por tiempo', mide: 'Capacidad híbrida y carrera bajo fatiga', items: ['400 m carrera', '21 KB swings 24/16 kg', '12 dominadas'],
+    refs: [['11 min', 'Buen nivel'], ['9 min', 'Muy bueno'], ['< 7:30', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Grace', kind: 'time', format: 'Por tiempo', mide: 'Potencia, fuerza y técnica', items: ['30 clean & jerk 61/43 kg'],
+    refs: [['5 min', 'Buen nivel'], ['3 min', 'Muy bueno'], ['< 2 min', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Karen', kind: 'time', format: 'Por tiempo', mide: 'Resistencia de piernas · clave en Hyrox', items: ['150 wall balls 9/6 kg'],
+    refs: [['9 min', 'Buen nivel'], ['7 min', 'Muy bueno'], ['< 5 min', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Annie', kind: 'time', format: '50-40-30-20-10 por tiempo', mide: 'Coordinación y resistencia abdominal', items: ['Dobles de comba', 'Abdominales sit-ups'],
+    refs: [['9 min', 'Buen nivel'], ['7 min', 'Muy bueno'], ['< 5 min', 'Excepcional']] },
+  // Complementarios
+  { cat: 'Hyrox', name: 'SkiErg 1000 m', short: 'SkiErg 1K', kind: 'time', format: '1.000 m a tope', mide: 'Potencia en SkiErg', items: ['1.000 m SkiErg a tope'] },
+  { cat: 'Hyrox', name: 'Remo 2000 m', short: 'Remo 2K', kind: 'time', format: '2.000 m a tope', mide: 'Motor y técnica en remo', items: ['2.000 m remo a tope'] },
+  { cat: 'Running', name: '1 km', short: '1 km a tope', kind: 'time', format: '1.000 m a tope', mide: 'Velocidad', items: ['Calentamiento 15 min', '1.000 m a tope'] },
 ];
+const wodFmt = (w, v) => (w.unit ? (w.unit === 'periodo' ? `Periodo ${v}` : `${v} ${w.unit}`) : fmtVal(v, w.kind));
 const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
 
 function openRoulette() {
@@ -1065,13 +1088,21 @@ function openRoulette() {
     bg.querySelector('#rl-res').innerHTML = `<div class="sx-hero wod-card" style="--c:${WCOL[w.cat]}">
       <div class="sx-type">${esc(w.cat)}</div><div class="sx-title" style="margin:6px 0 4px">${esc(w.name)}</div>
       <div class="sx-chip" style="margin-top:0">${esc(w.format)}</div>
+      ${w.mide ? `<div class="wod-mide">${G.bolt} ${esc(w.mide)}</div>` : ''}
       <div class="sx-sec" style="margin-top:12px">${w.items.map((it, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(it)}</span><div class="grow"><div class="sx-bn">${esc(it)}</div></div></div>`).join('')}</div>
-      ${best ? `<div class="sx-vol">Tu mejor marca: <b>${fmtVal(best.value, w.kind)}</b></div>` : ''}
+      ${w.tip ? `<div class="wod-tip">${esc(w.tip)}</div>` : ''}
+      ${w.refs ? `<div class="wod-refs">${w.refs.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : ''}
+      ${best ? `<div class="sx-vol">Tu mejor marca: <b>${wodFmt(w, best.value)}</b></div>` : ''}
     </div>
-    <label>Tu resultado ${w.kind === 'time' ? '(tiempo, ej. 4:35)' : '(rondas o metros)'}</label><input id="rl-val" inputmode="decimal" placeholder="${w.kind === 'time' ? 'mm:ss' : 'número'}">
+    <label>Tu resultado ${w.kind === 'time' ? '(tiempo, ej. 4:35)' : w.kind === 'distance' ? '(metros)' : '(' + (w.unit || 'número') + ')'}</label><input id="rl-val" inputmode="decimal" placeholder="${w.kind === 'time' ? 'mm:ss' : w.kind === 'distance' ? 'metros' : 'número'}">
+    <div id="rl-calc" class="wod-calc"></div>
     <div id="rl-err" class="err"></div>
     <button class="btn block big" id="rl-save" style="margin-top:12px">Registrar resultado</button>`;
     bg.querySelector('#rl-res').scrollIntoView({ behavior: 'smooth' });
+    if (w.calc) bg.querySelector('#rl-val').oninput = (e) => { const m = Number(String(e.target.value).replace(',', '.')); const o = bg.querySelector('#rl-calc');
+      if (!(m > 0)) return (o.innerHTML = '');
+      if (w.calc === 'cooper') o.innerHTML = `VO₂máx estimado <b>${((m - 504.9) / 44.73).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b> ml/kg/min`;
+      if (w.calc === 'vam') { const v = m / 100; o.innerHTML = `VAM <b>${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km/h</b> · ${fmtVal(3600 / v, 'time')}/km`; } };
     bg.querySelector('#rl-save').onclick = async () => {
       const v = parseVal(bg.querySelector('#rl-val').value, w.kind); const err = bg.querySelector('#rl-err');
       if (!(v > 0)) return (err.textContent = 'Pon tu resultado.');

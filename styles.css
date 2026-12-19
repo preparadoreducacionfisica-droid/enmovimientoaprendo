@@ -668,3 +668,11 @@ nav.tabs button.on svg.ms { width: 30px; height: 30px; padding: 4px; }
 .hx-acts small { font-size: 11px; color: var(--muted); }
 .hx-mini { display:grid; grid-template-columns: repeat(3, auto); justify-content:start; gap: 16px; }
 .hx-mini span { font-size: 9.5px; letter-spacing:.08em; }
+.wod-mide { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:13px; font-weight:700; color:#e6e8f0; }
+.wod-mide .ic { width:16px; height:16px; color: var(--c); }
+.wod-tip { margin-top:10px; font-size:12.5px; color: var(--muted); font-style: italic; }
+.wod-refs { display:grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap:8px; margin-top:12px; }
+.wod-refs div { background: rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07); border-radius:12px; padding:8px 10px; }
+.wod-refs b { display:block; font-size:15px; font-weight:900; }
+.wod-refs span { font-size:10.5px; color: var(--muted); text-transform: uppercase; letter-spacing:.06em; font-weight:700; }
+.wod-calc { margin-top:8px; font-size:14px; color: var(--gold); min-height: 18px; }
