@@ -232,7 +232,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
           <circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/></svg>
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
-          <div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>
+          ${kmPrevFull > 0 || kmPrev > 0 ? `<div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>` : `<div class="hx-delta up">${km > 0 ? '¡Semana en marcha!' : 'Semana por estrenar'}<small>la semana pasada no registraste km</small></div>`}
           <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b data-count="${Math.round(mins)}">${Math.round(mins)}</b><span>minutos</span></div>${rpe ? `<div><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
           ${kmPrevFull > 0 ? `<div class="hx-goal">${Math.round((km / kmPrevFull) * 100)}% de tus ${fmt1(kmPrevFull)} km de la semana pasada</div>` : ''}
         </div>
@@ -572,7 +572,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 37</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 38</p>`;
 }
 
 function openSessionForm() {
