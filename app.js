@@ -418,7 +418,7 @@ function viewSes() {
   return `<h1>Entrenos</h1><p class="sub">Registra tu sesión en segundos y mira el trabajo hecho.</p>
     <div class="wk-card"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km</div><div class="sl">Esta semana</div></div>
       <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
-    <button class="btn block big" data-act="new-session">+ Registrar sesión</button>
+    <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">✨ Pegar desde IA</button></div>
     <h2>Historial</h2>
     ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
       <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
@@ -524,6 +524,83 @@ function openSummary(x, fresh) {
   };
 }
 
+// ---------- Pegar desde IA ----------
+const AI_PROMPT = `Eres mi asistente de entrenamiento. Cuando te mande un audio o un texto contando lo que he entrenado o una marca, respóndeme SOLO con un bloque JSON (sin explicaciones) con este formato: una lista de objetos.
+
+Tipos posibles y campos:
+- Rodaje o tirada larga: {"tipo":"rodaje" o "larga","fecha":"AAAA-MM-DD","km":10,"tiempo":"45:30"}
+- Series: {"tipo":"series","fecha":"AAAA-MM-DD","series":8,"metros":400,"tiempos":["1:22","1:21"],"recuperacion":"90 s"}
+- EMOM: {"tipo":"emom","fecha":"AAAA-MM-DD","minutos":20,"rondas":20,"trabajo":"12 wall balls + 10 burpees"}
+- AMRAP: {"tipo":"amrap","fecha":"AAAA-MM-DD","minutos":15,"rondas":6,"reps":12,"trabajo":"..."}
+- Fuerza u otro: {"tipo":"fuerza","fecha":"AAAA-MM-DD","titulo":"Sentadilla 5x5 a 100 kg","minutos":60}
+- Marca o récord: {"tipo":"marca","fecha":"AAAA-MM-DD","prueba":"5K","resultado":"18:13"}
+
+Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.`;
+
+function aiToSession(o) {
+  const t = String(o.tipo || '').toLowerCase();
+  const day = o.fecha || iso(new Date());
+  const base = { user_id: S.me.id, day, rpe: o.sensacion ? Math.min(10, Math.max(1, Number(o.sensacion))) : null, note: o.nota || null };
+  if (t === 'rodaje' || t === 'larga' || t === 'tirada larga') return { ...base, type: t === 'rodaje' ? 'rodaje' : 'larga', data: { km: Number(String(o.km).replace(',', '.')), secs: parseVal(o.tiempo, 'time') } };
+  if (t === 'series') {
+    const reps = Number(o.series), times = (Array.isArray(o.tiempos) ? o.tiempos : [o.tiempos]).map((x) => parseVal(x, 'time')).filter((x) => x > 0);
+    return { ...base, type: 'series', data: { reps, dist: Number(o.metros), times: times.length === 1 && reps > 1 ? Array(reps).fill(times[0]) : times, rest: o.recuperacion || null } };
+  }
+  if (t === 'emom') return { ...base, type: 'emom', data: { min: Number(o.minutos), rounds: Number(o.rondas ?? o.minutos), work: o.trabajo || null } };
+  if (t === 'amrap') return { ...base, type: 'amrap', data: { min: Number(o.minutos), rounds: Number(o.rondas) || 0, reps: Number(o.reps) || 0, work: o.trabajo || null } };
+  if (t === 'fuerza' || t === 'otro') return { ...base, type: 'fuerza', data: { title: o.titulo || 'Sesión', min: Number(o.minutos) || null } };
+  return null;
+}
+
+function openAIPaste() {
+  const bg = sheet(`<h3>Pegar desde IA ✨</h3>
+    <p class="muted small">1) Copia las instrucciones y pégalas una vez en tu chat de Claude o ChatGPT. 2) Mándale un audio con lo que has hecho. 3) Copia lo que te responda y pégalo aquí.</p>
+    <button class="btn block ghost" id="ai-copy">📋 Copiar instrucciones para la IA</button>
+    <label>Respuesta de la IA</label><textarea id="ai-txt" rows="7" placeholder='[{"tipo":"series","series":8,"metros":400,"tiempos":["1:22"]}]'></textarea>
+    <div id="ai-prev"></div><div id="ai-err" class="err"></div>
+    <button class="btn block big" id="ai-go" style="margin-top:12px">Revisar</button>`);
+  let items = null;
+  bg.querySelector('#ai-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(AI_PROMPT); toast('Instrucciones copiadas'); }
+    catch { bg.querySelector('#ai-txt').value = AI_PROMPT; toast('Cópialas del cuadro de texto'); }
+  };
+  bg.querySelector('#ai-txt').addEventListener('input', () => { items = null; bg.querySelector('#ai-go').textContent = 'Revisar'; bg.querySelector('#ai-prev').innerHTML = ''; });
+  bg.querySelector('#ai-go').onclick = async () => {
+    const err = bg.querySelector('#ai-err'); err.textContent = '';
+    if (!items) {
+      let raw = bg.querySelector('#ai-txt').value; const a = raw.search(/[\[{]/), b = Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}'));
+      let arr; try { arr = JSON.parse(raw.slice(a, b + 1)); } catch { return (err.textContent = 'No entiendo el texto. Pega la respuesta de la IA tal cual.'); }
+      if (!Array.isArray(arr)) arr = [arr];
+      items = arr.map((o) => {
+        if (String(o.tipo).toLowerCase() === 'marca') {
+          let test = S.tests.find((x) => x.name.toLowerCase() === String(o.prueba || '').toLowerCase());
+          return { kind: 'marca', o, test, label: `🏆 ${o.prueba}: ${o.resultado}${test ? '' : ' (prueba nueva)'}` };
+        }
+        const ses = aiToSession(o); if (!ses) return null;
+        return { kind: 'ses', ses, label: `${(STYPES[ses.type] || {}).icon || ''} ${sessionTitle(ses)} · ${niceDate(ses.day)}` };
+      }).filter(Boolean);
+      if (!items.length) return (err.textContent = 'No he encontrado entrenos ni marcas.');
+      bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${esc(i.label)}</div>`).join('')}</div>`;
+      bg.querySelector('#ai-go').textContent = `Guardar ${items.length}`; return;
+    }
+    let ok = 0, lastSes = null;
+    for (const i of items) {
+      if (i.kind === 'ses') { const { data, error } = await sb.from('sessions').insert(i.ses).select().single(); if (!error) { S.sessions.unshift(data); lastSes = data; ok++; } }
+      else {
+        let test = i.test;
+        const kind = /^\d+([.,]\d+)?$/.test(String(i.o.resultado).trim()) ? (/kg/i.test(i.o.prueba) || /rm/i.test(i.o.prueba) ? 'kg' : 'reps') : 'time';
+        if (!test) { const r = await sb.from('tests').insert({ name: i.o.prueba, kind, lower_is_better: kind === 'time', created_by: S.me.id }).select().single(); if (r.error) continue; test = r.data; S.tests.push(test); }
+        const value = parseVal(i.o.resultado, test.kind); if (!(value > 0)) continue;
+        const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: test.id, value, day: i.o.fecha || iso(new Date()), note: i.o.nota || null }).select().single();
+        if (!error) { S.records.push(data); ok++; }
+      }
+    }
+    S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id); S.records.sort((a, b) => a.day.localeCompare(b.day));
+    bg.remove(); toast(`✓ ${ok} guardado${ok === 1 ? '' : 's'}`); render();
+    if (lastSes && ok === 1) openSummary(lastSes, true);
+  };
+}
+
 // ---------- Importar plan (admin) ----------
 const KIND_MAP = { entreno: 'entreno', entrenamiento: 'entreno', carrera: 'carrera', competicion: 'carrera', 'competición': 'carrera', test: 'test', record: 'test', 'récord': 'test', descanso: 'descanso' };
 async function importPlan() {
@@ -588,6 +665,7 @@ $app.addEventListener('click', async (e) => {
     if (error) { it.done = !it.done; render(); toast('No se pudo guardar'); } else if (it.done) toast('¡Entreno hecho! 💪');
   }
   if (a === 'new-session') openSessionForm();
+  if (a === 'ai-paste') openAIPaste();
   if (a === 'open-session') { const x = S.sessions.find((z) => z.id === Number(el.dataset.id)); if (x) openSummary(x); }
   if (a === 'next-quote') { S.qOff++; render(); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }

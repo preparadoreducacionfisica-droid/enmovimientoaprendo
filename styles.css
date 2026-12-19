@@ -199,3 +199,4 @@ nav.tabs button { padding: 10px 0 9px; } nav.tabs button.on { color: var(--blue)
 .b i { display: block; width: 100%; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg,#ff8aa8,#ff2d78); }
 .b.best i { background: linear-gradient(180deg,#7aa2ff,#1a5cff); }
 .bt { font-size: 10px; font-weight: 700; margin-bottom: 4px; color: var(--ink); white-space: nowrap; } .bn { font-size: 11px; color: var(--muted); padding: 4px 0; }
+.btn.ai { padding: 16px 14px; background: linear-gradient(135deg,#7c3aed,#ff2d78); box-shadow: 0 8px 20px rgba(124,58,237,.3); white-space: nowrap; }
