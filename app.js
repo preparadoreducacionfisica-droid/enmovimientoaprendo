@@ -583,7 +583,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d t-reps">${G.trophy}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 35</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 36</p>`;
 }
 
 function openSessionForm() {
@@ -1133,9 +1133,14 @@ function openRoulette() {
 }
 
 // ---------- Generador de entrenos con IA ----------
-const GEN_PROMPT = `Eres un entrenador de Hyrox, CrossFit y running. Crea UN entreno que quepa EXACTAMENTE en el tiempo indicado (incluido calentamiento y vuelta a la calma), con estructura clara y números concretos. Nada de explicar técnica. Responde SOLO con JSON:
-{"titulo":"nombre corto y motivador","objetivo":"una frase","calentamiento":["..."],"bloques":[{"nombre":"Bloque principal","formato":"EMOM|E2MOM|E3MOM|E4MOM|AMRAP|For time|Intervalos|Series","minutos":16,"cada":4,"rondas":4,"ejercicios":["500 m SkiErg","12 wall balls 6 kg","1 km carrera"]}],"vuelta_calma":["..."]}
-Usa pesos estándar de Hyrox open si aplica. Ajusta al material disponible. Si te paso entrenos recientes, no repitas el mismo estímulo del día anterior.`;
+const GEN_PROMPT = `Eres un entrenador élite de Hyrox, CrossFit y running. Diseña UN entreno serio y exigente para un atleta híbrido con el nivel que te indico. Reglas:
+- La suma de calentamiento + bloques + vuelta a la calma = EXACTAMENTE el tiempo indicado. El bloque principal ocupa al menos el 65 % del tiempo (en 20 min: calentamiento 4', principal 14', calma 2').
+- Volúmenes reales de competición para ese nivel (p. ej. por ronda: 500–1000 m SkiErg/remo, 15–25 wall balls, 400–1000 m carrera, 20–40 m sled, 10–20 burpee broad jumps), nada de cantidades simbólicas.
+- Pesos Hyrox: wall ball 6 kg hombre / 4 kg mujer; sled push 152/102 kg (Pro 202/152); farmer 2×24 / 2×16 kg; saco zancadas 20/10 kg. Si es CrossFit usa sus estándares.
+- Todo en español (zancadas, sentadillas al aire, carrera suave…). Cada ejercicio con su cantidad delante: «500 m SkiErg», «20 wall balls 6 kg», «1 km carrera».
+- Ajusta al material disponible. No repitas el estímulo de los entrenos recientes del día anterior. Sin explicar técnica.
+Responde SOLO con JSON:
+{"titulo":"nombre corto y potente","objetivo":"una frase de qué mejora","calentamiento":["..."],"bloques":[{"nombre":"Bloque principal","formato":"EMOM|E2MOM|E3MOM|E4MOM|AMRAP|For time|Intervalos|Series","minutos":14,"cada":3,"rondas":4,"ejercicios":["500 m SkiErg","20 wall balls 6 kg","400 m carrera"]}],"vuelta_calma":["..."]}`;
 function openGenerator() {
   let mins = 20, goal = 'Hyrox general', gear = 'Box completo';
   const opt = (id, arr, cur) => `<div class="chips" id="${id}">${arr.map((v) => `<button class="chip ${v === cur ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
@@ -1149,10 +1154,11 @@ function openGenerator() {
   pick('g-min', (v) => (mins = Number(v))); pick('g-goal', (v) => (goal = v)); pick('g-gear', (v) => (gear = v));
   bg.querySelector('#g-go').onclick = async () => {
     const $st = bg.querySelector('#g-st'), $b = bg.querySelector('#g-go'); $b.disabled = true; $st.innerHTML = 'Diseñando tu entreno…'; bg.querySelector('#g-res').innerHTML = '';
+    const level = [...bests(S.me.id).values()].map((r) => { const t = testById(r.test_id); return t ? `${t.name} ${fmtVal(r.value, t.kind)}` : ''; }).filter(Boolean).slice(0, 8).join(', ');
     const recent = S.sessions.slice(0, 4).map((x) => `${x.day}: ${STYPES[x.type]?.label || x.type} ${sessionTitle(x)}`).join('; ');
     try {
       const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
-        body: JSON.stringify({ prompt: GEN_PROMPT, text: `Tiempo: ${mins} minutos. Objetivo: ${goal}. Material: ${gear}. Entrenos recientes: ${recent || 'ninguno'}.` }) });
+        body: JSON.stringify({ prompt: GEN_PROMPT, text: `Tiempo: ${mins} minutos. Objetivo: ${goal}. Material: ${gear}. Nivel del atleta (mejores marcas): ${level || 'intermedio'}. Entrenos recientes: ${recent || 'ninguno'}.` }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error);
       const raw = j.result; const w = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
       $st.innerHTML = ''; showGen(w);
@@ -1169,6 +1175,7 @@ function openGenerator() {
         ${(b.ejercicios || []).map((it, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(it)}</span><div class="grow"><div class="sx-bn">${esc(it)}</div></div></div>`).join('')}</div>`).join('')}
       ${w.vuelta_calma?.length ? `<div class="sx-sec"><div class="sx-h">Vuelta a la calma</div><div class="sx-note">${w.vuelta_calma.map(esc).join(' · ')}</div></div>` : ''}
       <div class="sx-actions"><button class="btn big grow" id="g-done">${G.check} Hecho, registrar</button><button class="btn ghost" id="g-later">Para otro día</button></div>`;
+    setTimeout(() => bg.querySelector('#g-res').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
     const toSession = () => {
       const f = String(main.formato || '').toUpperCase(); const ex = (main.ejercicios || []).map(String);
       const base = { user_id: S.me.id, day: iso(new Date()), note: w.titulo || null };
