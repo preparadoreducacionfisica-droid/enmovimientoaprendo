@@ -418,7 +418,7 @@ function viewSes() {
   return `<h1>Entrenos</h1><p class="sub">Registra tu sesión en segundos y mira el trabajo hecho.</p>
     <div class="wk-card"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km</div><div class="sl">Esta semana</div></div>
       <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv">${Math.round(mins)}'</div><div class="sl">Minutos</div></div></div>
-    <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">✨ Pegar desde IA</button></div>
+    <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">🎙️ Con IA</button></div>
     <h2>Historial</h2>
     ${S.sessions.length ? S.sessions.map((x) => { const t = STYPES[x.type] || STYPES.fuerza; return `
       <div class="card row ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
@@ -553,12 +553,48 @@ function aiToSession(o) {
 }
 
 function openAIPaste() {
-  const bg = sheet(`<h3>Pegar desde IA ✨</h3>
-    <p class="muted small">1) Copia las instrucciones y pégalas una vez en tu chat de Claude o ChatGPT. 2) Mándale un audio con lo que has hecho. 3) Copia lo que te responda y pégalo aquí.</p>
-    <button class="btn block ghost" id="ai-copy">📋 Copiar instrucciones para la IA</button>
-    <label>Respuesta de la IA</label><textarea id="ai-txt" rows="7" placeholder='[{"tipo":"series","series":8,"metros":400,"tiempos":["1:22"]}]'></textarea>
+  const bg = sheet(`<h3>Registrar con IA ✨</h3>
+    <p class="muted small">Graba un audio contando lo que has hecho o sube una captura (Strava, reloj, resultados, pizarra del box…).</p>
+    <div class="ai-btns"><button class="ai-big" id="ai-rec"><span>🎙️</span>Grabar audio</button>
+      <label class="ai-big" for="ai-file"><span>📸</span>Subir foto</label><input type="file" id="ai-file" accept="image/*" hidden></div>
+    <div id="ai-status" class="live"></div>
+    <details class="muted small" style="margin-top:12px"><summary>O pegar texto de ChatGPT/Claude</summary>
+      <button class="btn block ghost" id="ai-copy" style="margin-top:8px">📋 Copiar instrucciones para la IA</button>
+      <textarea id="ai-txt" rows="5" style="margin-top:8px" placeholder='[{"tipo":"series","series":8,"metros":400,"tiempos":["1:22"]}]'></textarea></details>
     <div id="ai-prev"></div><div id="ai-err" class="err"></div>
     <button class="btn block big" id="ai-go" style="margin-top:12px">Revisar</button>`);
+  const $st = bg.querySelector('#ai-status');
+  const askAI = async (payload) => {
+    $st.innerHTML = '⏳ Analizando…'; bg.querySelector('#ai-err').textContent = '';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, ...payload }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Error');
+      $st.innerHTML = '✓ Listo, revisa y guarda'; bg.querySelector('#ai-txt').value = j.result; items = null; bg.querySelector('#ai-go').click();
+    } catch (e) { $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.message || 'No se pudo analizar.'; }
+  };
+  const toB64 = (blob) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  let rec = null, chunks = [];
+  bg.querySelector('#ai-rec').onclick = async (e) => {
+    const btn = e.currentTarget;
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      rec = new MediaRecorder(stream); chunks = [];
+      rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      rec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); btn.classList.remove('on'); btn.innerHTML = '<span>🎙️</span>Grabar audio';
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/mp4' }); askAI({ media: await toB64(blob), mime: (rec.mimeType || 'audio/mp4').split(';')[0] }); };
+      rec.start(); btn.classList.add('on'); btn.innerHTML = '<span>⏹️</span>Parar y enviar';
+    } catch { bg.querySelector('#ai-err').textContent = 'No tengo acceso al micrófono. Revisa los permisos.'; }
+  };
+  bg.querySelector('#ai-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82)); askAI({ media: await toB64(blob), mime: 'image/jpeg' });
+  };
   let items = null;
   bg.querySelector('#ai-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(AI_PROMPT); toast('Instrucciones copiadas'); }
