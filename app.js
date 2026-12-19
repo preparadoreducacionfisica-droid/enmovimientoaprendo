@@ -567,13 +567,14 @@ function openAIPaste() {
   const askAI = async (payload) => {
     $st.innerHTML = '⏳ Analizando…'; bg.querySelector('#ai-err').textContent = '';
     try {
-      const { data: { session } } = await sb.auth.getSession();
-      const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+      const r = await fetch('/api/ai', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
         body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, ...payload }) });
-      const j = await r.json();
+      clearTimeout(timer);
+      const j = await r.json().catch(() => ({ error: r.status === 413 ? 'El archivo es demasiado grande. Prueba con un audio más corto.' : 'Error del servidor (' + r.status + ')' }));
       if (!r.ok) throw new Error(j.error || 'Error');
       $st.innerHTML = '✓ Listo, revisa y guarda'; bg.querySelector('#ai-txt').value = j.result; items = null; bg.querySelector('#ai-go').click();
-    } catch (e) { $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.message || 'No se pudo analizar.'; }
+    } catch (e) { $st.innerHTML = ''; bg.querySelector('#ai-err').textContent = e.name === 'AbortError' ? 'Ha tardado demasiado. Inténtalo otra vez.' : (e.message || 'No se pudo analizar.'); }
   };
   const toB64 = (blob) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   let rec = null, chunks = [];
@@ -731,7 +732,7 @@ async function start(session) {
   render();
 }
 sb.auth.getSession().then(({ data }) => start(data.session));
-sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); if (ev === 'SIGNED_OUT') start(null); });
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); else if (session) S.session = session; if (ev === 'SIGNED_OUT') start(null); });
 
 // Actualizaciones automáticas: al volver a la app busca versión nueva y recarga sola
 if ('serviceWorker' in navigator) {
