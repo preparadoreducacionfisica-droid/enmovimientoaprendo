@@ -136,3 +136,7 @@ on conflict (name) do nothing;
 
 -- Tras registrarte en la app, hazte admin (cambia el correo):
 -- update public.profiles set is_admin = true where email = 'TU_CORREO@ejemplo.com';
+
+-- Perfil (ajustes): foto, apodo, fecha de nacimiento, género y box
+alter table public.profiles add column if not exists avatar text, add column if not exists nick text,
+  add column if not exists birth date, add column if not exists gender text, add column if not exists box text;
