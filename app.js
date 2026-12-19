@@ -471,7 +471,8 @@ function sessionMetrics(x) {
   }
   if (x.type === 'fartlek') return [['Distancia', d.km ? `${d.km} km` : '—'], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Ritmo', d.km && d.secs ? pace(d.secs, d.km) : '—'], ['Cambios', d.changes || '—'], ['Estructura', d.detail || '—']];
   if (x.type === 'hibrido') return [['Rondas', d.rounds || 1], ['Bloques', (d.blocks || []).length], ['Tiempo', d.secs ? fmtVal(d.secs, 'time') : '—'], ['Carrera', d.km ? `${d.km} km` : '—']];
-  if (x.type === 'emom') return [['Duración', `${d.min} min`], ['Rondas', `${d.rounds ?? d.min}/${d.min}`], ['Trabajo', d.work || '—']];
+  if (x.type === 'emom') { const ev = d.every || 1; const tot = Math.floor(d.min / ev);
+    return [['Cada', `${ev} min`], ['Duración', `${d.min} min`], ['Rondas', `${d.rounds ?? tot}/${tot}`], ['Trabajo', d.work || '—']]; }
   if (x.type === 'amrap') return [['Duración', `${d.min} min`], ['Resultado', `${d.rounds || 0} rondas${d.reps ? ' + ' + d.reps + ' reps' : ''}`], ['Trabajo', d.work || '—']];
   const fb = splitBlocks(d.title);
   return [fb.rounds > 1 ? ['Rondas', fb.rounds] : null, fb.blocks.length > 1 ? ['Bloques', fb.blocks.length] : null, d.min ? ['Duración', `${d.min} min`] : null].filter(Boolean);
@@ -487,7 +488,7 @@ function sessionTitle(x) {
   const d = x.data || {};
   if (x.type === 'rodaje' || x.type === 'larga') return `${d.km} km · ${pace(d.secs, d.km)}`;
   if (x.type === 'series') return `${d.reps} × ${d.dist} m`;
-  if (x.type === 'emom') return `EMOM ${d.min}'`;
+  if (x.type === 'emom') return `${(d.every || 1) > 1 ? 'E' + d.every + 'MOM' : 'EMOM'} ${d.min}' · ${d.rounds ?? Math.floor(d.min / (d.every || 1))} rondas`;
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') return `AMRAP ${d.min}' · ${d.rounds || 0} rondas`;
@@ -538,7 +539,7 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar mis actividades de Strava</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 25</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 26</p>`;
 }
 
 function openSessionForm() {
@@ -560,7 +561,8 @@ function openSessionForm() {
     series: `<div class="grid2"><div><label>Nº de series</label><input id="f-reps" inputmode="numeric" placeholder="8"></div><div><label>Distancia (m)</label><input id="f-dist" inputmode="numeric" placeholder="400"></div></div>
       <label>Tiempos de cada serie</label><input id="f-times" inputmode="decimal" placeholder="1:22 1:21 1:20 1:19… (o solo la media)">
       <label>Recuperación</label><input id="f-rest" placeholder="90 s · 1' trote">`,
-    emom: `<div class="grid2"><div><label>Minutos</label><input id="f-min" inputmode="numeric" placeholder="20"></div><div><label>Rondas completadas</label><input id="f-rounds" inputmode="numeric" placeholder="20"></div></div>
+    emom: `<div class="grid2"><div><label>Cada (min)</label><input id="f-every" inputmode="numeric" placeholder="1" value="1"></div><div><label>Minutos totales</label><input id="f-min" inputmode="numeric" placeholder="20"></div></div>
+      <label>Rondas completadas</label><input id="f-rounds" inputmode="numeric" placeholder="Si las hiciste todas, déjalo vacío">
       <label>Qué hacías cada minuto</label><input id="f-work" placeholder="12 wall balls + 10 burpees">`,
     amrap: `<div class="grid2"><div><label>Minutos</label><input id="f-min" inputmode="numeric" placeholder="15"></div><div><label>Rondas</label><input id="f-rounds" inputmode="numeric" placeholder="6"></div></div>
       <label>Reps extra</label><input id="f-reps2" inputmode="numeric" placeholder="12">
@@ -579,7 +581,8 @@ function openSessionForm() {
     if (type === 'hibrido') { const blocks = val('f-blocks').split('\n').map((x) => x.trim()).filter(Boolean);
       return { name: val('f-name') || null, rounds: Number(val('f-rounds')) || 1, secs: parseVal(val('f-t'), 'time') || null, blocks, km: runKm(blocks) * (Number(val('f-rounds')) || 1) || null }; }
     if (type === 'series') return { reps: Number(val('f-reps')), dist: Number(val('f-dist')), times: parseTimes(val('f-times')), rest: val('f-rest') || null };
-    if (type === 'emom') return { min: Number(val('f-min')), rounds: val('f-rounds') ? Number(val('f-rounds')) : Number(val('f-min')), work: val('f-work') || null };
+    if (type === 'emom') { const every = Number(val('f-every')) || 1, min = Number(val('f-min'));
+      return { every, min, rounds: val('f-rounds') ? Number(val('f-rounds')) : Math.floor(min / every), work: val('f-work') || null }; }
     if (type === 'amrap') return { min: Number(val('f-min')), rounds: Number(val('f-rounds')) || 0, reps: Number(val('f-reps2')) || 0, work: val('f-work') || null };
     return { title: val('f-title'), min: Number(val('f-min')) || null };
   };
@@ -681,12 +684,22 @@ Tipos posibles y campos:
 - Series: {"tipo":"series","fecha":"AAAA-MM-DD","series":8,"metros":400,"tiempos":["1:22","1:21"],"recuperacion":"90 s"}
 - Fartlek: {"tipo":"fartlek","fecha":"AAAA-MM-DD","km":8,"tiempo":"40:00","cambios":8,"estructura":"1' fuerte / 1' suave"}
 - Entreno híbrido o circuito (estilo Hyrox: carrera + estaciones): {"tipo":"hibrido","fecha":"AAAA-MM-DD","nombre":"Simulacro","rondas":2,"bloques":["1 km run","30 sentadillas","500 m remo"],"tiempo":"38:20","km_carrera":3}
-- EMOM: {"tipo":"emom","fecha":"AAAA-MM-DD","minutos":20,"rondas":20,"trabajo":"12 wall balls + 10 burpees"}
+- EMOM: {"tipo":"emom","fecha":"AAAA-MM-DD","cada":1,"minutos":20,"rondas":20,"trabajo":"12 wall balls + 10 burpees"}  ("cada" = cada cuántos minutos empieza una ronda; "minutos" = duración total; "rondas" = minutos ÷ cada, salvo que diga que hizo menos)
 - AMRAP: {"tipo":"amrap","fecha":"AAAA-MM-DD","minutos":15,"rondas":6,"reps":12,"trabajo":"..."}
 - Fuerza u otro: {"tipo":"fuerza","fecha":"AAAA-MM-DD","titulo":"Sentadilla 5x5 a 100 kg","minutos":60}
 - Marca o récord: {"tipo":"marca","fecha":"AAAA-MM-DD","prueba":"5K","resultado":"18:13"}
 
 Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
+
+JERGA (el audio puede venir mal transcrito, interprétalo):
+- «EMOM», «emon», «e-mom», «em-om», «cada minuto» → tipo emom con cada=1. «E2MOM», «E3MOM», «cada 2/3/4 minutos» → emom con cada=2/3/4. Ej.: «EMOM cada 4 minutos durante 32 minutos» → cada 4, minutos 32, rondas 8. «8 rondas cada 4 minutos» → cada 4, rondas 8, minutos 32.
+- «AMRAP», «amrap», «an rap», «a.m.rap», «todas las rondas que puedas en X minutos» → amrap.
+- «For time», «por tiempo», «RFT», «X rondas por tiempo», «chipper» → hibrido con su "tiempo" total y sus bloques.
+- «Tabata» → emom con nota "Tabata 20/10" (8 rondas de 20 s trabajo y 10 s descanso por ejercicio).
+- «Fartlek», «fartle», «farlek», «cambios de ritmo» → fartlek. «Rodaje», «trote», «Z2», «suave», «regenerativo», «tempo», «umbral», «progresivo» → rodaje (pon el matiz en la nota); a partir de 18 km o si dice «tirada larga», «long run», «largo» → larga.
+- «Series», «repeticiones», «4 por 1000», «4x1000», «10 de 400», «rectas», «cuestas», «400s», «milas» → series (series = el primer número, metros = la distancia). «Recu», «recuperación», «trote de X», «parado X» → recuperacion.
+- «Km», «kas», «kilómetros»; «a 4 y 10», «a 4:10», «a cuatro diez» → tiempos o ritmos mm:ss. Si da ritmo por km en un rodaje y la distancia, calcula el tiempo total.
+- Hyrox: SkiErg, sled push, sled pull, burpee broad jump, remo/row, farmers carry, sandbag lunges/zancadas, wall balls; «compromised running», «simulacro», «estaciones» → hibrido con cada estación como bloque.
 
 MUY IMPORTANTE: usa solo los datos que yo diga o que salgan en la imagen; no inventes ni redondees nada. Si cuento varias cosas (por ejemplo calentamiento + series + un récord), crea un objeto para cada una. "Fartlek" siempre es tipo fartlek. Si mezcla carrera con ejercicios o estaciones, es "hibrido" y cada ejercicio va como un bloque corto («1 km run», «30 sentadillas», «30 m zancadas 20 kg»), sin repetir los bloques de cada ronda. Si algo no encaja en ningún tipo, usa "fuerza" con un "titulo" que lo resuma con mis palabras. Escribe la "nota" con mis palabras.
 
@@ -705,7 +718,8 @@ function aiToSession(o) {
   if (t === 'fartlek') return { ...base, type: 'fartlek', data: { km: Number(String(o.km || '').replace(',', '.')) || null, secs: parseVal(o.tiempo, 'time') || null, changes: Number(o.cambios) || null, detail: o.estructura || null } };
   if (t === 'hibrido' || t === 'híbrido' || t === 'circuito') { const blocks = (o.bloques || []).map(String); const rounds = Number(o.rondas) || 1;
     return { ...base, type: 'hibrido', data: { name: o.nombre || null, rounds, secs: parseVal(o.tiempo, 'time') || null, blocks, km: Number(o.km_carrera) || runKm(blocks) * rounds || null } }; }
-  if (t === 'emom') return { ...base, type: 'emom', data: { min: Number(o.minutos), rounds: Number(o.rondas ?? o.minutos), work: o.trabajo || null } };
+  if (t === 'emom') { const every = Number(o.cada) || 1, min = Number(o.minutos) || every * (Number(o.rondas) || 0);
+    return { ...base, type: 'emom', data: { every, min, rounds: Number(o.rondas) || Math.floor(min / every), work: o.trabajo || null } }; }
   if (t === 'amrap') return { ...base, type: 'amrap', data: { min: Number(o.minutos), rounds: Number(o.rondas) || 0, reps: Number(o.reps) || 0, work: o.trabajo || null } };
   if (t === 'fuerza' || t === 'otro') return { ...base, type: 'fuerza', data: { title: o.titulo || 'Sesión', min: Number(o.minutos) || null } };
   return null;
