@@ -621,7 +621,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 48</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 49</p>`;
 }
 
 function openSessionForm() {
@@ -1034,7 +1034,7 @@ function openSettings() {
   const kmTot = mine.reduce((a, x) => a + sesKm(x), 0), hTot = mine.reduce((a, x) => a + sesMin(x), 0) / 60;
   const bg = sheet(`<div class="st-top"><label class="st-av" for="st-photo">${avatarOf(me.id)}<span class="st-cam">${G.camera}</span></label><input type="file" id="st-photo" accept="image/*" hidden>
       <div class="st-nm">${esc(me.nick || me.name || '')}</div><div class="muted small">${esc(me.email || S.session?.user?.email || '')}</div></div>
-    <div class="st-kpi"><div><span>Km totales ${yr}</span><b>${Math.round(kmTot).toLocaleString('es-ES')}</b></div><div><span>Horas de entreno ${yr}</span><b>${Math.round(hTot).toLocaleString('es-ES')} h</b></div></div>
+    <div class="st-kpi"><div><span>Km totales ${yr}</span><b>${Math.round(kmTot).toLocaleString('es-ES')}</b></div><div><span>Total actividades ${yr}</span><b>${mine.length.toLocaleString('es-ES')}</b></div></div>
     <div class="st-box">
       <label class="st-row"><span>Nombre</span><input id="st-name" value="${esc(me.name || '')}" placeholder="Tu nombre"></label>
       <label class="st-row"><span>Apodo en el ranking</span><input id="st-nick" value="${esc(me.nick || '')}" placeholder="Opcional"></label>
