@@ -1072,3 +1072,6 @@ nav.tabs button.tab-retos.on { color: #fff !important; }
 .lad-end { font-size: 19px; font-weight: 900; }
 :where([data-act], button) { -webkit-tap-highlight-color: transparent; transition: transform .12s ease, opacity .12s ease; }
 :where([data-act], button):active { transform: scale(.97); }
+
+.cmp { margin-top: 14px; display: flex; flex-direction: column; gap: 7px; }
+.cmp .lad-t span { color: var(--gold); margin-left: 4px; }

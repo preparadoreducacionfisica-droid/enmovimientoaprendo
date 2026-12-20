@@ -688,7 +688,7 @@ function sessionTitle(x) {
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') { const L = amrapLadder(x); return L?.end ? `AMRAP ${d.min}' · ${L.end}` : `AMRAP ${d.min}' · ${d.rounds || 0} rondas`; }
-  const SS = x.type === 'fuerza' && supersets(d.title); if (SS) return `${SS.length} superseries · ${SS.reduce((a, g) => a + g.sets, 0)} series`;
+  const SS = x.type === 'fuerza' && supersets(d.title); if (SS) return `${SS.length === 1 ? 'Superserie' : SS.length + ' superseries'} · ${SS.reduce((a, g) => a + g.sets, 0)} series`;
   const fb = splitBlocks(d.title);
   if (fb.blocks.length > 2) return `${fb.rounds > 1 ? fb.rounds + ' rondas · ' : ''}${fb.blocks.length} bloques`;
   const tt = d.title || 'Sesión'; return tt.length > 42 ? tt.slice(0, 40) + '…' : tt;
@@ -746,7 +746,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 88</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 89</p>`;
 }
 
 function openSessionForm() {
@@ -834,12 +834,12 @@ function emomEvery(d) {
   return ev;
 }
 function parseBlock(b) {
-  const raw = String(b).trim(); const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*kg/i);
-  const m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(km|m|cal|reps?|x)?\b\s*(?:de\s+)?(.*)$/i);
+  const raw = String(b).trim(); const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|kilogramos?)\b/i);
+  const m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros?|metros?|m|cal(?:or[ií]as)?|reps?|repeticiones|x)?\b\s*(?:de\s+)?(.*)$/i);
   let qty = null, unit = '', name = raw;
-  if (m) { qty = Number(m[1].replace(',', '.')); unit = (m[2] || '').toLowerCase(); name = m[3] || raw; if (unit === 'x' || unit.startsWith('rep')) unit = ''; }
-  name = name.replace(/\s*(con\s+)?(dos|2)?\s*(\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*kg.*$/i, '').replace(/\s+de$/i, '').trim();
-  name = name.replace(/\s+con\s+(dos|2|una|1)?\s*(kettlebells?|kbs?|mancuernas?|discos?|pesas?|balón|pelota)?\s*$/i, '').trim();
+  if (m) { qty = Number(m[1].replace(',', '.')); unit = (m[2] || '').toLowerCase(); name = m[3] || raw; if (unit === 'x' || unit.startsWith('rep')) unit = ''; if (/^kil/.test(unit)) unit = 'km'; else if (/^metro/.test(unit)) unit = 'm'; else if (/^cal/.test(unit)) unit = 'cal'; }
+  name = name.replace(/\s*(con\s+)?(dos|2)?\s*(\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|kilos?|kilogramos?)\b.*$/i, '').replace(/\s+de$/i, '').trim();
+  { const nm = name.replace(/\s+con\s+(dos|2|una|1)?\s*(kettlebells?|kbs?|mancuernas?|discos?|pesas?|balón|pelota)?\s*$/i, '').trim(); if (nm.includes(' ') || nm === name) name = nm; }
   if (m && !m[3] && (unit === 'km' || unit === 'm')) name = unit === 'km' ? 'Carrera' : 'Distancia';
   if (/^(run|running|correr)$/i.test(name.trim())) name = 'Carrera';
   name = name.charAt(0).toUpperCase() + name.slice(1);
@@ -898,8 +898,8 @@ function openSummary(x, fresh) {
     kpis = [[rounds, 'rondas'], [d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km ? nf(d.km) : '—', 'km carrera']];
   } else if (supersets(d.title)) {
     const SS = supersets(d.title), series = SS.reduce((a, g) => a + g.sets, 0), reps = SS.reduce((a, g) => a + g.sets * g.items.reduce((q, b) => q + (b.qty || 0), 0), 0);
-    head = 'Superseries';
-    kpis = [[SS.length, 'superseries'], [series, 'series'], [d.min ? d.min + "'" : reps + ' reps', d.min ? 'duración' : 'en total']];
+    head = SS.length === 1 ? 'Superserie' : 'Superseries';
+    kpis = [[SS.length, SS.length === 1 ? 'superserie' : 'superseries'], [series, 'series'], [d.min ? d.min + "'" : reps + ' reps', d.min ? 'duración' : 'en total']];
     extra = `<div class="ssx">${SS.map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   } else {
     const fb = splitBlocks(d.title); rounds = fb.rounds; blocks = fb.blocks.length > 1 ? fb.blocks : [];
@@ -907,7 +907,9 @@ function openSummary(x, fresh) {
     kpis = [[blocks.length || '—', 'bloques'], [rounds, 'rondas'], [d.min ? d.min + "'" : '—', 'duración']];
   }
   const pb = blocks.map(parseBlock);
-  const blocksHtml = pb.length ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
+  const compact = (x.type === 'amrap' || x.type === 'emom') && pb.length;
+  if (compact) extra = `<div class="cmp"><div class="lad-t">${x.type === 'emom' ? (emomEvery(d) > 1 ? `Cada ${emomEvery(d)} minutos` : 'Cada minuto') : 'Cada ronda'}${rounds > 1 ? ` <span>× ${rounds}</span>` : ''}</div>${pb.map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div>` + extra;
+  const blocksHtml = pb.length && !compact ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
     ${pb.map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span>
       <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
       ${b.qty != null ? `<div class="sx-bq"><b>${fmtQty(b.qty, b.unit)}</b>${rounds > 1 ? `<span>${fmtQty(Math.round(b.qty * rounds * 100) / 100, b.unit)} total</span>` : ''}</div>` : ''}</div>`).join('')}</div>` : '';
@@ -921,11 +923,11 @@ function openSummary(x, fresh) {
   const reps = pb.filter((b) => b.qty && !b.unit).reduce((a, b) => a + b.qty * rounds, 0);
   const motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión dura y bien hecha. Suma.' : vol || reps ? 'Trabajo hecho. Constancia > intensidad.' : 'Un día más en la cuenta. Sigue.';
   const bg = sheet(`<div class="sx-hero" style="--c:${t.color}">
-      <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
+      <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
         ${x.rpe ? `<div class="sx-rpe">${rpeBadge(x.rpe)}<span>RPE</span></div>` : ''}</div>
       <div class="sx-title">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
+      ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
       <div class="sx-motiv">${motiv}</div>
     </div>
