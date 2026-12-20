@@ -148,8 +148,8 @@ function render() {
   if (S.tab === 'cal') body = viewCal();
   if (S.tab === 'rec') { S.tab = 'rank'; S.perf = 'ind'; }
   if (S.tab === 'ses') body = viewSes();
-  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${!['ind', 'retos'].includes(S.perf) ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button><button data-act="perf" data-k="retos" class="${S.perf === 'retos' ? 'on' : ''}">Retos</button></div>`;
-    body = S.perf === 'retos' ? `<h1>Rendimiento</h1>${segP}${viewRetos()}` : S.perf === 'ind' ? viewStats().replace('<h1>Estadísticas</h1>', `<h1>Rendimiento</h1>${segP}`).replace('‹ Estadísticas', '‹ Individual') : viewRank().replace('<h1>Ranking</h1>', `<h1>Rendimiento</h1>${segP}`); }
+  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${!['ind', 'retos', 'cmp'].includes(S.perf) ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button><button data-act="perf" data-k="retos" class="${S.perf === 'retos' ? 'on' : ''}">Retos</button><button data-act="perf" data-k="cmp" class="${S.perf === 'cmp' ? 'on' : ''}">Comparar</button></div>`;
+    body = S.perf === 'cmp' ? `<h1>Rendimiento</h1>${segP}${viewCompare()}` : S.perf === 'retos' ? `<h1>Rendimiento</h1>${segP}${viewRetos()}` : S.perf === 'ind' ? viewStats().replace('<h1>Estadísticas</h1>', `<h1>Rendimiento</h1>${segP}`).replace('‹ Estadísticas', '‹ Individual') : viewRank().replace('<h1>Ranking</h1>', `<h1>Rendimiento</h1>${segP}`); }
   if (S.tab === 'admin') body = viewAdmin();
   const modeBar = `<div class="modebar"><button data-act="set-mode" data-r="0" class="${S.run ? '' : 'on'}">Todo</button><button data-act="set-mode" data-r="1" class="${S.run ? 'on' : ''}">${G.run}Run</button></div><button class="gear" data-act="settings" aria-label="Ajustes">${G.gear}</button>`;
   document.body.classList.toggle('run-mode', S.run);
@@ -732,7 +732,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 69</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 70</p>`;
 }
 
 function openSessionForm() {
@@ -1618,6 +1618,8 @@ $app.addEventListener('click', async (e) => {
   if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
+  if (a === 'split-add') openSplitForm();
+  if (a === 'cmp-swap') { [S.cmpA, S.cmpB] = [S.cmpB, S.cmpA]; render(); }
   if (a === 'reto-join') { const g = retoGroups().find((x) => x.k === el.dataset.k); if (!g) return; const r0 = g.list[0];
     const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: r0.day, hora: r0.hora, title: r0.title, note: r0.note }).select().single();
     if (error) return toast('No se pudo guardar'); S.retos.push(data); if (navigator.vibrate) navigator.vibrate(12); toast('¡Te has apuntado! 💪'); render(); }
@@ -1804,3 +1806,76 @@ function cdText(at) {
   return d > 0 ? u(d, d === 1 ? 'día' : 'días') + u(h, 'h') + u(m, 'min') + u(sc, 's') : u(h, 'h') + u(m, 'min') + u(sc, 's');
 }
 setInterval(() => { document.querySelectorAll('[data-cd]').forEach((el) => { el.innerHTML = cdText(el.dataset.cd); }); }, 1000);
+
+// ---------- Comparar carreras por parciales ----------
+const HX_ST = [['SkiErg', 'SkiErg'], ['Sled Push', 'Sled Push'], ['Sled Pull', 'Sled Pull'], ['Burpee Broad Jump', 'Burpees'], ['Row', 'Remo'], ['Farmers Carry', 'Farmer'], ['Sandbag Lunges', 'Lunges'], ['Wall Balls', 'Wall Balls']];
+function splitRecs() {
+  return S.records.filter((r) => r.splits && (r.splits.runs?.length || r.splits.segs?.length)).sort((a, b) => b.day.localeCompare(a.day));
+}
+function recLabel(r) { const t = testById(r.test_id); const ev = r.splits?.event || (r.note || '').split(' · ')[0] || t?.name || '';
+  return `${r.user_id === S.me.id ? 'Yo' : nameOf(r.user_id)} · ${ev} · ${t ? t.name.replace(/^Hyrox /i, '') : ''} · ${fmtVal(r.value, 'time')}`; }
+function cmpRows(a, b) {
+  const sa = a.splits, sb = b.splits, rows = [];
+  if (sa.runs && sb.runs) {
+    const sum = (x) => x.reduce((p, c) => p + c, 0), stS = (x) => Object.values(x.st || {}).reduce((p, c) => p + c, 0);
+    rows.push({ g: 'Resumen', n: 'Total', a: a.value, b: b.value, big: 1 }, { g: 'Resumen', n: 'Carrera', a: sum(sa.runs), b: sum(sb.runs) }, { g: 'Resumen', n: 'Estaciones', a: stS(sa), b: stS(sb) }, { g: 'Resumen', n: 'Roxzone', a: sa.rox || 0, b: sb.rox || 0 });
+    HX_ST.forEach(([k, n], i) => rows.push({ g: 'Estaciones', n: `${i + 1}. ${n}`, a: sa.st?.[k] || 0, b: sb.st?.[k] || 0 }));
+    sa.runs.forEach((v, i) => rows.push({ g: 'Carrera por km', n: `Km ${i + 1}`, a: v, b: sb.runs[i] || 0 }));
+  } else if (sa.segs && sb.segs) {
+    rows.push({ g: 'Resumen', n: 'Total', a: a.value, b: b.value, big: 1 });
+    sa.segs.forEach((v, i) => rows.push({ g: 'Parciales', n: `Parcial ${i + 1}`, a: v, b: sb.segs[i] || 0 }));
+  }
+  return rows;
+}
+function viewCompare() {
+  const L = splitRecs();
+  if (L.length < 2) return `<div class="card empty" style="margin-top:14px">Necesitas al menos dos carreras con parciales para comparar.</div>${addSplitBtn()}`;
+  const mine = L.filter((r) => r.user_id === S.me.id);
+  if (!L.find((r) => r.id === S.cmpA)) S.cmpA = (mine[0] || L[0]).id;
+  if (!L.find((r) => r.id === S.cmpB) || S.cmpB === S.cmpA) { const a = L.find((r) => r.id === S.cmpA); const same = mine.filter((r) => r.id !== a.id && r.test_id === a.test_id); S.cmpB = (same[0] || mine.find((r) => r.id !== a.id) || L.find((r) => r.id !== a.id)).id; }
+  const A = L.find((r) => r.id === S.cmpA), B = L.find((r) => r.id === S.cmpB);
+  const opt = (sel) => L.map((r) => `<option value="${r.id}" ${r.id === sel ? 'selected' : ''}>${esc(recLabel(r))}</option>`).join('');
+  const rows = cmpRows(A, B);
+  const fmtD = (d) => (d === 0 ? '=' : `${d < 0 ? '−' : '+'}${fmtVal(Math.abs(d), 'time')}`);
+  const detail = rows.filter((r) => r.g !== 'Resumen' && r.a && r.b);
+  const st = detail.filter((r) => r.g === 'Estaciones' || r.g === 'Parciales');
+  const gains = [...st].sort((x, y) => (x.a - x.b) - (y.a - y.b)).filter((r) => r.a < r.b).slice(0, 2), loss = [...st].sort((x, y) => (y.a - y.b) - (x.a - x.b)).filter((r) => r.a > r.b).slice(0, 2);
+  const groups = [...new Set(rows.map((r) => r.g))];
+  const body = groups.map((g) => { const gr = rows.filter((r) => r.g === g); const mx = Math.max(...gr.map((r) => Math.max(r.a, r.b)), 1);
+    return `<div class="hx-dl" style="margin:16px 2px 6px">${g}</div><div class="cp">${gr.map((r) => { const d = r.a - r.b, cls = !r.a || !r.b ? '' : d < 0 ? 'up' : d > 0 ? 'dn' : '';
+      return `<div class="cp-r ${r.big ? 'big' : ''}"><div class="cp-n">${esc(r.n)}</div>
+        <div class="cp-bars"><div class="cp-b cpa" style="width:${(r.a / mx) * 100}%"></div><div class="cp-b cpb" style="width:${(r.b / mx) * 100}%"></div></div>
+        <div class="cp-v"><b>${r.a ? fmtVal(r.a, 'time') : '—'}</b><span>${r.b ? fmtVal(r.b, 'time') : '—'}</span></div><div class="cp-d ${cls}">${r.a && r.b ? fmtD(d) : ''}</div></div>`; }).join('')}</div>`; }).join('');
+  const tot = A.value - B.value;
+  return `<div class="cp-sel"><label><i class="cp-dot cpa"></i>A</label><select data-cmp="A">${opt(A.id)}</select><label><i class="cp-dot cpb"></i>B</label><select data-cmp="B">${opt(B.id)}</select></div>
+    <div class="cp-hero ${tot < 0 ? 'up' : tot > 0 ? 'dn' : ''}"><b>${fmtD(tot)}</b><span>${tot < 0 ? 'A es más rápida que B' : tot > 0 ? 'A es más lenta que B' : 'Mismo tiempo'}</span></div>
+    ${gains.length || loss.length ? `<div class="cp-sum">${gains.length ? `<div><span class="up">Dónde gana A</span>${gains.map((r) => `${esc(r.n.replace(/^\d+\. /, ''))} ${fmtD(r.a - r.b)}`).join(' · ')}</div>` : ''}${loss.length ? `<div><span class="dn">Dónde pierde A</span>${loss.map((r) => `${esc(r.n.replace(/^\d+\. /, ''))} ${fmtD(r.a - r.b)}`).join(' · ')}</div>` : ''}</div>` : ''}
+    ${body}${addSplitBtn()}`;
+}
+function addSplitBtn() { return `<button class="btn block ghost" data-act="split-add" style="margin-top:16px">+ Añadir parciales a una carrera</button>`; }
+function openSplitForm() {
+  const mine = S.records.filter((r) => r.user_id === S.me.id && testById(r.test_id)?.kind === 'time').sort((a, b) => b.day.localeCompare(a.day));
+  if (!mine.length) return toast('Primero registra alguna marca');
+  const bg = sheet(`<h3>Añadir parciales</h3>
+    <label>Carrera</label><select id="sp-r">${mine.map((r) => `<option value="${r.id}">${esc(testById(r.test_id).name)} · ${fmtVal(r.value, 'time')} · ${shortDate(r.day)}${r.splits ? ' ✓' : ''}</option>`).join('')}</select>
+    <div id="sp-f"></div><div id="sp-err" class="err"></div><button class="btn block big" id="sp-save" style="margin-top:12px">Guardar parciales</button>`);
+  const paint = () => { const r = mine.find((x) => x.id === Number(bg.querySelector('#sp-r').value)), t = testById(r.test_id), hx = /hyrox/i.test(t.name), sp = r.splits || {};
+    bg.querySelector('#sp-f').innerHTML = hx ? `<div class="muted small" style="margin:8px 0">Tiempos en mm:ss. Lo que no sepas, déjalo vacío.</div>
+      <div class="sp-g">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<div><label>Km ${i + 1}</label><input data-run="${i}" inputmode="numeric" placeholder="4:10" value="${sp.runs?.[i] ? fmtVal(sp.runs[i], 'time') : ''}"></div><div><label>${HX_ST[i][1]}</label><input data-st="${HX_ST[i][0]}" inputmode="numeric" placeholder="3:50" value="${sp.st?.[HX_ST[i][0]] ? fmtVal(sp.st[HX_ST[i][0]], 'time') : ''}"></div>`).join('')}</div>
+      <label>Roxzone total</label><input id="sp-rox" inputmode="numeric" placeholder="4:30" value="${sp.rox ? fmtVal(sp.rox, 'time') : ''}">`
+      : `<label>Parciales (uno por línea, el tiempo de cada tramo)</label><textarea id="sp-segs" rows="6" placeholder="3:52\n3:49\n3:55…">${(sp.segs || []).map((v) => fmtVal(v, 'time')).join('\n')}</textarea>`; };
+  bg.querySelector('#sp-r').onchange = paint; paint();
+  bg.querySelector('#sp-save').onclick = async () => {
+    const r = mine.find((x) => x.id === Number(bg.querySelector('#sp-r').value)), err = bg.querySelector('#sp-err'); let sp;
+    if (bg.querySelector('[data-run]')) { const runs = [...bg.querySelectorAll('[data-run]')].map((i) => parseVal(i.value, 'time') || 0), st = {};
+      bg.querySelectorAll('[data-st]').forEach((i) => { const v = parseVal(i.value, 'time'); if (v > 0) st[i.dataset.st] = v; });
+      if (!runs.some(Boolean) && !Object.keys(st).length) return (err.textContent = 'Añade al menos un parcial.');
+      sp = { ...(r.splits || {}), src: 'manual', event: r.splits?.event || (r.note || '').split(' · ')[0] || null, runs, st, rox: parseVal(bg.querySelector('#sp-rox').value, 'time') || 0 };
+    } else { const segs = bg.querySelector('#sp-segs').value.split(/[\n,;]+/).map((x) => parseVal(x.trim(), 'time')).filter((v) => v > 0);
+      if (segs.length < 2) return (err.textContent = 'Pon al menos dos parciales.'); sp = { src: 'manual', event: (r.note || '').split(' · ')[0] || null, segs }; }
+    const { error } = await sb.from('records').update({ splits: sp }).eq('id', r.id);
+    if (error) return (err.textContent = 'No se pudo guardar.');
+    r.splits = sp; bg.remove(); toast('Parciales guardados'); S.cmpA = r.id; render();
+  };
+}
+document.addEventListener('change', (e) => { const sel = e.target.closest('[data-cmp]'); if (!sel) return; S['cmp' + sel.dataset.cmp] = Number(sel.value); render(); });

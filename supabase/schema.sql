@@ -153,3 +153,8 @@ drop policy if exists retos_ver on public.retos; create policy retos_ver on publ
 drop policy if exists retos_crear on public.retos; create policy retos_crear on public.retos for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists retos_editar on public.retos; create policy retos_editar on public.retos for update to authenticated using (user_id = auth.uid());
 drop policy if exists retos_borrar on public.retos; create policy retos_borrar on public.retos for delete to authenticated using (user_id = auth.uid());
+
+-- Parciales de cada marca (Hyrox: runs[8], st{estación}, rox; running: segs[])
+alter table public.records add column if not exists splits jsonb;
+drop policy if exists "editar mis marcas" on public.records;
+create policy "editar mis marcas" on public.records for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
