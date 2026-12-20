@@ -1009,3 +1009,6 @@ input[type=range] { accent-color: var(--gold); }
 .spv-pl { line-height: 1.55; color: #e8eaf0; } .spv-pl > b { color: var(--gold); font-size: 15px; } .spv-pl .muted { margin-top: 4px; font-size: 12px; }
 .cp-vw { display: flex; gap: 8px; margin-top: 8px; } .cp-vw button { flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: var(--gold); border-radius: 12px; padding: 8px; font-weight: 800; font-size: 12px; }
 .spv-gi .btn { background: var(--gold) !important; color: #1a0f05 !important; border: 0; font-weight: 900; }
+.sp-tag { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; color: var(--gold); background: rgba(245,199,107,.12); border-radius: 99px; padding: 2px 7px; } .pod .sp-tag { margin: 4px auto 0; } .pod.has-sp, .rc-r, [data-act="rec-sp"] { cursor: pointer; }
+.rank-row .sp-tag { margin: 0 0 0 4px; vertical-align: 1px; }
+.pod .block { flex-direction: column; gap: 6px; } .pod .block .sp-tag { margin: 0; }

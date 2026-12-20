@@ -431,8 +431,8 @@ function viewRec() {
       .sort((a, b) => (testKm(a.t) || 0) - (testKm(b.t) || 0) || a.t.name.localeCompare(b.t.name, 'es'));
     return `<h1>Mis récords</h1>${tabs}
       ${groups.map(({ t, list }) => `<div class="rc-g"><div class="rc-gh" data-act="open-test" data-id="${t.id}"><span class="tile3d t-${t.kind}">${testIcon(t)}</span><b>${esc(t.name)}</b><span class="muted small">${list.length} ${list.length > 1 ? 'marcas' : 'marca'}</span></div>
-        ${list.map((r, i) => `<div class="rc-r ${i === 0 ? 'best' : ''}"><span class="rc-pos">${i === 0 ? medalB(1) : i + 1}</span>
-          <div class="grow" style="min-width:0"><div class="rc-v">${fmtVal(r.value, t.kind)}${paceOf(t, r.value) ? ` <span class="rpace">${paceOf(t, r.value)}</span>` : ''}</div><div class="rc-n">${esc(r.note || '')}${r.note ? ' · ' : ''}${shortDate(r.day)}</div></div>
+        ${list.map((r, i) => `<div class="rc-r ${i === 0 ? 'best' : ''}" data-act="rec-sp" data-id="${r.id}"><span class="rc-pos">${i === 0 ? medalB(1) : i + 1}</span>
+          <div class="grow" style="min-width:0"><div class="rc-v">${fmtVal(r.value, t.kind)}${paceOf(t, r.value) ? ` <span class="rpace">${paceOf(t, r.value)}</span>` : ''}</div><div class="rc-n">${esc(r.note || '')}${r.note ? ' · ' : ''}${shortDate(r.day)}</div>${r.splits ? '<span class="sp-tag">⏱ Parciales</span>' : ''}</div>
           ${i > 0 ? `<span class="rc-gap">+${fmtVal(Math.abs(r.value - list[0].value), t.kind === 'time' ? 'time' : t.kind)}</span>` : '<span class="rc-gap pb">PB</span>'}</div>`).join('')}</div>`).join('')}`;
   }
   return `<h1>Mis récords</h1>${tabs}
@@ -488,17 +488,17 @@ function viewRank() {
     .sort((a, b) => (t.lower_is_better ? a.value - b.value : b.value - a.value));
   const lead = rows[0];
   const ini = (uid) => esc((nameOf(uid) || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
-  const podium = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pod p${[2, 1, 3][i]} ${r.user_id === S.me.id ? 'mine' : ''}">
+  const podium = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pod p${[2, 1, 3][i]} ${r.user_id === S.me.id ? 'mine' : ''} ${r.splits ? 'has-sp' : ''}" data-act="rec-sp" data-id="${r.id}">
       <div class="av">${avatarOf(r.user_id)}</div><div class="pn">${esc(nameOf(r.user_id).split(' ')[0])}</div>
-      <div class="pv">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="ppace">${paceOf(t, r.value)}</div>` : ''}<div class="pdate">${shortDate(r.day)}</div><div class="block">${medalB([2, 1, 3][i])}</div></div>` : '<div class="pod empty"></div>').join('');
+      <div class="pv">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="ppace">${paceOf(t, r.value)}</div>` : ''}<div class="pdate">${shortDate(r.day)}</div><div class="block">${medalB([2, 1, 3][i])}${r.splits ? '<span class="sp-tag">⏱ Parciales</span>' : ''}</div></div>` : '<div class="pod empty"></div>').join('');
   const gap = (r) => { const d = Math.abs(Number(r.value) - Number(lead.value)); return d ? `+${fmtVal(d, t.kind === 'time' ? 'time' : t.kind)}` : ''; };
   return `<h1>Ranking</h1><p class="sub">La mejor marca de cada uno. Que empiece el pique.</p>
     ${rankCats.length > 1 ? `<div class="dd"><button class="dd-b" data-act="rank-open">${esc(cat)}<span class="dd-c">▾</span></button>${S.rankOpen ? `<div class="dd-bg" data-act="rank-open"></div><div class="dd-m">${rankCats.map((c) => `<button class="dd-o ${c === cat ? 'on' : ''}" data-act="rank-cat" data-c="${c}">${c}<small>${used.filter((x) => recCatT(x) === c).length}</small></button>`).join('')}</div>` : ''}</div>` : ''}
     <div class="chips">${used.filter((x) => recCatT(x) === cat).map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
     <div class="podium">${podium}</div>
     ${rows.length > 3 ? `<div class="card">${rows.slice(3).map((r, i) => `
-      <div class="rank-row"><div class="pos">${i + 4}</div><div class="rav">${avatarOf(r.user_id)}</div>
-        <div class="grow ${r.user_id === S.me.id ? 'me' : ''}">${esc(nameOf(r.user_id))}${r.user_id === S.me.id ? ' (tú)' : ''}<div class="muted small">${shortDate(r.day)}</div></div>
+      <div class="rank-row" data-act="rec-sp" data-id="${r.id}"><div class="pos">${i + 4}</div><div class="rav">${avatarOf(r.user_id)}</div>
+        <div class="grow ${r.user_id === S.me.id ? 'me' : ''}">${esc(nameOf(r.user_id))}${r.user_id === S.me.id ? ' (tú)' : ''}<div class="muted small">${shortDate(r.day)}${r.splits ? ' <span class="sp-tag">⏱ Parciales</span>' : ''}</div></div>
         <div style="text-align:right"><b>${fmtVal(r.value, t.kind)}</b><div class="muted small">${[paceOf(t, r.value), gap(r)].filter(Boolean).join(' · ')}</div></div></div>`).join('')}</div>` : ''}`;
 }
 
@@ -597,10 +597,10 @@ function openTest(testId) {
   const bg = sheet(`<h3>${esc(t.name)}</h3><p class="muted small">Mejor marca: <b style="color:var(--ink)">${fmtVal(best.value, t.kind)}</b> · ${hist.length} registro${hist.length > 1 ? 's' : ''}</p>
     ${hist.length >= 2 ? `<div class="pg">${sparkline([...hist].sort((a, b) => a.day.localeCompare(b.day)).map((r) => ({ d: r.day, v: Number(r.value) })), t.lower_is_better)}<div class="pg-f"><span>Más arriba = mejor</span><span>Mejor: <b>${fmtVal(best.value, t.kind)}</b></span></div></div>` : ''}
     <h2>Historial</h2>
-    <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row"><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>${r.splits ? `<button class="sp-open" data-sp="${r.id}">Parciales ›</button>` : ''}<button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
+    <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row" ${r.splits ? `data-sprow="${r.id}" style="cursor:pointer"` : ''}><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>${r.splits ? `<button class="sp-open" data-sp="${r.id}">Parciales ›</button>` : ''}<button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
     <button class="btn block ghost" id="add-here">+ Añadir marca de ${esc(t.name)}</button>`);
   bg.querySelector('#add-here').addEventListener('click', () => { bg.remove(); openRecordForm(testId); });
-  bg.querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => openSplits(S.records.find((r) => r.id === Number(b.dataset.sp)))));
+  bg.querySelectorAll('[data-sprow]').forEach((row) => row.addEventListener('click', (e) => { if (e.target.closest('[data-del]')) return; openSplits(S.records.find((r) => r.id === Number(row.dataset.sprow))); }));
   bg.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
     const id = Number(b.dataset.del), rec = S.records.find((r) => r.id === id); if (!rec) return;
     S.records = S.records.filter((r) => r.id !== id); b.closest('.rank-row')?.remove(); render();
@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 72</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 73</p>`;
 }
 
 function openSessionForm() {
@@ -1620,6 +1620,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
   if (a === 'split-add') openSplitForm();
+  if (a === 'rec-sp') { const r = S.records.find((x) => x.id === Number(el.dataset.id)); if (r?.splits) openSplits(r); else if (r) { if (navigator.vibrate) navigator.vibrate(5); toast('Esta carrera no tiene parciales'); } return; }
   if (a === 'sp-view') openSplits(S.records.find((r) => r.id === Number(el.dataset.id)));
   if (a === 'cmp-swap') { [S.cmpA, S.cmpB] = [S.cmpB, S.cmpA]; render(); }
   if (a === 'reto-join') { const g = retoGroups().find((x) => x.k === el.dataset.k); if (!g) return; const r0 = g.list[0];
