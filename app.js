@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 74</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 75</p>`;
 }
 
 function openSessionForm() {
@@ -1948,6 +1948,8 @@ function retoTest(r) {
 function retoLast(r0) {
   const { t, mix } = retoTest(r0); if (!t) return '';
   let L = S.records.filter((x) => x.user_id === S.me.id && x.test_id === t.id);
+  const hyb = /hybrid|champions/i, isH = hyb.test(`${r0.title} ${r0.note || ''}`), tagOf = (x) => `${x.note || ''} ${x.splits?.event || ''}`;
+  if (/hyrox|hybrid/i.test(r0.title)) L = L.filter((x) => hyb.test(tagOf(x)) === isH);
   if (mix) { const M = L.filter((x) => /mixt|esther/i.test(`${x.note || ''} ${x.splits?.event || ''}`)); if (M.length) L = M; }
   if (!L.length) return '';
   const last = [...L].sort((a, b) => b.day.localeCompare(a.day))[0], best = L.reduce((a, b) => (b.value < a.value ? b : a));
