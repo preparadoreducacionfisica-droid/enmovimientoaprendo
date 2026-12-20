@@ -95,6 +95,7 @@ async function loadAll() {
   const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000);
   S.sessions = ses.data || [];
   await loadPlan();
+  try { const rt = await sb.from('retos').select('*').gte('day', iso(new Date())).order('day').order('id'); S.retos = rt.data || []; } catch { S.retos = []; }
   try { const td = await sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${iso(new Date())},done.eq.false`).order('id'); S.todos = td.data || []; } catch { S.todos = []; }
   await applySeeds();
   try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan })); } catch {}
@@ -147,8 +148,8 @@ function render() {
   if (S.tab === 'cal') body = viewCal();
   if (S.tab === 'rec') { S.tab = 'rank'; S.perf = 'ind'; }
   if (S.tab === 'ses') body = viewSes();
-  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${S.perf !== 'ind' ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button></div>`;
-    body = S.perf === 'ind' ? viewStats().replace('<h1>Estadísticas</h1>', `<h1>Rendimiento</h1>${segP}`).replace('‹ Estadísticas', '‹ Individual') : viewRank().replace('<h1>Ranking</h1>', `<h1>Rendimiento</h1>${segP}`); }
+  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${!['ind', 'retos'].includes(S.perf) ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button><button data-act="perf" data-k="retos" class="${S.perf === 'retos' ? 'on' : ''}">Retos</button></div>`;
+    body = S.perf === 'retos' ? `<h1>Rendimiento</h1>${segP}${viewRetos()}` : S.perf === 'ind' ? viewStats().replace('<h1>Estadísticas</h1>', `<h1>Rendimiento</h1>${segP}`).replace('‹ Estadísticas', '‹ Individual') : viewRank().replace('<h1>Ranking</h1>', `<h1>Rendimiento</h1>${segP}`); }
   if (S.tab === 'admin') body = viewAdmin();
   const modeBar = `<div class="modebar"><button data-act="set-mode" data-r="0" class="${S.run ? '' : 'on'}">Todo</button><button data-act="set-mode" data-r="1" class="${S.run ? 'on' : ''}">${G.run}Run</button></div><button class="gear" data-act="settings" aria-label="Ajustes">${G.gear}</button>`;
   document.body.classList.toggle('run-mode', S.run);
@@ -731,7 +732,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 67</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 68</p>`;
 }
 
 function openSessionForm() {
@@ -1616,6 +1617,13 @@ $app.addEventListener('click', async (e) => {
     else { const td = iso(new Date()), L = S.todos.filter((z) => z.day === td || (z.day < td && !z.done)); if (t.done && L.length && L.every((z) => z.done)) toast('¡Todo hecho hoy! 💪'); } }
   if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
+  if (a === 'reto-new') openRetoForm();
+  if (a === 'reto-join') { const g = retoGroups().find((x) => x.k === el.dataset.k); if (!g) return; const r0 = g.list[0];
+    const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: r0.day, hora: r0.hora, title: r0.title, note: r0.note }).select().single();
+    if (error) return toast('No se pudo guardar'); S.retos.push(data); if (navigator.vibrate) navigator.vibrate(12); toast('¡Te has apuntado! 💪'); render(); }
+  if (a === 'reto-del') { const id = Number(el.dataset.id), r = S.retos.find((x) => x.id === id); if (!r) return; S.retos = S.retos.filter((x) => x.id !== id); render(); let undo = false;
+    toastAction('Reto quitado', 'Deshacer', () => { undo = true; S.retos.push(r); S.retos.sort((a2, b2) => a2.day.localeCompare(b2.day)); render(); });
+    setTimeout(async () => { if (undo) return; const { error } = await sb.from('retos').delete().eq('id', id); if (error) { S.retos.push(r); render(); toast('No se pudo borrar'); } }, 5200); }
   if (a === 'go-admin') { document.querySelector('.sheet-bg.st-sheet')?.remove(); S.tab = 'admin'; render(); window.scrollTo(0, 0); }
   if (a === 'stat-tab') { S.statTab = el.dataset.k; render(); window.scrollTo(0, 0); }
   if (a === 'vol-mode') { S.volMode = el.dataset.m; S.volOff = 0; render(); }
@@ -1752,4 +1760,39 @@ function showQuestion() {
     <button class="btn block big qd-ok">Ya la he contestado</button></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
   el.querySelector('.qd-ok').onclick = () => { try { localStorage.setItem(key, today); } catch {} if (navigator.vibrate) navigator.vibrate(10); el.classList.remove('in'); setTimeout(() => el.remove(), 250); };
+}
+
+// ---------- Próximos retos ----------
+function retoGroups() {
+  const m = new Map();
+  (S.retos || []).filter((r) => r.day >= iso(new Date())).forEach((r) => { const k = `${r.day}|${r.title.trim().toLowerCase()}`; if (!m.has(k)) m.set(k, { k, day: r.day, list: [] }); m.get(k).list.push(r); });
+  return [...m.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+function viewRetos() {
+  const G2 = retoGroups(), today = iso(new Date());
+  const cd = (d) => { const n = Math.round((parseDay(d) - parseDay(today)) / 864e5); return n === 0 ? '¡Hoy!' : n === 1 ? 'Mañana' : n < 14 ? `En ${n} días` : n < 60 ? `En ${Math.round(n / 7)} semanas` : `En ${Math.round(n / 30)} meses`; };
+  const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id));
+  const card = (g, isMine) => { const r0 = g.list[0], d = parseDay(g.day), me = g.list.find((r) => r.user_id === S.me.id), n = Math.round((d - parseDay(today)) / 864e5);
+    return `<div class="rt ${n <= 14 ? 'soon' : ''}"><div class="rt-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span><i>${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ''}</i></div>
+      <div class="rt-b"><div class="rt-cd">${cd(g.day)}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div><b class="rt-t">${esc(r0.title)}</b>${r0.note ? `<div class="muted small">${esc(r0.note)}</div>` : ''}
+        <div class="rt-p">${g.list.map((r) => `<span class="rt-av" title="${esc(nameOf(r.user_id))}">${avatarOf(r.user_id)}</span>`).join('')}<span class="muted small">${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div></div>
+      ${isMine ? `<button class="rt-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">✕</button>` : `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>`}</div>`; };
+  return `${mine.length ? `<div class="hx-dl" style="margin:14px 2px 8px">Mis próximos retos</div>${mine.map((g) => card(g, true)).join('')}` : `<div class="card empty" style="margin-top:14px">Aún no tienes retos. Apunta tu próxima carrera o competición y verás la cuenta atrás.</div>`}
+    ${others.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Del grupo</div>${others.map((g) => card(g, false)).join('')}` : ''}
+    <button class="btn block big" data-act="reto-new" style="margin-top:14px">+ Añadir reto</button>`;
+}
+function openRetoForm() {
+  const bg = sheet(`<h3>Nuevo reto</h3>
+    <label>Nombre</label><input id="rt-t" maxlength="80" placeholder="HYROX Madrid, 10K Roma…">
+    <div class="row2"><div><label>Fecha</label><input id="rt-d" type="date" min="${iso(new Date())}"></div><div><label>Hora (opcional)</label><input id="rt-h" type="time"></div></div>
+    <label>Nota (opcional)</label><input id="rt-n" maxlength="100" placeholder="Doubles Mixed con Esther, objetivo sub 40…">
+    <div id="rt-err" class="err"></div><button class="btn block big" id="rt-save" style="margin-top:12px">Guardar reto</button>`);
+  setTimeout(() => bg.querySelector('#rt-t')?.focus(), 250);
+  bg.querySelector('#rt-save').onclick = async () => {
+    const title = bg.querySelector('#rt-t').value.trim(), day = bg.querySelector('#rt-d').value, hora = bg.querySelector('#rt-h').value || null, note = bg.querySelector('#rt-n').value.trim() || null, err = bg.querySelector('#rt-err');
+    if (!title) return (err.textContent = 'Ponle un nombre.'); if (!day) return (err.textContent = 'Elige la fecha.');
+    const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day, hora, title, note }).select().single();
+    if (error) return (err.textContent = 'No se pudo guardar.');
+    (S.retos = S.retos || []).push(data); S.retos.sort((a, b) => a.day.localeCompare(b.day)); bg.remove(); if (navigator.vibrate) navigator.vibrate(12); toast('Reto guardado 🎯'); render();
+  };
 }

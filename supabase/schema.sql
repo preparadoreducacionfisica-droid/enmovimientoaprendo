@@ -145,3 +145,11 @@ alter table public.profiles add column if not exists avatar text, add column if 
 create table if not exists public.todos (id bigserial primary key, user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, day date not null default current_date, text text not null, done boolean not null default false, created_at timestamptz not null default now());
 alter table public.todos enable row level security;
 create policy todos_own on public.todos for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Próximos retos (carreras/competiciones futuras); visibles para el grupo, cada uno gestiona los suyos
+create table if not exists public.retos (id bigserial primary key, user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, day date not null, hora text, title text not null, note text, created_at timestamptz not null default now());
+alter table public.retos enable row level security;
+drop policy if exists retos_ver on public.retos; create policy retos_ver on public.retos for select to authenticated using (true);
+drop policy if exists retos_crear on public.retos; create policy retos_crear on public.retos for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists retos_editar on public.retos; create policy retos_editar on public.retos for update to authenticated using (user_id = auth.uid());
+drop policy if exists retos_borrar on public.retos; create policy retos_borrar on public.retos for delete to authenticated using (user_id = auth.uid());
