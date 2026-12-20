@@ -72,6 +72,11 @@ function parseVal(str, kind) {
 }
 const better = (t, a, b) => (t.lower_is_better ? a < b : a > b);
 
+function toastAction(msg, label, fn) {
+  const el = document.createElement('div'); el.className = 'toast toast-a'; el.innerHTML = `<span>${esc(msg)}</span><button>${esc(label)}</button>`;
+  el.querySelector('button').onclick = () => { fn(); el.remove(); };
+  document.body.appendChild(el); setTimeout(() => el.remove(), 5000);
+}
 function toast(msg) {
   const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
   document.body.appendChild(el); setTimeout(() => el.remove(), 2200);
@@ -293,7 +298,7 @@ function viewCal() {
     for (let n = 0; n < 42; n++) {
       const d = addDays(start, n); const dd = parseDay(d);
       if (n >= 35 && dd.getMonth() !== m0.getMonth()) break;
-      cells += `<div class="mday ${dd.getMonth() !== m0.getMonth() ? 'out' : ''} ${d === today ? 'today' : ''} ${d === S.selDay ? 'sel' : ''}" data-act="day" data-d="${d}">${dd.getDate()}<div class="dots">${dotsFor(d)}</div></div>`;
+      cells += `<div class="mday ${dd.getMonth() !== m0.getMonth() ? 'out' : ''} ${d === today ? 'today' : ''} ${d === S.selDay ? 'sel' : ''}" data-act="day" data-d="${d}">${dd.getDate()}${(() => { const k = S.sessions.filter((z) => z.day === d).reduce((a, z) => a + sesKm(z), 0); return k ? `<div class="mkm">${k.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</div>` : ''; })()}<div class="dots">${dotsFor(d)}</div></div>`;
     }
     grid = `<div class="mhead"><button data-act="mo" data-n="-1">‹</button><b class="cap1">${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button data-act="mo" data-n="1">›</button></div><div class="month">${cells}</div>`;
   }
@@ -501,10 +506,22 @@ function viewAdmin() {
 // ---------- Hojas (modales) ----------
 function sheet(html) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
-  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.innerHTML = `<div class="sheet"><div class="sh-grab"></div><button class="sh-x" aria-label="Cerrar">${G.x}</button>${html}</div>`;
+  const sh = bg.firstElementChild;
   bg.addEventListener('click', (e) => { if (e.target === bg) bg.remove(); });
+  sh.querySelector('.sh-x').onclick = () => bg.remove();
+  // Deslizar hacia abajo para cerrar
+  let y0 = null, dy = 0, fromTop = false;
+  sh.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) return; const r = sh.getBoundingClientRect(); fromTop = e.touches[0].clientY - r.top < 70; if (sh.scrollTop > 0 && !fromTop) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
+  sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0 && (fromTop || sh.scrollTop <= 0)) { sh.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); } else if (dy < 0) { sh.style.transform = ''; } }, { passive: false });
+  sh.addEventListener('touchend', () => { if (y0 == null) return; sh.style.transition = 'transform .22s ease'; if (dy > 110) { sh.style.transform = 'translateY(100%)'; setTimeout(() => bg.remove(), 200); } else sh.style.transform = ''; y0 = null; });
+  // Gesto o botón de atrás del móvil cierra la ventana
+  history.pushState({ sheet: 1 }, ''); bg._hist = true;
   document.body.appendChild(bg); return bg;
 }
+let skipPop = 0;
+window.addEventListener('popstate', () => { if (skipPop > 0) { skipPop--; return; } const all = document.querySelectorAll('.sheet-bg'); const top = all[all.length - 1]; if (top) { top._hist = false; top.remove(); } });
+new MutationObserver((ms) => ms.forEach((m) => m.removedNodes.forEach((n) => { if (n.classList?.contains('sheet-bg') && n._hist) { n._hist = false; skipPop++; history.back(); } }))).observe(document.body, { childList: true });
 
 function openRecordForm(presetTestId) {
   const opts = S.tests.map((t) => `<option value="${t.id}" ${t.id === presetTestId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
@@ -702,7 +719,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 60</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 61</p>`;
 }
 
 function openSessionForm() {
@@ -826,7 +843,7 @@ function openSummary(x, fresh) {
   let head = sessionTitle(x), kpis = [], blocks = [], rounds = 1, extra = '';
   if (['rodaje', 'larga', 'fartlek'].includes(x.type)) {
     head = d.km ? `${nf(d.km, 2)} km` : t.label;
-    kpis = [[d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km && d.secs ? fmtVal(d.secs / d.km, 'time') : '—', 'min/km'], [d.km ? nf(d.km, 2) : '—', 'km']];
+    kpis = [[d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km && d.secs ? fmtVal(d.secs / d.km, 'time') : '—', 'min/km'], [d.km && d.secs ? nf(d.km / (d.secs / 3600), 1) : '—', 'km/h']];
     if (x.type === 'fartlek' && (d.changes || d.detail)) extra = `<div class="sx-chip">${d.changes ? d.changes + ' cambios' : ''}${d.changes && d.detail ? ' · ' : ''}${esc(d.detail || '')}</div>`;
   } else if (x.type === 'series') {
     const tt = d.times || [], avg = tt.length ? tt.reduce((p, c) => p + c, 0) / tt.length : 0;
@@ -879,9 +896,10 @@ function openSummary(x, fresh) {
     ${x.note ? `<div class="sx-sec"><div class="sx-h">Notas</div><div class="sx-note">${esc(x.note)}</div></div>` : ''}
     <div class="sx-fix" hidden><textarea id="sum-fixtxt" rows="3" placeholder="Cuéntalo bien: «E4MOM 32 minutos, 8 rondas: 500 m SkiErg, 12 wall balls 12 kg, 40 m farmer 2×32 kg»"></textarea>
       <button class="btn block big" id="sum-ai" style="margin-top:8px">${G.spark} Corregir con IA</button></div>
-    <div class="sx-actions"><button class="btn ghost" id="sum-edit">${G.spark} Corregir</button><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
+    <div class="sx-actions"><button class="btn ghost" id="sum-man">Editar</button><button class="btn ghost" id="sum-edit">${G.spark} IA</button><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
   bg.querySelector('#sum-edit').onclick = () => { const f = bg.querySelector('.sx-fix'); f.hidden = !f.hidden; if (!f.hidden) { bg.querySelector('#sum-fixtxt').value = x.type === 'fuerza' ? d.title || '' : ''; bg.querySelector('#sum-fixtxt').focus(); } };
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
+  bg.querySelector('#sum-man').onclick = () => { bg.remove(); setTimeout(() => openEditSession(x), 60); };
   bg.querySelectorAll('.rate [data-r]').forEach((b) => b.onclick = async () => {
     const r = Number(b.dataset.r); bg.querySelectorAll('.rate button').forEach((z) => z.classList.toggle('on', Number(z.dataset.r) <= r)); if (navigator.vibrate) navigator.vibrate(15);
     const { id, created_at, ...rest } = x; const ins = await sb.from('sessions').insert({ ...rest, rpe: r }).select().single();
@@ -907,10 +925,10 @@ function openSummary(x, fresh) {
     } catch (e) { $ai.disabled = false; $ai.innerHTML = G.spark + ' Corregir con IA'; toast(e.message || 'No se pudo'); }
   };
   bg.querySelector('#sum-del').onclick = async () => {
-    if (!confirm('¿Borrar esta sesión?')) return;
-    const { error } = await sb.from('sessions').delete().eq('id', x.id);
-    if (error) return toast('No se pudo borrar');
-    S.sessions = S.sessions.filter((z) => z.id !== x.id); bg.remove(); render();
+    const keep = S.sessions; S.sessions = S.sessions.filter((z) => z.id !== x.id); bg.remove(); render();
+    let undone = false;
+    toastAction('Sesión borrada', 'Deshacer', () => { undone = true; S.sessions = keep; render(); });
+    setTimeout(async () => { if (undone) return; const { error } = await sb.from('sessions').delete().eq('id', x.id); if (error) { S.sessions = keep; render(); toast('No se pudo borrar'); } }, 5000);
   };
 }
 
@@ -963,6 +981,30 @@ function aiToSession(o) {
   return null;
 }
 
+function openEditSession(x) {
+  const d = x.data || {}, run = ['rodaje', 'larga', 'fartlek'].includes(x.type);
+  const bg = sheet(`<h3>Editar sesión</h3>
+    ${run ? `<div class="row2"><div><label>Distancia (km)</label><input id="e-km" inputmode="decimal" value="${d.km ?? ''}"></div><div><label>Tiempo</label><input id="e-t" inputmode="numeric" value="${d.secs ? fmtVal(d.secs, 'time') : ''}"></div></div>` : ''}
+    ${!run && x.type !== 'series' ? `<label>Minutos</label><input id="e-min" inputmode="numeric" value="${d.min ?? ''}">` : ''}
+    <label>Fecha</label><input id="e-day" type="date" value="${x.day}">
+    <label>Esfuerzo (1-10)</label><input id="e-rpe" inputmode="numeric" value="${x.rpe ?? ''}">
+    <label>Nota</label><input id="e-note" value="${esc(x.note || '')}">
+    <div id="e-err" class="err"></div><button class="btn block big" id="e-save" style="margin-top:12px">Guardar cambios</button>`);
+  bg.querySelector('#e-save').onclick = async () => {
+    const nd = { ...d };
+    if (run) { const km = Number(String(bg.querySelector('#e-km').value).replace(',', '.')), sec = parseVal(bg.querySelector('#e-t').value, 'time'); if (km > 0) nd.km = km; if (sec > 0) nd.secs = sec; if (nd.secs) nd.min = Math.round(nd.secs / 60); }
+    const mi = bg.querySelector('#e-min'); if (mi && Number(mi.value) > 0) nd.min = Number(mi.value);
+    const rpe = Number(bg.querySelector('#e-rpe').value);
+    const { id, created_at, ...rest } = x;
+    const row = { ...rest, data: nd, day: bg.querySelector('#e-day').value || x.day, rpe: rpe >= 1 && rpe <= 10 ? rpe : null, note: bg.querySelector('#e-note').value.trim() || null };
+    const b = bg.querySelector('#e-save'); b.disabled = true;
+    const ins = await sb.from('sessions').insert(row).select().single();
+    if (ins.error) { b.disabled = false; return (bg.querySelector('#e-err').textContent = 'No se pudo guardar.'); }
+    await sb.from('sessions').delete().eq('id', x.id);
+    S.sessions = S.sessions.filter((z) => z.id !== x.id); S.sessions.unshift(ins.data); S.sessions.sort((a, b2) => b2.day.localeCompare(a.day) || b2.id - a.id);
+    bg.remove(); render(); toast('Sesión actualizada');
+  };
+}
 function openAIPaste() {
   const bg = sheet(`<h3>Registrar con IA</h3>
     <p class="muted small">Graba un audio contando lo que has hecho o sube una captura (Strava, reloj, resultados, pizarra del box…).</p>
