@@ -295,7 +295,7 @@ function todoBlock(today) {
   return `<div class="td"><div class="td-h"><b>Mis tareas de hoy</b>${L.length ? `<span>${done}/${L.length}</span>` : ''}</div>
     ${L.length ? `<div class="td-bar"><i style="width:${(done / L.length) * 100}%"></i></div>` : ''}
     ${L.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}${t.day < today ? '<em>de antes</em>' : ''}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}
-    ${next.length ? `<div class="td-nx"><div class="td-nh">Próximas</div>${next.slice(0, 6).map((t) => `<div class="td-r td-f" data-sw="todo" data-id="${t.id}"><span class="td-dl cap1">${dl(t.day)}</span><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''}
+    ${next.length ? `<div class="td-nx"><div class="td-nh">Próximas</div>${next.slice(0, 6).map((t) => `<div class="td-r td-f" data-sw="todo" data-id="${t.id}"><span class="td-dl cap1">${dl(t.day)}</span><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''}
     <form class="td-add" data-form="todo"><input id="td-in" placeholder="Añadir tarea…" maxlength="120" autocomplete="off"><button type="submit" aria-label="Añadir">${ms('plus')}</button></form></div>`;
 }
 
@@ -341,7 +341,7 @@ function viewCal() {
     <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
     ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>` : ''}
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
-    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''; })()}
+    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''; })()}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
@@ -762,7 +762,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 101</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 102</p>`;
 }
 
 function openSessionForm() {
@@ -1383,7 +1383,7 @@ const WODS = [
   { cat: 'Running', name: '1 km', short: '1 km a tope', kind: 'time', format: '1.000 m a tope', mide: 'Velocidad', items: ['Calentamiento 15 min', '1.000 m a tope'] },
 ];
 const wodFmt = (w, v) => (w.unit ? (w.unit === 'periodo' ? `Periodo ${v}` : `${v} ${w.unit}`) : fmtVal(v, w.kind));
-const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
+const WCOL = { CrossFit: '#d9963f', Hyrox: '#f2c46d', Running: '#3a3f52' };
 
 const voiceOn = () => { try { return localStorage.getItem('ema-voice') !== '0'; } catch { return true; } };
 let esVoice = null;
@@ -1457,7 +1457,7 @@ function openRoulette() {
     const fs = n <= 6 ? 13 : n <= 12 ? 12 : 10;
     $w.innerHTML = L.map((w, i) => { const a = i * seg + seg / 2, flip = a > 180;
       const t = w.short || w.name, f = Math.max(9, Math.min(fs, Math.floor(84 / (0.62 * t.length))));
-      return `<span class="wl" style="transform:rotate(${a - 90}deg);font-size:${f}px"><b class="${flip ? 'fl' : ''}">${esc(t)}</b></span>`; }).join('');
+      return `<span class="wl ${w.cat === 'Running' ? 'lt' : ''}" style="transform:rotate(${a - 90}deg);font-size:${f}px"><b class="${flip ? 'fl' : ''}">${esc(t)}</b></span>`; }).join('');
   };
   paint();
   bg.querySelector('#rl-cats').onclick = (e) => { const c = e.target.closest('[data-c]'); if (!c || spinning) return; cat = c.dataset.c;
@@ -1859,7 +1859,7 @@ function viewRetos() {
   const colors = (g) => { const [c1, c2, e] = RETO_C[retoCat(g.list[0])]; return { st: `--c1:${c1};--c2:${c2}`, e, cat: retoCat(g.list[0]) }; };
   const heroH = hero ? (() => { const r0 = hero.list[0], me = hero.list.find((r) => r.user_id === S.me.id), d = parseDay(hero.day), c = colors(hero);
     return `<div class="rth" style="${c.st}" data-tilt><div class="rth-glow"></div>
-      <div class="rth-top"><span class="rth-cat">${c.e} ${c.cat}</span><button class="rth-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">✕</button></div>
+      <div class="rth-top"><span class="rth-cat">${c.e} ${c.cat}</span><button class="rth-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">${G.x}</button></div>
       <div class="rth-t">${esc(r0.title)}</div>${r0.note ? `<div class="rth-n">${esc(r0.note)}</div>` : ''}
       <div class="rth-d">${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div>
       <div class="rt-cnt big" data-cd="${at(hero)}">${cdText(at(hero))}</div>

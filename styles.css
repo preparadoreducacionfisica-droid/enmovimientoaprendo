@@ -1211,3 +1211,9 @@ nav.tabs .tabs-in, nav.tabs > div { backdrop-filter: blur(22px) saturate(1.4); -
 .imp-l, a.imp, .link.imp, [data-act="import"] { color: var(--gold) !important; }
 .bdg-big, .pbx-medal { animation: none !important; }
 .bdg-big img, .pbx-medal img { animation: pbmedal 1s cubic-bezier(.2,1.5,.4,1) both .05s; }
+.rth-x .ic, .td-d .ic { width: 14px; height: 14px; }
+.check.on { background: linear-gradient(160deg, #f8d58a, #d9963f) !important; border-color: #e0a24a !important; color: #1a1207 !important; }
+.st-av:not(:has(img)) { background: radial-gradient(circle at 30% 25%, #2a2d3c, #12141d) !important; color: var(--gold) !important; border: 2px solid rgba(242,196,109,.6) !important; box-shadow: 0 0 0 6px rgba(242,196,109,.08), 0 14px 30px -10px rgba(0,0,0,.8) !important; }
+.wheel-wrap .wheel, #rl-wheel { box-shadow: 0 0 0 6px #0b0c12, 0 0 0 8px rgba(242,196,109,.45), 0 20px 50px -14px rgba(0,0,0,.9) !important; }
+.wheel span.wl.lt b { color: #f2e6c9 !important; }
+.wday.sel, .mday.sel { background: rgba(242,196,109,.12) !important; border-color: rgba(242,196,109,.55) !important; } .wday.sel b, .mday.sel b { color: var(--gold) !important; }
