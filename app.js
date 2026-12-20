@@ -597,9 +597,10 @@ function openTest(testId) {
   const bg = sheet(`<h3>${esc(t.name)}</h3><p class="muted small">Mejor marca: <b style="color:var(--ink)">${fmtVal(best.value, t.kind)}</b> · ${hist.length} registro${hist.length > 1 ? 's' : ''}</p>
     ${hist.length >= 2 ? `<div class="pg">${sparkline([...hist].sort((a, b) => a.day.localeCompare(b.day)).map((r) => ({ d: r.day, v: Number(r.value) })), t.lower_is_better)}<div class="pg-f"><span>Más arriba = mejor</span><span>Mejor: <b>${fmtVal(best.value, t.kind)}</b></span></div></div>` : ''}
     <h2>Historial</h2>
-    <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row"><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
+    <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row"><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>${r.splits ? `<button class="sp-open" data-sp="${r.id}">Parciales ›</button>` : ''}<button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
     <button class="btn block ghost" id="add-here">+ Añadir marca de ${esc(t.name)}</button>`);
   bg.querySelector('#add-here').addEventListener('click', () => { bg.remove(); openRecordForm(testId); });
+  bg.querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => openSplits(S.records.find((r) => r.id === Number(b.dataset.sp)))));
   bg.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
     const id = Number(b.dataset.del), rec = S.records.find((r) => r.id === id); if (!rec) return;
     S.records = S.records.filter((r) => r.id !== id); b.closest('.rank-row')?.remove(); render();
@@ -732,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 70</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 71</p>`;
 }
 
 function openSessionForm() {
@@ -1619,6 +1620,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
   if (a === 'split-add') openSplitForm();
+  if (a === 'sp-view') openSplits(S.records.find((r) => r.id === Number(el.dataset.id)));
   if (a === 'cmp-swap') { [S.cmpA, S.cmpB] = [S.cmpB, S.cmpA]; render(); }
   if (a === 'reto-join') { const g = retoGroups().find((x) => x.k === el.dataset.k); if (!g) return; const r0 = g.list[0];
     const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: r0.day, hora: r0.hora, title: r0.title, note: r0.note }).select().single();
@@ -1848,6 +1850,7 @@ function viewCompare() {
         <div class="cp-v"><b>${r.a ? fmtVal(r.a, 'time') : '—'}</b><span>${r.b ? fmtVal(r.b, 'time') : '—'}</span></div><div class="cp-d ${cls}">${r.a && r.b ? fmtD(d) : ''}</div></div>`; }).join('')}</div>`; }).join('');
   const tot = A.value - B.value;
   return `<div class="cp-sel"><label><i class="cp-dot cpa"></i>A</label><select data-cmp="A">${opt(A.id)}</select><label><i class="cp-dot cpb"></i>B</label><select data-cmp="B">${opt(B.id)}</select></div>
+    <div class="cp-vw"><button data-act="sp-view" data-id="${A.id}">Ver parciales A ›</button><button data-act="sp-view" data-id="${B.id}">Ver parciales B ›</button></div>
     <div class="cp-hero ${tot < 0 ? 'up' : tot > 0 ? 'dn' : ''}"><b>${fmtD(tot)}</b><span>${tot < 0 ? 'A es más rápida que B' : tot > 0 ? 'A es más lenta que B' : 'Mismo tiempo'}</span></div>
     ${gains.length || loss.length ? `<div class="cp-sum">${gains.length ? `<div><span class="up">Dónde gana A</span>${gains.map((r) => `${esc(r.n.replace(/^\d+\. /, ''))} ${fmtD(r.a - r.b)}`).join(' · ')}</div>` : ''}${loss.length ? `<div><span class="dn">Dónde pierde A</span>${loss.map((r) => `${esc(r.n.replace(/^\d+\. /, ''))} ${fmtD(r.a - r.b)}`).join(' · ')}</div>` : ''}</div>` : ''}
     ${body}${addSplitBtn()}`;
@@ -1879,3 +1882,53 @@ function openSplitForm() {
   };
 }
 document.addEventListener('change', (e) => { const sel = e.target.closest('[data-cmp]'); if (!sel) return; S['cmp' + sel.dataset.cmp] = Number(sel.value); render(); });
+
+// ---------- Ver parciales + objetivo ----------
+function openSplits(r) {
+  if (!r?.splits) return; const sp = r.splits, t = testById(r.test_id), mine = r.user_id === S.me.id;
+  const hx = !!sp.runs;
+  let seq = [], cum = 0;
+  if (hx) sp.runs.forEach((v, i) => { cum += v; seq.push({ k: `run${i}`, n: `Carrera ${i + 1}`, v, c: cum, run: 1 }); const st = HX_ST[i]; if (st && sp.st?.[st[0]] != null) { cum += sp.st[st[0]]; seq.push({ k: st[0], n: st[1], v: sp.st[st[0]], c: cum }); } });
+  else (sp.segs || []).forEach((v, i) => { cum += v; seq.push({ k: `seg${i}`, n: `Parcial ${i + 1}`, v, c: cum, run: 1 }); });
+  const runT = seq.filter((x) => x.run).reduce((a, x) => a + x.v, 0), stT = seq.filter((x) => !x.run).reduce((a, x) => a + x.v, 0);
+  const bg = sheet(`<h3>${esc(sp.event || t?.name || 'Parciales')}</h3>
+    <div class="muted small">${esc(nameOf(r.user_id))} · ${esc(t?.name || '')} · ${niceDate(r.day)}</div>
+    <div class="spv-tot"><b>${fmtVal(r.value, 'time')}</b></div>
+    ${hx ? `<div class="spv-k"><div><span>Carreras</span><b>${fmtVal(runT, 'time')}</b></div><div><span>Ejercicios</span><b>${fmtVal(stT, 'time')}</b></div><div><span>Roxzone</span><b>${fmtVal(sp.rox || 0, 'time')}</b></div></div>` : ''}
+    <div class="spv">${seq.map((x) => `<div class="spv-r ${x.run ? 'run' : 'st'}" data-k="${x.k}"><i></i><span class="spv-n">${esc(x.n)}</span><b class="spv-v">${fmtVal(x.v, 'time')}</b><span class="spv-o"></span><span class="spv-c">${fmtVal(x.c, 'time')}</span></div>`).join('')}</div>
+    ${mine && hx ? `<div class="spv-goal"><div class="hx-dl" style="margin:0 0 8px">Mi objetivo</div>
+      <div class="spv-gi"><input id="sp-goal" inputmode="numeric" placeholder="Ej. ${fmtVal(Math.round((r.value - 120) / 30) * 30, 'time')}"><button class="btn" id="sp-calc">Calcular</button></div>
+      <div id="sp-plan" class="muted small" style="margin-top:8px">Pon el tiempo que quieres hacer y te digo cuánto bajar en cada parte, empezando por donde más margen tienes.</div></div>` : ''}`);
+  const calc = () => {
+    const goal = parseVal(bg.querySelector('#sp-goal').value, 'time'), out = bg.querySelector('#sp-plan');
+    if (!(goal > 0)) return (out.textContent = 'Escribe un tiempo como 58:30 o 1:00:00.');
+    const need = r.value - goal; if (need <= 0) return (out.innerHTML = `<b style="color:#6ee7a8">Ya estás por debajo de ese tiempo.</b>`);
+    const plan = goalPlan(r, need);
+    bg.querySelectorAll('.spv-r').forEach((el) => { const p = plan.cut[el.dataset.k] || 0; el.querySelector('.spv-o').innerHTML = p >= 1 ? `−${fmtVal(Math.round(p), 'time')}` : ''; el.classList.toggle('cut', p >= 1); });
+    const rx = plan.cut.rox || 0, top = Object.entries(plan.cut).filter(([k]) => k !== 'rox').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k.startsWith('run') ? `Carrera ${Number(k.slice(3)) + 1}` : (HX_ST.find((x) => x[0] === k) || [k, k])[1]} −${fmtVal(Math.round(v), 'time')}`);
+    const runCut = sp.runs.reduce((a, _, i) => a + (plan.cut[`run${i}`] || 0), 0), pace = (runT - runCut) / 8;
+    out.innerHTML = `<div class="spv-pl"><b>Tienes que bajar ${fmtVal(need, 'time')}${need > r.value * 0.08 ? ' · objetivo muy ambicioso' : ''}</b>
+      <div>Dónde más: ${top.join(' · ')}${rx >= 1 ? ` · Roxzone −${fmtVal(Math.round(rx), 'time')}` : ''}</div>
+      <div>Ritmo medio de carrera: <b>${fmtVal(Math.round(pace), 'time')}/km</b> (ahora ${fmtVal(Math.round(runT / 8), 'time')}/km)</div>
+      ${plan.ref ? `<div class="muted">Calculado con tus mejores parciales en ${plan.ref === 1 ? 'otra carrera' : `${plan.ref} carreras`} del mismo tipo: primero se recorta donde ya has demostrado que puedes ir más rápido.</div>` : '<div class="muted">Reparto según el peso de cada parte; Roxzone y estaciones suelen tener más margen que la carrera.</div>'}</div>`;
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  bg.querySelector('#sp-calc')?.addEventListener('click', calc);
+  bg.querySelector('#sp-goal')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') calc(); });
+}
+function goalPlan(r, need) {
+  const sp = r.splits, segs = {};
+  sp.runs.forEach((v, i) => (segs[`run${i}`] = v)); HX_ST.forEach(([k]) => { if (sp.st?.[k] != null) segs[k] = sp.st[k]; }); segs.rox = sp.rox || 0;
+  // mejores parciales propios en carreras del mismo tipo
+  const same = S.records.filter((x) => x.user_id === r.user_id && x.test_id === r.test_id && x.id !== r.id && x.splits?.runs);
+  const best = {}; same.forEach((x) => { x.splits.runs.forEach((v, i) => { const k = `run${i}`; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); HX_ST.forEach(([k]) => { const v = x.splits.st?.[k]; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); if (x.splits.rox > 0) best.rox = Math.min(best.rox ?? 1e9, x.splits.rox); });
+  const cut = {}; let left = need;
+  // 1) recorta hasta tus mejores parciales (proporcional al margen)
+  const gaps = Object.fromEntries(Object.entries(segs).map(([k, v]) => [k, best[k] != null ? Math.max(0, v - best[k]) : 0]));
+  const gsum = Object.values(gaps).reduce((a, b) => a + b, 0);
+  if (gsum > 0) { const f = Math.min(1, left / gsum); Object.entries(gaps).forEach(([k, g]) => { if (g > 0) { cut[k] = g * f; } }); left -= Math.min(left, gsum); }
+  // 2) el resto, repartido por peso (Roxzone ×2, estaciones ×1.3, carrera ×1)
+  if (left > 0) { const w = (k) => (k === 'rox' ? 2 : k.startsWith('run') ? 1 : 1.3); const tot = Object.entries(segs).reduce((a, [k, v]) => a + (v - (cut[k] || 0)) * w(k), 0);
+    Object.entries(segs).forEach(([k, v]) => { cut[k] = (cut[k] || 0) + left * ((v - (cut[k] || 0)) * w(k)) / tot; }); }
+  return { cut, ref: same.length || 0 };
+}
