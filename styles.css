@@ -885,3 +885,26 @@ body.run-mode .hx-go b { color: #c6ff3d; }
 .fab { right: max(18px, calc(50% - 215px)) !important; }
 input[type=range] { accent-color: var(--gold); }
 .sheet .pg .spark { height: 120px; }
+/* v17 cronómetro */
+.tm-start { margin-top: 12px; background: linear-gradient(135deg, #2a2117, #1b1610) !important; color: var(--gold) !important; border: 1px solid rgba(245,199,107,.35) !important; }
+.tm-start .ic { width: 18px; height: 18px; vertical-align: -3px; }
+.tm { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 80% at 50% 30%, #1a1d2c, #06070b 70%); display: flex; flex-direction: column; align-items: center; padding: calc(14px + var(--safe-t)) 18px calc(24px + var(--safe-b)); color: #fff; }
+.tm-top { width: 100%; max-width: 460px; display: flex; align-items: center; justify-content: space-between; }
+.tm-x { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.tm-x .ic { width: 18px; height: 18px; }
+.tm-t { font-size: 17px; font-weight: 800; text-align: center; }
+.tm-mode { margin-top: 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+.tm-ring { position: relative; width: min(78vw, 340px); aspect-ratio: 1; margin: auto 0; }
+.tm-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.tm-trk { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 10; }
+.tm-arc { fill: none; stroke: var(--gold); stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 0 10px rgba(245,199,107,.45)); }
+.tm-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tm-big { font-size: clamp(64px, 20vw, 96px); font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+.tm-sub { margin-top: 8px; font-size: 15px; color: var(--muted); font-weight: 700; }
+.tm-round { margin-bottom: 18px; padding: 14px 28px; border-radius: 99px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+.tm-round:active { transform: scale(.95); }
+.tm-btns { display: flex; gap: 10px; width: 100%; max-width: 460px; }
+.tm-b { flex: 1; height: 56px; border-radius: 18px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; border: 1px solid rgba(255,255,255,.1); }
+.tm-b.ghost { background: rgba(255,255,255,.05); color: #c9cde0; }
+.tm-b.go { flex: 1.4; background: linear-gradient(180deg, #ffe3a3, #f5c76b 55%, #d9893a); color: #1a0f05; border: 0; }
+.tm.on .tm-b.go { background: rgba(255,255,255,.1); color: #fff; }

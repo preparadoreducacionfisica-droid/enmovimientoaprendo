@@ -702,7 +702,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 56</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 57</p>`;
 }
 
 function openSessionForm() {
@@ -1263,6 +1263,50 @@ const WODS = [
 const wodFmt = (w, v) => (w.unit ? (w.unit === 'periodo' ? `Periodo ${v}` : `${v} ${w.unit}`) : fmtVal(v, w.kind));
 const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
 
+function openTimer({ title = 'Cronómetro', mode = 'up', minutes = 0, every = 1, rounds = 0, onDone } = {}) {
+  const total = mode === 'down' ? minutes * 60 : mode === 'emom' ? every * 60 * rounds : 0;
+  const ov = document.createElement('div'); ov.className = 'tm';
+  ov.innerHTML = `<div class="tm-top"><button class="tm-x" aria-label="Cerrar">${G.x}</button><div class="tm-t">${esc(title)}</div><span style="width:38px"></span></div>
+    <div class="tm-mode">${mode === 'up' ? 'Por tiempo' : mode === 'down' ? `Cuenta atrás · ${minutes}'` : `EMOM cada ${every}' · ${rounds} rondas`}</div>
+    <div class="tm-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" class="tm-trk"/><circle cx="100" cy="100" r="90" class="tm-arc" id="tm-arc"/></svg>
+      <div class="tm-c"><div class="tm-big" id="tm-big">${mode === 'up' ? '0:00' : fmtVal(mode === 'emom' ? every * 60 : total, 'time')}</div><div class="tm-sub" id="tm-sub">${mode === 'emom' ? `Ronda 1 / ${rounds}` : mode === 'down' ? 'Rondas: 0' : 'Listo'}</div></div></div>
+    ${mode !== 'emom' ? `<button class="tm-round" id="tm-round">+1 ronda</button>` : ''}
+    <div class="tm-btns"><button class="tm-b ghost" id="tm-reset">Reiniciar</button><button class="tm-b go" id="tm-go">Empezar</button><button class="tm-b ghost" id="tm-end">Terminar</button></div>`;
+  document.body.appendChild(ov);
+  let t0 = 0, acc = 0, run = false, raf = 0, rnd = 0, lastBeep = -1, lock = null, started = false;
+  let ctx = null; const beep = (f = 880, d = 0.12) => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.25, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d); o.start(); o.stop(ctx.currentTime + d); } catch {} if (navigator.vibrate) navigator.vibrate(60); };
+  const C = 2 * Math.PI * 90, arc = ov.querySelector('#tm-arc'); arc.style.strokeDasharray = C; arc.style.strokeDashoffset = mode === 'up' ? C : 0;
+  const el = () => acc + (run ? (performance.now() - t0) / 1000 : 0);
+  const draw = () => {
+    const e = el(); let shown, frac, sub;
+    if (mode === 'up') { shown = e; frac = (e % 60) / 60; sub = rnd ? `Rondas: ${rnd}` : run ? 'En marcha' : started ? 'Pausa' : 'Listo'; }
+    else if (mode === 'down') { shown = Math.max(0, total - e); frac = shown / total; sub = `Rondas: ${rnd}`; if (shown <= 3.5 && shown > 0 && Math.ceil(shown) !== lastBeep) { lastBeep = Math.ceil(shown); beep(660); } if (shown <= 0 && run) { beep(1200, 0.5); stop(); finish(); return; } }
+    else { const per = every * 60, k = Math.floor(e / per); shown = per - (e % per); frac = shown / per; sub = `Ronda ${Math.min(k + 1, rounds)} / ${rounds}`;
+      if (k !== lastBeep && e > 0.2) { lastBeep = k; if (k >= rounds) { beep(1200, 0.5); stop(); finish(); return; } beep(1000, 0.25); }
+      else if (shown <= 3.5 && Math.ceil(shown) !== ov._c) { ov._c = Math.ceil(shown); beep(660); } }
+    ov.querySelector('#tm-big').textContent = fmtVal(Math.floor(mode === 'up' ? shown : Math.ceil(shown)), 'time');
+    ov.querySelector('#tm-sub').textContent = sub; arc.style.strokeDashoffset = C * (1 - frac);
+    if (run) raf = requestAnimationFrame(draw);
+  };
+  const start = async () => { run = true; t0 = performance.now(); started = true; ov.classList.add('on'); ov.querySelector('#tm-go').textContent = 'Pausa'; try { lock = await navigator.wakeLock?.request('screen'); } catch {} draw(); };
+  const stop = () => { if (run) acc += (performance.now() - t0) / 1000; run = false; cancelAnimationFrame(raf); ov.classList.remove('on'); ov.querySelector('#tm-go').textContent = started ? 'Seguir' : 'Empezar'; try { lock?.release(); } catch {} };
+  const close = () => { stop(); ov.remove(); };
+  const finish = () => { const e = Math.round(el()); close(); onDone && onDone({ secs: mode === 'up' ? e : Math.min(e, total), rounds: rnd }); };
+  ov.querySelector('#tm-go').onclick = () => { if (run) return stop();
+    if (!started) { let n = 3; const big = ov.querySelector('#tm-big'); big.textContent = n; beep(660); const iv = setInterval(() => { n--; if (n > 0) { big.textContent = n; beep(660); } else { clearInterval(iv); beep(1100, 0.3); start(); } }, 1000); ov.querySelector('#tm-go').textContent = '…'; }
+    else start(); };
+  ov.querySelector('#tm-reset').onclick = () => { stop(); acc = 0; rnd = 0; started = false; lastBeep = -1; ov.querySelector('#tm-go').textContent = 'Empezar'; draw(); };
+  ov.querySelector('#tm-end').onclick = () => (started ? finish() : close());
+  ov.querySelector('.tm-x').onclick = close;
+  const rb = ov.querySelector('#tm-round'); if (rb) rb.onclick = () => { rnd++; if (navigator.vibrate) navigator.vibrate(20); draw(); };
+  draw();
+}
+function timerFor(text, fallbackMin) {
+  const f = String(text || ''); const m = f.match(/(\d+)\s*(?:min|')/i); const am = /amrap/i.test(f), em = f.match(/E(\d*)MOM/i);
+  if (em) return { mode: 'emom', every: Number(em[1] || 1), rounds: Math.round((m ? Number(m[1]) : fallbackMin || 10) / Number(em[1] || 1)) };
+  if (am || /m[aá]xima distancia en|en \d+ ?min|30 min al/i.test(f)) return { mode: 'down', minutes: m ? Number(m[1]) : fallbackMin || 10 };
+  return { mode: 'up' };
+}
 function openRoulette() {
   let cat = 'Todo', angle = 0, spinning = false;
   const list = () => (cat === 'Todo' ? WODS : WODS.filter((w) => w.cat === cat));
@@ -1302,11 +1346,14 @@ function openRoulette() {
       ${w.refs ? `<div class="wod-refs">${w.refs.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : ''}
       ${best ? `<div class="sx-vol">Tu mejor marca: <b>${wodFmt(w, best.value)}</b></div>` : ''}
     </div>
+    <button class="btn block tm-start" id="rl-timer">${G.timer} Empezar con cronómetro</button>
     <label>Tu resultado ${w.kind === 'time' ? '(tiempo, ej. 4:35)' : w.kind === 'distance' ? '(metros)' : '(' + (w.unit || 'número') + ')'}</label><input id="rl-val" inputmode="decimal" placeholder="${w.kind === 'time' ? 'mm:ss' : w.kind === 'distance' ? 'metros' : 'número'}">
     <div id="rl-calc" class="wod-calc"></div>
     <div id="rl-err" class="err"></div>
     <button class="btn block big" id="rl-save" style="margin-top:12px">Registrar resultado</button>`;
     bg.querySelector('#rl-res').scrollIntoView({ behavior: 'smooth' });
+    bg.querySelector('#rl-timer').onclick = () => openTimer({ title: w.name, ...timerFor(w.format), onDone: ({ secs, rounds }) => { const i = bg.querySelector('#rl-val');
+      if (w.kind === 'time') i.value = fmtVal(secs, 'time'); else if (rounds && w.unit === 'rondas') i.value = rounds; i.focus(); i.dispatchEvent(new Event('input')); toast(w.kind === 'time' ? '¡Tiempo apuntado!' : 'Apunta tu resultado'); } });
     if (w.calc) bg.querySelector('#rl-val').oninput = (e) => { const m = Number(String(e.target.value).replace(',', '.')); const o = bg.querySelector('#rl-calc');
       if (!(m > 0)) return (o.innerHTML = '');
       if (w.calc === 'cooper') o.innerHTML = `VO₂máx estimado <b>${((m - 504.9) / 44.73).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b> ml/kg/min`;
@@ -1366,8 +1413,12 @@ function openGenerator() {
       ${(w.bloques || []).map((b) => `<div class="sx-sec"><div class="sx-h">${esc(b.nombre || 'Bloque')} <span>${esc([b.formato, b.cada ? 'cada ' + b.cada + "'" : '', b.minutos ? b.minutos + "'" : '', b.rondas ? b.rondas + ' rondas' : ''].filter(Boolean).join(' · '))}</span></div>
         ${(b.ejercicios || []).map((it, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(it)}</span><div class="grow"><div class="sx-bn">${esc(it)}</div></div></div>`).join('')}</div>`).join('')}
       ${w.vuelta_calma?.length ? `<div class="sx-sec"><div class="sx-h">Vuelta a la calma</div><div class="sx-note">${w.vuelta_calma.map(esc).join(' · ')}</div></div>` : ''}
+      <button class="btn block tm-start" id="g-timer" style="margin-top:12px">${G.timer} Empezar entreno</button>
       <div class="sx-actions"><button class="btn big grow" id="g-done">${G.check} Hecho, registrar</button><button class="btn ghost" id="g-later">Para otro día</button></div>`;
     setTimeout(() => bg.querySelector('#g-res').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    bg.querySelector('#g-timer').onclick = () => { const fm = String(main.formato || ''); const cada = Number(main.cada) || (fm.match(/E(\d+)MOM/i) || [])[1];
+      const cfg = /MOM/i.test(fm) ? { mode: 'emom', every: Number(cada || 1), rounds: Number(main.rondas) || Math.round((Number(main.minutos) || 12) / Number(cada || 1)) } : /amrap/i.test(fm) || !/for time|por tiempo/i.test(fm) ? { mode: 'down', minutes: Number(main.minutos) || mins } : { mode: 'up' };
+      openTimer({ title: w.titulo || 'Entreno', ...cfg, onDone: () => toast('¡Hecho! Dale a «Hecho, registrar»') }); };
     const toSession = () => {
       const f = String(main.formato || '').toUpperCase(); const ex = (main.ejercicios || []).map(String);
       const base = { user_id: S.me.id, day: iso(new Date()), note: w.titulo || null };
