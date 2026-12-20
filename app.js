@@ -735,7 +735,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 81</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 82</p>`;
 }
 
 function openSessionForm() {
@@ -969,6 +969,10 @@ JERGA (el audio puede venir mal transcrito, interprétalo):
 - «AMRAP», «amrap», «an rap», «a.m.rap», «todas las rondas que puedas en X minutos» → amrap.
 - «For time», «por tiempo», «RFT», «X rondas por tiempo», «chipper» → hibrido con su "tiempo" total y sus bloques.
 - «Tabata» → emom con nota "Tabata 20/10" (8 rondas de 20 s trabajo y 10 s descanso por ejercicio).
+- «Superserie», «subserie», «biserie», «series de X de A + X de B», «emparejado con» → fuerza. En "titulo" pon cada bloque así: «3×(6 press banca inclinado 60 kg + 6 dominadas supinas) + 2×(8 press banca inclinado 70 kg + 8 dominadas pronas)». Si no dice minutos, calcula unos 4 min por serie.
+- «Unwrap», «un rap», «anrap», «am rap» = AMRAP. «Cada ronda se sube / se añade X» = escalera: pon en "trabajo" la ronda inicial y lo que sube cada ronda («200 m remo + 10 air squats + 10 wall balls 6 kg; +50 m remo, +5 y +5 cada ronda»). Cuenta las rondas COMPLETAS que salen de lo que dice («he acabado los 500 m de remo y no empecé las sentadillas» con 200→500 de 50 en 50 = 6 rondas completas + 500 m de remo) y pon lo que sobra en "nota" («6 rondas + 500 m remo»).
+- Si en un mismo audio hay una parte de fuerza y luego un AMRAP/EMOM/for time, devuelve DOS objetos (uno fuerza y otro amrap/emom/hibrido) con la misma fecha.
+- Nombres: «banca/press banca inclinado», «dominadas supinas/pronas», «air squat = sentadilla sin peso», «wall ball(s)», «remo» (ergómetro), «ski/SkiErg», «BBJ = burpee broad jump», «farmer», «sandbag lunges», «sled push/pull».
 - «Fartlek», «fartle», «farlek», «cambios de ritmo» → fartlek. «Rodaje», «trote», «Z2», «suave», «regenerativo», «tempo», «umbral», «progresivo» → rodaje (pon el matiz en la nota); a partir de 18 km o si dice «tirada larga», «long run», «largo» → larga.
 - «Series», «repeticiones», «4 por 1000», «4x1000», «10 de 400», «rectas», «cuestas», «400s», «milas» → series (series = el primer número, metros = la distancia). «Recu», «recuperación», «trote de X», «parado X» → recuperacion.
 - «Km», «kas», «kilómetros»; «a 4 y 10», «a 4:10», «a cuatro diez» → tiempos o ritmos mm:ss. Si da ritmo por km en un rodaje y la distancia, calcula el tiempo total.
