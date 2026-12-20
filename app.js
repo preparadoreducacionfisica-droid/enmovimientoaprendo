@@ -261,7 +261,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
 }
 
 function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-  return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(t.label)}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
+  return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
 
 function newPlanBlock(today) {
   let seen = 0; try { seen = Number(localStorage.getItem('ema-seen-plan-' + S.me.id) || 0); } catch {}
@@ -674,6 +674,7 @@ function splitBlocks(text) {
   const blocks = t.split(/\s*(?:,|;|\n|\+)\s*|\s+y\s+(?=\d)/).map((b) => b.trim()).filter(Boolean);
   return { rounds, blocks };
 }
+function typeLabel(x, t) { return x.type === 'fuerza' && supersets(x.data?.title) ? 'Fuerza' : t.label; }
 function supersets(title) {
   const t = String(title || ''), out = [], re = /(\d+)\s*[x×]\s*\(([^)]+)\)/gi; let m;
   while ((m = re.exec(t))) out.push({ sets: Number(m[1]), items: m[2].split(/\s*\+\s*/).map((q) => q.trim()).filter(Boolean).map(parseBlock) });
@@ -733,7 +734,7 @@ function viewSes() {
     const title = x.type === 'fuerza' && !supersets(d.title) && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
     return `<div class="s3d" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
       <div class="s3d-ic">${t.icon}</div>
-      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(t.label)}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
+      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(typeLabel(x, t))}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
       <div class="s3d-side">${sesKm(x) ? `<b>${sesKm(x).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b><span>km</span>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}</b><span>min</span>` : ''}${x.rpe ? `<em>${rpeBadge(x.rpe)}</em>` : ''}</div></div>`; };
   return `<h1>Entrenos</h1>
     <div class="wk3d">
@@ -746,7 +747,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 89</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 90</p>`;
 }
 
 function openSessionForm() {
@@ -958,6 +959,7 @@ function openSummary(x, fresh) {
       if (!Array.isArray(arr)) arr = [arr];
       const ses = arr.map(aiToSession).find(Boolean); if (!ses) throw new Error('No lo he podido ordenar.');
       ses.day = x.day; ses.rpe = ses.rpe || x.rpe; ses.note = ses.note || x.note;
+      const fixTxt = bg.querySelector('#sum-fixtxt')?.value || ''; if (d.min && !/\d+\s*(min|minutos|')/i.test(fixTxt) && ses.data && 'min' in ses.data && ses.type === x.type) ses.data.min = d.min;
       const ins = await sb.from('sessions').insert(ses).select().single(); if (ins.error) throw new Error('No se pudo guardar.');
       await sb.from('sessions').delete().eq('id', x.id);
       S.sessions = S.sessions.filter((z) => z.id !== x.id); S.sessions.unshift(ins.data); S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
