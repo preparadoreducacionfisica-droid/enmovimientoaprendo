@@ -742,7 +742,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 84</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 85</p>`;
 }
 
 function openSessionForm() {
@@ -880,9 +880,10 @@ function openSummary(x, fresh) {
     blocks = splitBlocks(d.work || '').blocks;
   } else if (x.type === 'amrap' && amrapLadder(x)) {
     const L = amrapLadder(x); rounds = 1; head = `AMRAP · ${d.min}'`;
-    kpis = [[`${d.min}'`, 'duración'], [d.rounds || '—', 'rondas'], [L.endShort || '—', 'final']];
+    kpis = [[`${d.min}'`, 'duración'], [d.rounds || '—', 'rondas'], [(L.endShort || '—').replace(/\s*remo$/i, ''), 'remo final']];
     blocks = [];
-    extra = `<div class="amr"><div><span>Empieza</span><b>${esc(L.start)}</b></div><div><span>Cada ronda</span><b>${esc(L.inc)}</b></div>${L.end ? `<div><span>Final</span><b>${esc(L.end)}</b></div>` : ''}</div>` + (extra || '');
+    const parts = String(L.start).split(/\s*\+\s*/).filter(Boolean).map(parseBlock);
+    extra = `<div class="lad"><div class="lad-p"><i></i><div class="lad-t">Empieza</div>${parts.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}${b.unit && b.unit !== 'x' ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div><div class="lad-p"><i></i><div class="lad-t">Cada ronda</div><div class="lad-inc">${esc(L.inc)}</div></div>${L.end ? `<div class="lad-p end"><i></i><div class="lad-t">Final</div><div class="lad-end">${esc(L.end.replace(/^hasta\s+/i, ''))}</div></div>` : ''}</div>` + (extra || '');
   } else if (x.type === 'amrap') {
     rounds = d.rounds || 1; head = `AMRAP · ${d.min}'`;
     kpis = [[d.rounds || 0, 'rondas'], [d.reps ? '+' + d.reps : '—', 'reps extra'], [`${d.min}'`, 'total']];
@@ -895,7 +896,7 @@ function openSummary(x, fresh) {
     const SS = supersets(d.title), series = SS.reduce((a, g) => a + g.sets, 0), reps = SS.reduce((a, g) => a + g.sets * g.items.reduce((q, b) => q + (b.qty || 0), 0), 0);
     head = 'Superseries';
     kpis = [[SS.length, 'superseries'], [series, 'series'], [d.min ? d.min + "'" : reps + ' reps', d.min ? 'duración' : 'en total']];
-    extra = `<div class="ssx">${SS.map((g, i) => `<div class="ssx-g"><div class="ssx-h"><b>Superserie ${i + 1}</b><span>${g.sets} series</span></div>${g.items.map((b) => `<div class="ssx-r"><span class="ssx-q">${b.qty ?? ''}</span><span class="ssx-n">${esc(b.name)}</span>${b.weight ? `<span class="ssx-w">${esc(b.weight)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+    extra = `<div class="ssx">${SS.map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   } else {
     const fb = splitBlocks(d.title); rounds = fb.rounds; blocks = fb.blocks.length > 1 ? fb.blocks : [];
     head = blocks.length ? (rounds > 1 ? `${rounds} rondas` : 'Sesión') : (d.title || 'Sesión');
