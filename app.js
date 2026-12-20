@@ -332,11 +332,11 @@ function viewStats() {
     const kmM = volOf(periodOf('mes', 0)).km;
     const nProg = [...new Set(S.records.filter((r) => r.user_id === S.me.id).map((r) => r.test_id))].filter((id) => S.records.filter((r) => r.user_id === S.me.id && r.test_id === id).length >= 2).length;
     const f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`]];
+    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['pred', 'spark', '#2c2c2e', 'Predicción de marcas', predHead()]];
     return `<h1>Estadísticas</h1><div class="ios">${items.map(([k, ic, col, t, v]) => `<button class="ios-r" data-act="stat-tab" data-k="${k}"><span class="ios-i" style="background:${col}">${i3(ic)}</span><span class="ios-t">${t}</span><span class="ios-v">${esc(v)}</span><span class="ios-c">›</span></button>`).join('')}</div>`;
   }
-  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso' }[S.statTab];
-  const body = S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
+  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso', pred: 'Predicción' }[S.statTab];
+  const body = S.statTab === 'pred' ? viewPred() : S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
   return `<button class="sm-back" data-act="stat-tab" data-k="">‹ Estadísticas</button><h1 style="margin-top:2px">${T}</h1>${body}`;
 }
 const MONTHS_S = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -731,7 +731,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 66</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 67</p>`;
 }
 
 function openSessionForm() {
@@ -1644,6 +1644,7 @@ async function start(session) {
   } else $app.innerHTML = '<div class="boot"><div class="boot-dot"></div></div>';
   try { await loadAll(); } catch (e) { console.error(e); }
   if (!document.querySelector('.sheet-bg')) render();
+  setTimeout(showQuestion, 350);
 }
 sb.auth.getSession().then(({ data }) => start(data.session));
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); else if (session) S.session = session; if (ev === 'SIGNED_OUT') start(null); });
@@ -1665,6 +1666,7 @@ let lastLoad = Date.now();
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible' && S.session && Date.now() - lastLoad > 60 * 1000) {
     lastLoad = Date.now(); try { await loadAll(); render(); } catch {}
+    showQuestion();
   }
 });
 
@@ -1705,3 +1707,49 @@ function goBack() {
     mode = null;
   }, { passive: true });
 })();
+
+// ---------- Predicción de marcas (fórmula de Riegel) ----------
+const PRED_T = [['5K', 5], ['10K', 10], ['15K', 15], ['Media maratón', 21.0975], ['Maratón', 42.195]];
+function predBase(uid = S.me.id) {
+  const runs = S.records.filter((r) => r.user_id === uid).map((r) => ({ r, t: testById(r.test_id) })).filter(({ t }) => t && isRunTest(t) && testKm(t) >= 3);
+  if (!runs.length) return [];
+  const lim = addDays(iso(new Date()), -365), rec = runs.filter(({ r }) => r.day >= lim), use = rec.length ? rec : runs;
+  // mejor de cada distancia
+  const best = {}; use.forEach(({ r, t }) => { const k = testKm(t); if (!best[k] || r.value < best[k].r.value) best[k] = { r, t, km: k }; });
+  return Object.values(best);
+}
+function predict(km, base) {
+  if (!base.length) return null;
+  const c = base.map((b) => ({ b, v: b.r.value * Math.pow(km / b.km, 1.06), d: Math.abs(Math.log(km / b.km)) })).sort((a, z) => a.d - z.d).slice(0, 2);
+  const w = c.map((x) => 1 / (x.d + 0.15)), sw = w.reduce((a, b) => a + b, 0);
+  return { v: c.reduce((a, x, i) => a + x.v * w[i], 0) / sw, from: c.map((x) => x.b) };
+}
+function predHead() { const b = predBase(); const p = b.length && predict(10, b); return p ? `10K ${fmtVal(Math.round(p.v), 'time')}` : '—'; }
+function viewPred() {
+  const base = predBase();
+  if (!base.length) return `<div class="card empty">Registra alguna marca de running (5K, 10K…) y te calculo lo que podrías hacer en cada distancia.</div>`;
+  const pbOf = (km) => { const l = S.records.filter((r) => r.user_id === S.me.id).filter((r) => { const t = testById(r.test_id); return t && isRunTest(t) && Math.abs(testKm(t) - km) < 0.05; }); return l.length ? l.reduce((a, b) => (b.value < a.value ? b : a)) : null; };
+  const rows = PRED_T.map(([n, km]) => { const p = predict(km, base), pb = pbOf(km), v = Math.round(p.v);
+    const diff = pb ? pb.value - v : 0;
+    return `<div class="pr-r"><div class="pr-n"><b>${n}</b><span class="muted small">${fmtVal(Math.round(v / km), 'time')}/km</span></div>
+      <div class="pr-v"><b>${fmtVal(v, 'time')}</b>${pb ? `<span class="small ${diff > 0 ? 'pr-up' : 'muted'}">${diff > 0 ? `tu marca ${fmtVal(pb.value, 'time')} · puedes bajar ${fmtVal(diff, 'time')}` : `tu marca ${fmtVal(pb.value, 'time')}`}</span>` : '<span class="small muted">sin marca aún</span>'}</div></div>`; }).join('');
+  const src = [...base].sort((a, b) => a.km - b.km).map((b) => `${esc(b.t.name)} ${fmtVal(b.r.value, 'time')} <span class="muted">(${shortDate(b.r.day)})</span>`).join(' · ');
+  return `<div class="card pr">${rows}</div>
+    <div class="muted small" style="margin:10px 4px 0;line-height:1.5">Calculado con tus mejores marcas del último año: ${src}. Usa la fórmula de Riegel, la estándar de calculadoras como las de Runna o Garmin. Es una estimación con buena preparación específica, sobre todo para maratón.</div>`;
+}
+
+// ---------- Un instante para ti (pregunta del día) ----------
+const QUESTIONS = ["Si tuvieras garantizado el éxito económico para el resto de tu vida, ¿a qué dedicarías tu tiempo?", "¿Qué necesitas demostrar, a quién y por qué?", "¿Qué característica de las personas que más te irritan podría estar también presente en ti?", "¿Cuándo fue la última vez que disfrutaste de algo sin buscar ningún resultado?", "¿Qué característica que consideras una virtud podría ser también un mecanismo de defensa?", "¿Qué te da más miedo: no conseguir lo que deseas o conseguirlo y descubrir que no te hace feliz?", "¿Qué estás sacrificando hoy que tu yo de 70 años te pediría que no sacrificaras?", "Si nadie pudiera conocer tus logros, ¿seguirías teniendo las mismas metas?", "¿Qué intentas controlar porque te cuesta convivir con la incertidumbre?", "Si dejaras de producir, competir y conseguir objetivos durante seis meses, ¿quién serías?", "¿Cuándo fue la última vez que alguien te hizo sentir realmente comprendido?", "¿Te resulta más fácil ayudar a alguien que pedirle ayuda?", "¿Quién se interesa por ti sin necesitar nada a cambio?", "¿Cuándo fue la última vez que echaste de menos a alguien?", "¿Cómo te sientes cuando pasas un día entero sin hacer nada productivo?", "¿Qué te cuesta más en una relación: confiar, comprometerte, mostrar vulnerabilidad o dedicar tiempo?", "¿Qué diría de ti alguien que te quiere si pudiera criticarte con absoluta libertad?", "¿Qué admiras de las personas que tienen una vida aparentemente más sencilla que la tuya?", "¿Qué inseguridad tienes sobre ti que quizá los demás ni siquiera perciben?", "Si dentro de diez años consiguieras todos tus objetivos profesionales, pero tus relaciones personales siguieran igual, ¿considerarías que has tenido una buena década?", "¿Qué parte de tu personalidad has construido para encajar con los demás?", "¿Qué opinión sobre ti mantienes desde hace años sin haberla cuestionado?", "¿Quién eres cuando nadie te está observando?", "¿Qué haces especialmente bien y apenas valoras?", "¿Qué has dejado de hacer por miedo a lo que otros pudieran pensar?", "¿Qué versión anterior de ti echas de menos?", "¿Qué has cambiado de ti para gustarle a otras personas?", "¿Qué contradicción existe entre lo que dices valorar y lo que haces diariamente?", "¿Qué aspecto de ti te cuesta aceptar?", "¿Qué descubriría alguien sobre ti después de convivir contigo durante un mes?", "¿Quién merece más tiempo de tu parte?", "¿A quién deberías agradecer algo que nunca le has agradecido?", "¿Con quién puedes compartir un silencio sin sentirte incómodo?", "¿Escuchas para comprender o para responder?", "¿Qué conversación importante llevas demasiado tiempo posponiendo?", "¿Qué personas sacan la mejor versión de ti?", "¿Estás cuidando tus relaciones o simplemente confiando en que seguirán ahí?", "¿Qué necesitas de los demás que nunca te atreves a pedir?", "¿Cuándo fue la última vez que hiciste sentir especial a alguien?", "¿Qué persona te gustaría tener más presente en tu vida?", "Si alguien analizara tu calendario, ¿qué pensaría que es lo más importante para ti?", "¿A qué le dedicas demasiado tiempo para lo poco que te aporta?", "¿Qué harías más a menudo si dejaras de decir que no tienes tiempo?", "¿Qué momento cotidiano echarás de menos dentro de veinte años?", "¿Qué estás dejando para cuando tengas una vida más tranquila?", "¿Qué actividad eliminarías de tu rutina si no sintieras ninguna obligación?", "¿Cuántas cosas haces por elección y cuántas por inercia?", "¿Qué merece más atención y menos prisa en tu vida?", "¿Estás utilizando la tecnología como herramienta o como refugio?", "Si pudieras repetir un día de tu vida, ¿cuál elegirías?", "¿Estás construyendo una vida que te gusta vivir o una vida que te gusta contar?", "¿Cómo sabrás cuándo tienes suficiente?", "¿Qué objetivo persigues que quizá ya no deseas realmente?", "¿Qué harías si no necesitaras ser bueno en ello?", "¿Qué problema te gustaría contribuir a resolver durante tu vida?", "¿Qué logro te hizo menos feliz de lo que esperabas?", "¿Qué precio no estás dispuesto a pagar por tener éxito?", "¿Qué significa para ti progresar más allá del dinero y el rendimiento?", "¿Qué harías diferente si dejaras de compararte con los demás?", "¿Qué objetivo abandonarías si supieras que nadie te juzgará por hacerlo?", "¿Cuándo fue la última vez que cambiaste de opinión sobre algo importante?", "¿Qué consejo das habitualmente, pero te cuesta aplicar?", "¿Qué error sigues repitiendo a pesar de conocer sus consecuencias?", "¿Qué habilidad mejoraría considerablemente tu vida si empezaras a desarrollarla hoy?", "¿Qué experiencia difícil te enseñó algo que ahora agradeces?", "¿Qué harías si aceptaras ser principiante durante un año?", "¿Qué creencia te está limitando sin que apenas seas consciente de ello?", "¿Qué persona te ha enseñado más sin proponérselo?", "¿Qué estás intentando solucionar con más esfuerzo cuando quizá necesitas otra estrategia?", "¿En qué aspecto de tu vida has mejorado sin darte cuenta?", "¿Qué emoción te cuesta más expresar?", "¿Qué haces para evitar estar a solas con tus pensamientos?", "¿Cuándo fue la última vez que sentiste verdadera tranquilidad?", "¿Qué te está agotando más de lo que reconoces?", "¿Qué necesitas perdonarte?", "¿Qué preocupación ocupa mucho espacio en tu cabeza, pero poco en la realidad?", "¿Te hablas con la misma comprensión con la que hablarías a tu mejor amigo?", "¿Qué señales te da tu cuerpo que sueles ignorar?", "¿Qué situación te cuesta aceptar porque no puedes cambiarla?", "¿Qué necesitas en este momento: descansar, actuar, hablar o cambiar algo?", "¿Qué pequeñas cosas hacen que un día normal sea un buen día?", "¿Qué disfrutabas haciendo de pequeño y has dejado de hacer?", "¿Cuándo fue la última vez que te reíste hasta que te dolió la barriga?", "¿Qué tienes actualmente que hace unos años deseabas tener?", "¿Qué experiencia te gustaría vivir aunque no pudieras fotografiarla ni compartirla?", "¿Qué cosas gratuitas te hacen genuinamente feliz?", "¿Qué momento del día disfrutas más y por qué?", "¿Qué cambiarías de tu vida si tu prioridad fuera disfrutarla más?", "¿Qué persona, lugar o actividad te hace olvidarte del reloj?", "¿Qué día de tu vida parecía ordinario, pero ahora recuerdas con cariño?", "Si pudieras hablar cinco minutos con tu yo de diez años, ¿qué le contarías?", "¿Qué te gustaría que las personas recordaran de cómo las hiciste sentir?", "¿Qué decisión tomarías hoy si no tuvieras miedo a equivocarte?", "¿Qué problema actual probablemente te parecerá insignificante dentro de cinco años?", "¿Qué parte de tu vida no cambiarías por ninguna cantidad de dinero?", "¿Qué estás esperando que ocurra para permitirte ser feliz?", "¿Qué decisión aparentemente pequeña cambió tu vida?", "¿Qué pregunta te da miedo responder con sinceridad?", "Si pudieras mejorar una sola cosa de tu vida durante el próximo año, ¿cuál sería?", "Si hoy fuera un día representativo de cómo vas a vivir los próximos diez años, ¿estarías satisfecho?"];
+function questionOfDay() { const n = Math.floor(parseDay(iso(new Date())).getTime() / 864e5); return QUESTIONS[((n * 37) % 100 + 100) % 100]; }
+function showQuestion() {
+  if (!S.me) return; const key = 'ema-q-' + S.me.id, today = iso(new Date());
+  try { if (localStorage.getItem(key) === today) return; } catch {}
+  if (document.querySelector('.qd')) return;
+  const el = document.createElement('div'); el.className = 'qd';
+  el.innerHTML = `<div class="qd-c"><div class="qd-k">Un instante para ti</div><div class="qd-s">Para. Respira. Piensa.</div>
+    <div class="qd-q">${esc(questionOfDay())}</div>
+    <div class="qd-f">No todas las preguntas necesitan una respuesta inmediata. Algunas solo necesitan acompañarte durante el día.</div>
+    <button class="btn block big qd-ok">Ya la he contestado</button></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
+  el.querySelector('.qd-ok').onclick = () => { try { localStorage.setItem(key, today); } catch {} if (navigator.vibrate) navigator.vibrate(10); el.classList.remove('in'); setTimeout(() => el.remove(), 250); };
+}
