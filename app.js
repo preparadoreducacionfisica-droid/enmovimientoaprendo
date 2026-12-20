@@ -1686,7 +1686,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'sp-view') openSplits(S.records.find((r) => r.id === Number(el.dataset.id)));
   if (a === 'cmp-swap') { [S.cmpA, S.cmpB] = [S.cmpB, S.cmpA]; render(); }
   if (a === 'reto-join') { const g = retoGroups().find((x) => x.k === el.dataset.k); if (!g) return; const r0 = g.list[0];
-    const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: r0.day, hora: r0.hora, title: r0.title, note: r0.note }).select().single();
+    const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: r0.day, hora: r0.hora, title: r0.title, note: (r0.note || '').split(/\s+·\s+|\s+con\s+/i)[0].trim() || null }).select().single();
     if (error) return toast('No se pudo guardar'); S.retos.push(data); if (navigator.vibrate) navigator.vibrate(12); toast('¡Te has apuntado!'); render(); }
   if (a === 'reto-del') { const id = Number(el.dataset.id), r = S.retos.find((x) => x.id === id); if (!r) return; S.retos = S.retos.filter((x) => x.id !== id); render(); let undo = false;
     toastAction('Reto quitado', 'Deshacer', () => { undo = true; S.retos.push(r); S.retos.sort((a2, b2) => a2.day.localeCompare(b2.day)); render(); });
