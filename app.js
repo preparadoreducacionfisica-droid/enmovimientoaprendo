@@ -231,7 +231,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p></div>
+      <h1 class="hx-hi"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -262,7 +262,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
 }
 
 function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-  return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
+  return `<div class="hx-ses" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
 
 function newPlanBlock(today) {
   let seen = 0; try { seen = Number(localStorage.getItem('ema-seen-plan-' + S.me.id) || 0); } catch {}
@@ -280,8 +280,8 @@ function todoBlock(today) {
   const done = L.filter((t) => t.done).length;
   return `<div class="td"><div class="td-h"><b>Mis tareas de hoy</b>${L.length ? `<span>${done}/${L.length}</span>` : ''}</div>
     ${L.length ? `<div class="td-bar"><i style="width:${(done / L.length) * 100}%"></i></div>` : ''}
-    ${L.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}${t.day < today ? '<em>de antes</em>' : ''}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}
-    ${next.length ? `<div class="td-nx"><div class="td-nh">Próximas</div>${next.slice(0, 6).map((t) => `<div class="td-r td-f"><span class="td-dl cap1">${dl(t.day)}</span><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''}
+    ${L.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}${t.day < today ? '<em>de antes</em>' : ''}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}
+    ${next.length ? `<div class="td-nx"><div class="td-nh">Próximas</div>${next.slice(0, 6).map((t) => `<div class="td-r td-f" data-sw="todo" data-id="${t.id}"><span class="td-dl cap1">${dl(t.day)}</span><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''}
     <form class="td-add" data-form="todo"><input id="td-in" placeholder="Añadir tarea…" maxlength="120" autocomplete="off"><button type="submit" aria-label="Añadir">${ms('plus')}</button></form></div>`;
 }
 
@@ -327,7 +327,7 @@ function viewCal() {
     <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
     ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>` : ''}
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
-    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''; })()}
+    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''; })()}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
@@ -733,7 +733,7 @@ function viewSes() {
     const blocksOf = x.type === 'fuerza' ? (supersets(d.title) ? [] : splitBlocks(d.title).blocks) : d.blocks;
     const chips = (x.type === 'hibrido' || (x.type === 'fuerza' && blocksOf.length > 2)) ? (blocksOf || []).slice(0, 5).map((b) => `<span class="bk ${isRun(b) ? 'run' : ''}">${esc(b)}</span>`).join('') + ((blocksOf || []).length > 5 ? `<span class="bk">+${blocksOf.length - 5}</span>` : '') : '';
     const title = x.type === 'fuerza' && !supersets(d.title) && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
-    return `<div class="s3d" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
+    return `<div class="s3d" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}">
       <div class="s3d-ic">${t.icon}</div>
       <div class="grow" style="min-width:0"><div class="s3d-type">${esc(typeLabel(x, t))}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
       <div class="s3d-side">${sesKm(x) ? `<b>${sesKm(x).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b><span>km</span>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}</b><span>min</span>` : ''}${x.rpe ? `<em>${rpeBadge(x.rpe)}</em>` : ''}</div></div>`; };
@@ -748,7 +748,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 96</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 98</p>`;
 }
 
 function openSessionForm() {
@@ -969,12 +969,8 @@ function openSummary(x, fresh) {
       bg.remove(); render(); openSummary(ins.data);
     } catch (e) { $ai.disabled = false; $ai.innerHTML = G.spark + ' Corregir con IA'; toast(e.message || 'No se pudo'); }
   };
-  bg.querySelector('#sum-del').onclick = async () => {
-    const keep = S.sessions; S.sessions = S.sessions.filter((z) => z.id !== x.id); bg.remove(); render();
-    let undone = false;
-    toastAction('Sesión borrada', 'Deshacer', () => { undone = true; S.sessions = keep; render(); });
-    setTimeout(async () => { if (undone) return; const { error } = await sb.from('sessions').delete().eq('id', x.id); if (error) { S.sessions = keep; render(); toast('No se pudo borrar'); } }, 5000);
-  };
+  bg.querySelector('#sum-del').onclick = () => { bg.remove(); deleteSession(x.id); };
+  return bg;
 }
 
 // ---------- Pegar desde IA ----------
@@ -1373,27 +1369,36 @@ const WODS = [
 const wodFmt = (w, v) => (w.unit ? (w.unit === 'periodo' ? `Periodo ${v}` : `${v} ${w.unit}`) : fmtVal(v, w.kind));
 const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
 
+const voiceOn = () => { try { return localStorage.getItem('ema-voice') !== '0'; } catch { return true; } };
+let esVoice = null;
+function say(text) {
+  if (!voiceOn() || !window.speechSynthesis) return;
+  try { if (!esVoice) esVoice = speechSynthesis.getVoices().find((v) => /^es(-|_)ES/i.test(v.lang)) || speechSynthesis.getVoices().find((v) => /^es/i.test(v.lang)) || null;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; if (esVoice) u.voice = esVoice; u.rate = 1.05; u.pitch = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
 function openTimer({ title = 'Cronómetro', mode = 'up', minutes = 0, every = 1, rounds = 0, items = [], onDone } = {}) {
   const total = mode === 'down' ? minutes * 60 : mode === 'emom' ? every * 60 * rounds : 0;
   const ov = document.createElement('div'); ov.className = 'tm';
-  ov.innerHTML = `<div class="tm-top"><button class="tm-x" aria-label="Cerrar">${G.x}</button><div class="tm-t">${esc(title)}</div><span style="width:38px"></span></div>
+  ov.innerHTML = `<div class="tm-top"><button class="tm-x" aria-label="Cerrar">${G.x}</button><div class="tm-t">${esc(title)}</div><button class="tm-x tm-vo ${voiceOn() ? 'on' : ''}" id="tm-vo" aria-label="Voz">${voiceOn() ? '🔊' : '🔇'}</button></div>
     <div class="tm-mode">${mode === 'up' ? 'Por tiempo' : mode === 'down' ? `Cuenta atrás · ${minutes}'` : `EMOM cada ${every}' · ${rounds} rondas`}</div>
     <div class="tm-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" class="tm-trk"/><circle cx="100" cy="100" r="90" class="tm-arc" id="tm-arc"/></svg>
       <div class="tm-c"><div class="tm-big" id="tm-big">${mode === 'up' ? '0:00' : fmtVal(mode === 'emom' ? every * 60 : total, 'time')}</div><div class="tm-sub" id="tm-sub">${mode === 'emom' ? `Ronda 1 / ${rounds}` : mode === 'down' ? 'Rondas: 0' : 'Listo'}</div></div></div>
-    ${items.length ? `<div class="tm-items">${items.slice(0, 8).map((it) => { const b = parseBlock(it); return `<div class="ssx-r"><b>${b.qty != null ? b.qty : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`; }).join('')}</div>` : ''}
+    ${items.length ? `<div class="tm-items" id="tm-items"><div class="tm-ih">Toca cada ejercicio al terminarlo</div>${items.slice(0, 8).map((it, ii) => { const b = parseBlock(it); return `<div class="ssx-r tm-it ${ii === 0 ? 'cur' : ''}" data-i="${ii}"><b>${b.qty != null ? b.qty : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`; }).join('')}</div>` : ''}
     ${mode !== 'emom' ? `<button class="tm-round" id="tm-round">+1 ronda</button>` : ''}
     <div class="tm-btns"><button class="tm-b ghost" id="tm-reset">Reiniciar</button><button class="tm-b go" id="tm-go">Empezar</button><button class="tm-b ghost" id="tm-end">Terminar</button></div>`;
   document.body.appendChild(ov);
   let t0 = 0, acc = 0, run = false, raf = 0, rnd = 0, lastBeep = -1, lock = null, started = false;
+  const resetItems = () => { const all = [...ov.querySelectorAll('.tm-it')]; all.forEach((z, i) => { z.classList.remove('done'); z.classList.toggle('cur', i === 0); }); };
+  const cue = (tot, left) => { const marks = [[Math.round(tot / 2), 'Mitad del tiempo'], [60, 'Último minuto'], [30, 'Treinta segundos'], [10, 'Diez segundos']]; for (const [sec, txt] of marks) { if (tot > sec + 5 && Math.ceil(left) === sec && ov._cue !== sec) { ov._cue = sec; say(txt); } } };
   let ctx = null; const beep = (f = 880, d = 0.12) => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.25, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d); o.start(); o.stop(ctx.currentTime + d); } catch {} if (navigator.vibrate) navigator.vibrate(60); };
   const C = 2 * Math.PI * 90, arc = ov.querySelector('#tm-arc'); arc.style.strokeDasharray = C; arc.style.strokeDashoffset = mode === 'up' ? C : 0;
   const el = () => acc + (run ? (performance.now() - t0) / 1000 : 0);
   const draw = () => {
     const e = el(); let shown, frac, sub;
-    if (mode === 'up') { shown = e; frac = (e % 60) / 60; sub = rnd ? `Rondas: ${rnd}` : run ? 'En marcha' : started ? 'Pausa' : 'Listo'; }
-    else if (mode === 'down') { shown = Math.max(0, total - e); frac = shown / total; sub = `Rondas: ${rnd}`; if (shown <= 3.5 && shown > 0 && Math.ceil(shown) !== lastBeep) { lastBeep = Math.ceil(shown); beep(660); } if (shown <= 0 && run) { beep(1200, 0.5); stop(); finish(); return; } }
+    if (mode === 'up') { shown = e; frac = (e % 60) / 60; sub = rnd ? `Rondas: ${rnd}` : run ? 'En marcha' : started ? 'Pausa' : 'Listo'; const mm = Math.floor(e / 60); if (run && mm > 0 && mm % 5 === 0 && ov._m !== mm) { ov._m = mm; say(`${mm} minutos`); } }
+    else if (mode === 'down') { shown = Math.max(0, total - e); frac = shown / total; sub = `Rondas: ${rnd}`; if (shown <= 3.5 && shown > 0 && Math.ceil(shown) !== lastBeep) { lastBeep = Math.ceil(shown); beep(660); } if (shown <= 0 && run) { beep(1200, 0.5); say('¡Tiempo!'); stop(); finish(); return; } cue(total, shown); }
     else { const per = every * 60, k = Math.floor(e / per); shown = per - (e % per); frac = shown / per; sub = `Ronda ${Math.min(k + 1, rounds)} / ${rounds}`;
-      if (k !== lastBeep && e > 0.2) { lastBeep = k; if (k >= rounds) { beep(1200, 0.5); stop(); finish(); return; } beep(1000, 0.25); }
+      if (k !== lastBeep && e > 0.2) { lastBeep = k; if (k >= rounds) { beep(1200, 0.5); say('¡Terminado! Buen trabajo'); stop(); finish(); return; } beep(1000, 0.25); if (k > 0) { say(k + 1 === rounds ? 'Última ronda' : `Ronda ${k + 1}`); resetItems(); haptic(30); } }
       else if (shown <= 3.5 && Math.ceil(shown) !== ov._c) { ov._c = Math.ceil(shown); beep(660); } }
     ov.querySelector('#tm-big').textContent = fmtVal(Math.floor(mode === 'up' ? shown : Math.ceil(shown)), 'time');
     ov.querySelector('#tm-sub').textContent = sub; arc.style.strokeDashoffset = C * (1 - frac);
@@ -1404,12 +1409,16 @@ function openTimer({ title = 'Cronómetro', mode = 'up', minutes = 0, every = 1,
   const close = () => { stop(); ov.remove(); };
   const finish = () => { const e = Math.round(el()); close(); onDone && onDone({ secs: mode === 'up' ? e : Math.min(e, total), rounds: rnd }); };
   ov.querySelector('#tm-go').onclick = () => { if (run) return stop();
-    if (!started) { let n = 3; const big = ov.querySelector('#tm-big'); big.textContent = n; beep(660); const iv = setInterval(() => { n--; if (n > 0) { big.textContent = n; beep(660); } else { clearInterval(iv); beep(1100, 0.3); start(); } }, 1000); ov.querySelector('#tm-go').textContent = '…'; }
+    if (!started) { let n = 3; const big = ov.querySelector('#tm-big'); big.textContent = n; beep(660); say('Tres'); const iv = setInterval(() => { n--; if (n > 0) { big.textContent = n; beep(660); say(n === 2 ? 'Dos' : 'Uno'); } else { clearInterval(iv); beep(1100, 0.3); say('¡Ya!'); start(); } }, 1000); ov.querySelector('#tm-go').textContent = '…'; }
     else start(); };
   ov.querySelector('#tm-reset').onclick = () => { stop(); acc = 0; rnd = 0; started = false; lastBeep = -1; ov.querySelector('#tm-go').textContent = 'Empezar'; draw(); };
   ov.querySelector('#tm-end').onclick = () => (started ? finish() : close());
   ov.querySelector('.tm-x').onclick = close;
-  const rb = ov.querySelector('#tm-round'); if (rb) rb.onclick = () => { rnd++; if (navigator.vibrate) navigator.vibrate(20); draw(); };
+  const rb = ov.querySelector('#tm-round'); if (rb) rb.onclick = () => { rnd++; if (navigator.vibrate) navigator.vibrate(20); say(`Ronda ${rnd}`); resetItems(); draw(); };
+  ov.querySelectorAll('.tm-it').forEach((it) => it.onclick = () => { it.classList.toggle('done'); haptic(10);
+    const all = [...ov.querySelectorAll('.tm-it')], nx = all.find((z) => !z.classList.contains('done')); all.forEach((z) => z.classList.toggle('cur', z === nx));
+    if (!nx && mode !== 'emom') { rnd++; haptic(35); say(`Ronda ${rnd}`); ov.querySelector('#tm-items')?.classList.add('flash'); setTimeout(() => { resetItems(); ov.querySelector('#tm-items')?.classList.remove('flash'); }, 500); draw(); } });
+  ov.querySelector('#tm-vo').onclick = (e) => { e.stopPropagation(); const on = !voiceOn(); try { localStorage.setItem('ema-voice', on ? '1' : '0'); } catch {} e.currentTarget.textContent = on ? '🔊' : '🔇'; e.currentTarget.classList.toggle('on', on); if (on) say('Voz activada'); };
   draw();
 }
 function timerFor(text, fallbackMin) {
@@ -1614,7 +1623,7 @@ $app.addEventListener('submit', async (e) => {
 });
 $app.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-tab],[data-act]'); if (!el) return;
-  if (el.dataset.tab) { if (el.dataset.tab === 'rank') S.statTab = ''; S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.tab) { const from = TAB_ORDER.indexOf(S.tab), to = TAB_ORDER.indexOf(el.dataset.tab); if (el.dataset.tab === 'rank') S.statTab = ''; S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); if (from >= 0 && to >= 0 && from !== to) { $app.classList.remove('slide-l', 'slide-r'); void $app.offsetWidth; $app.classList.add(to > from ? 'slide-l' : 'slide-r'); } haptic(6); return; }
   const a = el.dataset.act;
   if (a === 'toggle') {
     const it = S.plan.find((i) => i.id === Number(el.dataset.id)); if (!it) return;
@@ -1652,7 +1661,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { if (t.day < iso(new Date())) t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
     render(); const { error } = await sb.from('todos').update({ done: t.done, day: t.day }).eq('id', t.id); if (error) { t.done = !t.done; render(); toast('No se pudo guardar'); }
     else { const td = iso(new Date()), L = S.todos.filter((z) => z.day === td || (z.day < td && !z.done)); if (t.done && L.length && L.every((z) => z.done)) toast('¡Todo hecho hoy! 💪'); } }
-  if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
+  if (a === 'todo-d') deleteTodo(Number(el.dataset.id));
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
   if (a === 'reto-focus') { S.retoFocus = el.dataset.k; S.retoFocusUser = true; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
@@ -1740,7 +1749,7 @@ function goBack() {
 (() => {
   let sx = 0, sy = 0, mode = null, edge = false, t0 = 0, ptr = null;
   const shade = document.createElement('div'); shade.className = 'swipe-hint'; document.body.appendChild(shade);
-  const noSwipe = (el) => el.closest('.chips, .vol-bars, .hx-bars, .bars, .rec-cats, input, textarea, select, .wheel-wrap, .sheet, .tm, .dd-m, [data-noswipe]');
+  const noSwipe = (el) => el.closest('[data-sw="todo"], .chips, .vol-bars, .hx-bars, .bars, .rec-cats, input, textarea, select, .wheel-wrap, .sheet, .tm, .dd-m, [data-noswipe]');
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); mode = null;
     edge = sx < 28; if (!edge && noSwipe(e.target)) { mode = 'skip'; }
@@ -1748,18 +1757,20 @@ function goBack() {
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (mode === 'skip' || e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (!mode) { if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) mode = document.querySelector('.sheet-bg') ? 'skip' : 'tab'; else if (dy > 14 && window.scrollY <= 0 && S.tab === 'hoy' && !document.querySelector('.sheet-bg')) mode = 'pull'; else if (Math.abs(dy) > 14) mode = 'skip'; }
+    if (!mode) { if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) mode = document.querySelector('.sheet-bg') || (dx < 0 && e.target.closest?.('[data-sw]')) ? 'skip' : 'tab'; else if (dy > 14 && window.scrollY <= 0 && S.tab === 'hoy' && !document.querySelector('.sheet-bg')) mode = 'pull'; else if (Math.abs(dy) > 14) mode = 'skip'; }
+    if (mode === 'tab') { const i = TAB_ORDER.indexOf(S.tab); const blocked = (dx > 0 && i <= 0) || (dx < 0 && i >= TAB_ORDER.length - 1); const v = blocked ? dx * 0.08 : dx * 0.28; $app.querySelectorAll(':scope > :not(nav):not(.modebar):not(.gear):not(.fab)').forEach((n) => { n.style.transform = `translateX(${v}px)`; n.style.opacity = String(1 - Math.min(0.35, Math.abs(v) / 300)); n.style.transition = 'none'; }); }
     if (mode === 'edge' && dx > 0) { shade.style.opacity = Math.min(1, dx / 120); shade.style.transform = `translateX(${Math.min(dx, 120) - 60}px)`; }
-    if (mode === 'pull') { const p = Math.min(dy, 120); if (!ptr) { ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.textContent = '↓ Suelta para actualizar'; document.body.appendChild(ptr); } ptr.style.opacity = Math.min(1, p / 80); ptr.textContent = p > 80 ? '↻ Suelta para actualizar' : '↓ Tira para actualizar'; }
+    if (mode === 'pull') { const p = Math.min(dy, 120); if (!ptr) { ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.innerHTML = `${brandMarkSvg('ptr-m')}<span>Tira para actualizar</span>`; document.body.appendChild(ptr); } ptr.style.opacity = Math.min(1, p / 80); ptr.querySelector('.ptr-m').style.transform = `rotate(${p * 3}deg)`; ptr.querySelector('span').textContent = p >= 80 ? 'Suelta para actualizar' : 'Tira para actualizar'; if (p >= 80 && !ptr._h) { ptr._h = 1; haptic(10); } }
   }, { passive: true });
   document.addEventListener('touchend', async (e) => {
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, fast = Date.now() - t0 < 400;
     shade.style.opacity = 0;
+    if (mode === 'tab') $app.querySelectorAll(':scope > *').forEach((n) => { n.style.transition = 'transform .2s ease, opacity .2s'; n.style.transform = ''; n.style.opacity = ''; setTimeout(() => { n.style.transition = ''; }, 220); });
     if (mode === 'edge' && (dx > 90 || (fast && dx > 50))) { if (navigator.vibrate) navigator.vibrate(8); goBack(); }
     else if (mode === 'tab' && Math.abs(dx) > 80) {
       const cur = S.tab === 'admin' ? 'hoy' : S.tab; const i = TAB_ORDER.indexOf(cur); const j = i + (dx < 0 ? 1 : -1);
       if (i >= 0 && j >= 0 && j < TAB_ORDER.length) { if (TAB_ORDER[j] === 'rank') S.statTab = ''; S.tab = TAB_ORDER[j]; render(); window.scrollTo(0, 0); $app.classList.remove('slide-l', 'slide-r'); void $app.offsetWidth; $app.classList.add(dx < 0 ? 'slide-l' : 'slide-r'); if (navigator.vibrate) navigator.vibrate(6); }
-    } else if (mode === 'pull' && dy > 80) { if (ptr) ptr.textContent = 'Actualizando…'; try { await loadAll(); lastLoad = Date.now(); render(); toast('Actualizado'); } catch {} }
+    } else if (mode === 'pull' && dy > 80) { if (ptr) { ptr.classList.add('spin'); ptr.querySelector('span').textContent = 'Actualizando…'; ptr.querySelector('.ptr-m').style.transform = ''; } try { await loadAll(); lastLoad = Date.now(); render(); toast('Actualizado'); } catch {} }
     if (ptr) { const p = ptr; ptr = null; setTimeout(() => p.remove(), 150); }
     mode = null;
   }, { passive: true });
@@ -2129,3 +2140,99 @@ function shareFromSummary(bg, x) {
   const lines = [...bg.querySelectorAll('.ssx-r, .sx-b')].map((r) => { const k = r.closest('.ssx-g')?.querySelector('.ssx-k')?.textContent.replace('×', ''); const o = r.classList.contains('sx-b') ? { q: r.querySelector('.sx-bq b')?.textContent || '', n: r.querySelector('.sx-bn')?.textContent || '', w: r.querySelector('.sx-bw')?.textContent || '' } : { q: r.querySelector('b')?.textContent || '', n: r.querySelector('span')?.textContent || '', w: r.querySelector('em')?.textContent || '' }; if (k) o.q = `${k}×${o.q}`; return o; });
   shareCard({ kind: 'entreno', color: t.color && t.color !== '#94a3b8' ? t.color : '#f5c76b', label: typeLabel(x, t), title: bg.querySelector('.sx-title')?.textContent || '', kpis, lines, day: x.day });
 }
+
+// ---------- Borrados con deshacer ----------
+function deleteSession(id) {
+  const keep = S.sessions; S.sessions = S.sessions.filter((z) => z.id !== id); render();
+  let undone = false;
+  toastAction('Sesión borrada', 'Deshacer', () => { undone = true; S.sessions = keep; render(); });
+  setTimeout(async () => { if (undone) return; const { error } = await sb.from('sessions').delete().eq('id', id); if (error) { S.sessions = keep; render(); toast('No se pudo borrar'); } }, 5000);
+}
+function deleteTodo(id) {
+  const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render();
+  let undone = false;
+  toastAction('Tarea borrada', 'Deshacer', () => { undone = true; S.todos = keep; render(); });
+  setTimeout(async () => { if (undone) return; const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }, 5000);
+}
+
+// ---------- Deslizar filas (borrar / hecha) y mantener pulsado (menú rápido) ----------
+(() => {
+  let row = null, sx = 0, sy = 0, dx = 0, mode = null, pressT = null, fired = false;
+  const reset = (r) => { r.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1)'; r.style.transform = ''; r.classList.remove('sw-del', 'sw-ok'); setTimeout(() => { r.style.transition = ''; }, 260); };
+  document.addEventListener('touchstart', (e) => {
+    const r = e.target.closest('[data-sw]'); if (!r || e.touches.length !== 1 || e.target.closest('input, button.td-c')) { row = null; return; }
+    row = r; sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; mode = null; fired = false;
+    clearTimeout(pressT);
+    if (r.dataset.sw === 'ses') pressT = setTimeout(() => { fired = true; r.classList.add('lp'); haptic(25); setTimeout(() => r.classList.remove('lp'), 300); openQuick(Number(r.dataset.id)); }, 460);
+    r.classList.add('pressing');
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!row) return; const t = e.touches[0]; dx = t.clientX - sx; const dy = t.clientY - sy;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { clearTimeout(pressT); row.classList.remove('pressing'); }
+    if (!mode) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) mode = 'h'; else if (Math.abs(dy) > 10) { mode = 'v'; } }
+    if (mode === 'h') { const v = row.dataset.sw === 'todo' ? dx : Math.min(0, dx); row.style.transition = 'none'; row.style.transform = `translateX(${v}px)`;
+      const del = v < -80, ok = v > 80; if (del !== row.classList.contains('sw-del') || ok !== row.classList.contains('sw-ok')) { if (del || ok) haptic(8); }
+      row.classList.toggle('sw-del', del); row.classList.toggle('sw-ok', ok); }
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    clearTimeout(pressT); if (!row) return; const r = row; row = null; r.classList.remove('pressing');
+    if (fired) { r._sup = true; return; }
+    if (mode !== 'h') return; r._sup = true;
+    if (dx < -80) { haptic(15); r.style.transition = 'transform .2s ease-in, opacity .2s'; r.style.transform = 'translateX(-110%)'; r.style.opacity = '0';
+      setTimeout(() => { const id = Number(r.dataset.id); r.dataset.sw === 'ses' ? deleteSession(id) : deleteTodo(id); }, 190); }
+    else if (dx > 80 && r.dataset.sw === 'todo') { reset(r); r.querySelector('[data-act="todo-t"]')?.click(); if (!r.querySelector('[data-act="todo-t"]')) { const t = S.todos.find((z) => z.id === Number(r.dataset.id)); if (t) { t.day = iso(new Date()); t.done = true; sb.from('todos').update({ done: true, day: t.day }).eq('id', t.id); render(); toast('Hecha ✓'); } } }
+    else reset(r);
+  }, { passive: true });
+  document.addEventListener('click', (e) => { const r = e.target.closest('[data-sw]'); if (r && r._sup) { r._sup = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-sw="ses"]')) e.preventDefault(); });
+})();
+
+function openQuick(id) {
+  const x = S.sessions.find((z) => z.id === id); if (!x) return;
+  const t = STYPES[x.type] || STYPES.fuerza;
+  const bg = sheet(`<div class="qm"><div class="qm-h"><span class="s3d-ic">${t.icon}</span><div class="grow"><div class="qm-k">${esc(typeLabel(x, t))} · ${esc(niceDate(x.day))}</div><div class="qm-t">${esc(sessionTitle(x))}</div></div></div>
+    <button class="qm-b" data-q="again">${G.timer || ''}<span>Repetir hoy</span><small>Lo añade a hoy tal cual</small></button>
+    <button class="qm-b" data-q="share">${G.share}<span>Compartir</span><small>Imagen para Instagram o WhatsApp</small></button>
+    <button class="qm-b" data-q="open">${G.spark || ''}<span>Ver detalle</span></button>
+    <button class="qm-b red" data-q="del">${G.x}<span>Borrar</span></button></div>`);
+  bg.querySelector('.sheet').classList.add('qm-sheet');
+  bg.querySelectorAll('[data-q]').forEach((b) => b.onclick = async () => {
+    const q = b.dataset.q; bg.remove();
+    if (q === 'open') openSummary(x);
+    if (q === 'share') { const s2 = openSummary(x); setTimeout(() => shareFromSummary(s2, x), 120); }
+    if (q === 'del') deleteSession(x.id);
+    if (q === 'again') { const { data, error } = await sb.from('sessions').insert({ user_id: S.me.id, type: x.type, day: iso(new Date()), data: x.data, note: x.note || null }).select().single();
+      if (error) return toast('No se pudo añadir'); S.sessions.unshift(data); render(); haptic(20); confetti({ count: 70, power: .8 }); toast('Añadido a hoy 💪'); }
+  });
+}
+
+// ---------- Números que cuentan ----------
+function countUpEls(root = document) {
+  if (reduceMotion()) return;
+  root.querySelectorAll('.sx-kpis b, .pbx-v, [data-cu]').forEach((el) => {
+    if (el._cu) return; el._cu = 1; const txt = el.textContent.trim();
+    let m = txt.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/), fmt, to;
+    if (m) { to = m[3] != null ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]); fmt = (v) => fmtVal(Math.round(v), 'time'); }
+    else if ((m = txt.match(/^([+−-]?)(\d+(?:[.,]\d+)?)(.*)$/))) { const n = Number(m[2].replace(',', '.')); if (!(n > 0)) return; const dec = /[.,]/.test(m[2]) ? m[2].split(/[.,]/)[1].length : 0; to = n; fmt = (v) => m[1] + v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; }
+    else return;
+    const t0 = performance.now(), dur = 750;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? fmt(to * e) : txt; if (k < 1) requestAnimationFrame(step); };
+    el.textContent = fmt(0); requestAnimationFrame(step);
+  });
+}
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && (n.classList.contains('sheet-bg') || n.classList.contains('pbx'))) setTimeout(() => countUpEls(n), 30); }))).observe(document.body, { childList: true });
+
+// ---------- Hoy: racha y próximo reto ----------
+function streakDays() {
+  const days = new Set((S.sessions || []).map((x) => x.day)); let d = iso(new Date()); if (!days.has(d)) d = addDays(d, -1); let n = 0;
+  while (days.has(d)) { n++; d = addDays(d, -1); } return n;
+}
+function hoyChips() {
+  const out = []; const st = streakDays();
+  if (st >= 2) out.push(`<span class="hc hc-fire">🔥 <b>${st}</b> días seguidos</span>`);
+  const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
+  if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`; out.push(`<button class="hc hc-reto" data-tab="retos">🎯 ${esc(r.title)} · <b data-cds="${at}">${cdShort(at)}</b></button>`); }
+  return out.length ? `<div class="hcs">${out.join('')}</div>` : '';
+}
+function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m).padStart(2, '0')}m`; }
+setInterval(() => document.querySelectorAll('[data-cds]').forEach((el) => { el.textContent = cdShort(el.dataset.cds); }), 30000);
