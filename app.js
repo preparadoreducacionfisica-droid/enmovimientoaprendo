@@ -747,7 +747,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 93</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 94</p>`;
 }
 
 function openSessionForm() {
@@ -1706,7 +1706,14 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
   }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+  const busy = () => !!document.querySelector('.sheet-bg, .tm, .qd') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  const doReload = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!busy()) return doReload();
+    // Hay algo abierto (cronómetro, ventana, escribiendo): espera a que termine o a que la app pase a segundo plano
+    const iv = setInterval(() => { if (!busy()) { clearInterval(iv); doReload(); } }, 1500);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !document.querySelector('.tm')) doReload(); });
+  });
 }
 // Al volver a la app, refresca datos (marcas de los demás, planes nuevos…)
 let lastLoad = Date.now();
