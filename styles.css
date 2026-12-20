@@ -1217,3 +1217,13 @@ nav.tabs .tabs-in, nav.tabs > div { backdrop-filter: blur(22px) saturate(1.4); -
 .wheel-wrap .wheel, #rl-wheel { box-shadow: 0 0 0 6px #0b0c12, 0 0 0 8px rgba(242,196,109,.45), 0 20px 50px -14px rgba(0,0,0,.9) !important; }
 .wheel span.wl.lt b { color: #f2e6c9 !important; }
 .wday.sel, .mday.sel { background: rgba(242,196,109,.12) !important; border-color: rgba(242,196,109,.55) !important; } .wday.sel b, .mday.sel b { color: var(--gold) !important; }
+/* Coherencia final de color */
+.wb i { background: linear-gradient(180deg, #f8d58a, #d9963f) !important; opacity: .9; }
+.run-mode .wb i { background: linear-gradient(180deg, #eaff9e, #c6ff3d) !important; }
+.pr-up { color: var(--gold) !important; }
+.cp-hero.up b, .cp-d.up, .cp-sum .up { color: #9fd8b4 !important; } .cp-hero.dn b, .cp-d.dn, .cp-sum .dn { color: #e8a06a !important; }
+.pill { background: rgba(242,196,109,.12) !important; color: var(--gold) !important; }
+.up-g, .vol-up, .vd.up { color: var(--gold) !important; }
+.vol-d.up { color: var(--gold) !important; } .vol-d.down { color: var(--ice) !important; }
+.rth { background: radial-gradient(110% 80% at var(--gx, 20%) var(--gy, 0%), color-mix(in srgb, var(--c1) 26%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--c2) 32%, #0b0c12), #090a10 72%) !important;
+  border-color: color-mix(in srgb, var(--c1) 30%, rgba(255,255,255,.06)) !important; box-shadow: 0 26px 50px -22px rgba(0,0,0,.9), 0 0 40px -20px color-mix(in srgb, var(--c1) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.1) !important; }

@@ -270,7 +270,6 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     ${newPlanBlock(today)}${todoBlock(today)}
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
-    ${last && !selS.includes(last) ? `<h2>Última sesión</h2>${sCard(last)}` : ''}
     <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
 }
@@ -353,11 +352,11 @@ function viewStats() {
     const kmM = volOf(periodOf('mes', 0)).km;
     const nProg = [...new Set(S.records.filter((r) => r.user_id === S.me.id).map((r) => r.test_id))].filter((id) => S.records.filter((r) => r.user_id === S.me.id && r.test_id === id).length >= 2).length;
     const f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['pred', 'spark', '#2c2c2e', 'Predicción de marcas', predHead()], ['logros', 'medal', '#2c2c2e', 'Logros', `${badges().filter((b) => b.ok).length} / ${BADGES.length}`]];
+    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['pred', 'spark', '#2c2c2e', 'Predicción de marcas', predHead()]];
     return `<h1>Estadísticas</h1><div class="ios">${items.map(([k, ic, col, t, v]) => `<button class="ios-r" data-act="stat-tab" data-k="${k}"><span class="ios-i" style="background:${col}">${i3(ic)}</span><span class="ios-t">${t}</span><span class="ios-v">${esc(v)}</span><span class="ios-c">›</span></button>`).join('')}</div>`;
   }
-  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso', pred: 'Predicción', logros: 'Logros' }[S.statTab];
-  const body = S.statTab === 'logros' ? viewBadges() : S.statTab === 'pred' ? viewPred() : S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
+  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso', pred: 'Predicción' }[S.statTab];
+  const body = S.statTab === 'pred' ? viewPred() : S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
   return `<button class="sm-back" data-act="stat-tab" data-k="">‹ Estadísticas</button><h1 style="margin-top:2px">${T}</h1>${body}`;
 }
 const MONTHS_S = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -383,7 +382,7 @@ function viewVolume() {
     .map((b) => ({ ...b, km: volOf(b.p).km }));
   const mx = Math.max(1, ...bars.map((b) => b.km)), f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const d = cur.km - prev.km, pct = prev.km ? Math.round((d / prev.km) * 100) : null;
-  const tot = Object.values(cur.by).reduce((a, b) => a + b, 0) || 1, COL = { Running: '#4f7dff', Híbrido: '#10b981', Fuerza: '#94a3b8' };
+  const tot = Object.values(cur.by).reduce((a, b) => a + b, 0) || 1, COL = { Running: '#f2c46d', Híbrido: '#b9c6e4', Fuerza: '#6b7186' };
   const unit = mode === 'semana' ? 'la semana anterior' : mode === 'mes' ? 'el mes anterior' : 'el año anterior';
   return `<div class="seg vol-mode">${['semana', 'mes', 'año'].map((m) => `<button data-act="vol-mode" data-m="${m}" class="${mode === m ? 'on' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>
     <div class="vol">
@@ -760,9 +759,9 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
-    <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
+    <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 102</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 103</p>`;
 }
 
 function openSessionForm() {
@@ -1845,7 +1844,7 @@ function retoGroups() {
   (S.retos || []).filter((r) => r.day >= iso(new Date())).forEach((r) => { const k = `${r.day}|${r.title.trim().toLowerCase()}`; if (!m.has(k)) m.set(k, { k, day: r.day, list: [] }); m.get(k).list.push(r); });
   return [...m.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
-const RETO_C = { Running: ['#9cc7ff', '#3b6fd8', li('run')], Hyrox: ['#f5c76b', '#d9893a', li('kettle')], DEKA: ['#ff9c8a', '#c2412d', li('bolt')], 'Hybrid Day': ['#d3b4ff', '#7c5cd6', li('hybrid')], Otros: ['#9fe3c0', '#2f9e74', li('star')] };
+const RETO_C = { Running: ['#a9bde2', '#2a3a63', li('run')], Hyrox: ['#f5c76b', '#d9893a', li('kettle')], DEKA: ['#ff9c8a', '#c2412d', li('bolt')], 'Hybrid Day': ['#d3b4ff', '#7c5cd6', li('hybrid')], Otros: ['#9fe3c0', '#2f9e74', li('star')] };
 function retoCat(r) { const t = `${r.title} ${r.note || ''}`; return /hybrid|champions/i.test(t) ? 'Hybrid Day' : /hyrox/i.test(t) ? 'Hyrox' : /deka/i.test(t) ? 'DEKA' : /\d\s*k\b|km|marat|media|carrera|run|trail|san silvestre|cursa|volta/i.test(t) ? 'Running' : 'Otros'; }
 function viewRetos() {
   const G2 = retoGroups(), today = iso(new Date());
@@ -2315,4 +2314,4 @@ function checkNewBadges() {
   const nw = badges().filter((b) => b.ok && !seen.includes(b.id));
   if (nw.length && !document.querySelector('.pbx, .qd, .tm')) { showBadge(nw[0], true); try { localStorage.setItem(key, JSON.stringify([...seen, nw[0].id])); } catch {} }
 }
-setInterval(checkNewBadges, 4000);
+
