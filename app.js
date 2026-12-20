@@ -30,8 +30,8 @@ const G = {
   ski: ms('ski'), row: ms('row'), jump: ms('jump'), ball: ms('ball'), walk: ms('walk'), sled: ms('sled'), kettle: ms('kettle'), medal: ms('medal'), heart: ms('heart'),
   dot: '<span class="ic-dot"></span>',
 };
-const I3 = { run: '01', sprint: '02', road: '03', wave: '04', hybrid: '05', timer: '06', flame: '07', barbell: '08', shoe: '09', ski: '10', row: '11', bike: '12', jump: '13', ball: '14', kettle: '15', walk: '16', sled: '17', dumbbell: '18', mic: '19', spark: '20', trophy: '21', medal: '22' };
-const i3 = (k) => `<img class="i3d" src="icons/3d/${I3[k] || '07'}.webp" alt="" decoding="async" draggable="false">`;
+const I3 = { run: '01', shoe: '01', road: '01', row: '02', ski: '03', sled: '04', sledpull: '05', jump: '06', farmer: '07', walk: '08', ball: '09', kettle: '10', barbell: '11', dumbbell: '12', timer: '13', flame: '14', hybrid: '15', wheel: '16', mic: '17', spark: '18', trophy: '19', medal: '20', cal: '21', target: '22', sprint: '23', bolt: '23', wave: '24', bike: '24', pulse: '24' };
+const i3 = (k) => `<img class="i3d" src="icons/ema/i${I3[k] || '14'}.webp" alt="" decoding="async" draggable="false">`;
 const hm = (m, big) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60, sm = (t) => (big ? `<small>${t}</small>` : `<small class="u">${t}</small>`);
   return h ? `${h}${sm('h')} ${r}${sm('min')}` : `${r}${sm('min')}`; };
 const rpeBadge = (n) => (n ? `<span class="rpe-b" style="--p:${n * 10}%;--h:${130 - n * 13}">${n}</span>` : '');
@@ -114,6 +114,7 @@ async function loadAll() {
     Promise.resolve(sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${today},done.eq.false`).order('id')).catch(() => ({ data: [] })),
   ]);
   S.sessions = ses.data || []; S.retos = rt?.data || []; S.todos = td?.data || [];
+  try { Promise.resolve(sb.from('retos').select('id,user_id,day,title').lt('day', today)).then((r) => { S.retosPast = r?.data || []; }).catch(() => {}); } catch {}
   await applySeeds();
   try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan, retos: S.retos, todos: S.todos })); } catch {}
 }
@@ -264,7 +265,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     <div class="hx-acts">
       <button data-act="ai-paste"><span class="tile3d">${i3('mic')}</span><b>Registrar</b><small>voz, foto o texto</small></button>
       <button data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear</b><small>entreno con IA</small></button>
-      <button data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>benchmarks</small></button>
+      <button data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>benchmarks</small></button>
     </div>
     ${newPlanBlock(today)}${todoBlock(today)}
     <h2>Te toca hoy</h2>
@@ -352,11 +353,11 @@ function viewStats() {
     const kmM = volOf(periodOf('mes', 0)).km;
     const nProg = [...new Set(S.records.filter((r) => r.user_id === S.me.id).map((r) => r.test_id))].filter((id) => S.records.filter((r) => r.user_id === S.me.id && r.test_id === id).length >= 2).length;
     const f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['pred', 'spark', '#2c2c2e', 'Predicción de marcas', predHead()]];
+    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['pred', 'spark', '#2c2c2e', 'Predicción de marcas', predHead()], ['logros', 'medal', '#2c2c2e', 'Logros', `${badges().filter((b) => b.ok).length} / ${BADGES.length}`]];
     return `<h1>Estadísticas</h1><div class="ios">${items.map(([k, ic, col, t, v]) => `<button class="ios-r" data-act="stat-tab" data-k="${k}"><span class="ios-i" style="background:${col}">${i3(ic)}</span><span class="ios-t">${t}</span><span class="ios-v">${esc(v)}</span><span class="ios-c">›</span></button>`).join('')}</div>`;
   }
-  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso', pred: 'Predicción' }[S.statTab];
-  const body = S.statTab === 'pred' ? viewPred() : S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
+  const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso', pred: 'Predicción', logros: 'Logros' }[S.statTab];
+  const body = S.statTab === 'logros' ? viewBadges() : S.statTab === 'pred' ? viewPred() : S.statTab === 'vol' ? viewVolume() : S.statTab === 'prog' ? viewProgress() : viewRec().replace('<h1>Mis récords</h1>', '');
   return `<button class="sm-back" data-act="stat-tab" data-k="">‹ Estadísticas</button><h1 style="margin-top:2px">${T}</h1>${body}`;
 }
 const MONTHS_S = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -463,7 +464,7 @@ function viewRec() {
       <div class="grow" style="min-width:0"><div class="rl-n"><span>${esc(t.name)}</span>${i === 0 ? '<em>Último</em>' : ''}</div><div class="rl-d">${shortDate(r.day)}${n > 1 ? ` · ${n} registros` : ''}${trend ? ` · <span class="up">${trend}</span>` : ''}</div></div>
       <div class="rl-v"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? `<span>${paceOf(t, r.value)}</span>` : ''}</div>
       <span class="rl-m">${medalB(rank)}</span></div>`).join('')}</div>
-    ${!cards.length ? `<div class="card empty">Aún no tienes marcas.<br>Pulsa <b>+ Marca</b> para registrar la primera.</div>` : ''}
+    ${!cards.length ? `<div class="emp-il"><img src="icons/ema/sin-marcas.webp" alt=""><b>Tu podio está vacío</b><span>Pulsa <b>+ Marca</b> para registrar la primera.</span></div>` : ''}
     <button class="link small" data-act="rec-import" style="display:block;margin:18px auto 0;color:var(--gold)">${G.upload} Importar marcas (CSV)</button>`;
 }
 
@@ -651,14 +652,14 @@ function openItemForm(day) {
 
 // ---------- Sesiones de entrenamiento (running, series, EMOM, AMRAP…) ----------
 const STYPES = {
-  rodaje: { label: 'Rodaje', icon: i3('run'), color: '#4f7dff' },
-  series: { label: 'Series', icon: i3('sprint'), color: '#f43f5e' },
-  larga: { label: 'Tirada larga', icon: i3('road'), color: '#8b5cf6' },
-  fartlek: { label: 'Fartlek', icon: i3('wave'), color: '#06b6d4' },
-  hibrido: { label: 'Híbrido', icon: i3('hybrid'), color: '#10b981' },
-  emom: { label: 'EMOM', icon: i3('timer'), color: '#f59e0b' },
-  amrap: { label: 'AMRAP', icon: i3('flame'), color: '#f97316' },
-  fuerza: { label: 'Fuerza / Otro', icon: i3('barbell'), color: '#94a3b8' },
+  rodaje: { label: 'Rodaje', icon: i3('run'), color: '#9db4e6' },
+  series: { label: 'Series', icon: i3('sprint'), color: '#e8a06a' },
+  larga: { label: 'Tirada larga', icon: i3('road'), color: '#b7a6e8' },
+  fartlek: { label: 'Fartlek', icon: i3('wave'), color: '#8fd3d1' },
+  hibrido: { label: 'Híbrido', icon: i3('hybrid'), color: '#9fd8b4' },
+  emom: { label: 'EMOM', icon: i3('timer'), color: '#f2c46d' },
+  amrap: { label: 'AMRAP', icon: i3('flame'), color: '#e48a5c' },
+  fuerza: { label: 'Fuerza / Otro', icon: i3('barbell'), color: '#c9ced9' },
 };
 
 const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
@@ -758,10 +759,10 @@ function viewSes() {
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
-      <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
+      <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
-    ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 99</p>`;
+    ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 100</p>`;
 }
 
 function openSessionForm() {
@@ -870,8 +871,10 @@ function blockIcon(name) {
   if (/bici|bike|assault|airbike/.test(n)) return i3('bike');
   if (/burpee|salto|jump|box|cajón/.test(n)) return i3('jump');
   if (/wall ?ball|balón|pelota|ball/.test(n)) return i3('ball');
-  if (/kettle|farmer|carry|swing|kb/.test(n)) return i3('kettle');
-  if (/zancada|lunge|walking/.test(n)) return i3('walk');
+  if (/farmer|granjer|carry/.test(n)) return i3('farmer');
+  if (/kettle|swing|kb/.test(n)) return i3('kettle');
+  if (/zancada|lunge|walking|sandbag|saco/.test(n)) return i3('walk');
+  if (/pull|cuerda|tirar/.test(n) && /sled|trineo/.test(n)) return i3('sledpull');
   if (/sled|trineo/.test(n)) return i3('sled');
   if (/thruster|clean|snatch|jerk|muerto|deadlift|barra|overhead|sentadilla|squat/.test(n)) return i3('barbell');
   if (/peso|press|mancuerna|dumbbell|sandbag|saco|dominada|pull/.test(n)) return i3('dumbbell');
@@ -1677,6 +1680,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'todo-d') deleteTodo(Number(el.dataset.id));
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
+  if (a === 'badge') { const b = badges().find((z) => z.id === el.dataset.b); if (b) showBadge(b, false); return; }
   if (a === 'reto-focus') { S.retoFocus = el.dataset.k; S.retoFocusUser = true; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
   if (a === 'split-add') openSplitForm();
   if (a === 'rec-sp') { const r = S.records.find((x) => x.id === Number(el.dataset.id)); if (r?.splits) openSplits(r); else if (r) { if (navigator.vibrate) navigator.vibrate(5); toast('Esta carrera no tiene parciales'); } return; }
@@ -1713,7 +1717,7 @@ async function start(session) {
   if (snap) {
     Object.assign(S, snap); S.me = S.profiles.find((x) => x.id === session.user.id) || { id: session.user.id, name: '', is_admin: false };
     render();
-  } else $app.innerHTML = '<div class="boot"><div class="boot-dot"></div></div>';
+  } else $app.innerHTML = '<div class="boot boot-ema"><img src="icons/ema/simbolo.webp" alt=""></div>';
   try { await loadAll(); } catch (e) { console.error(e); }
   if (!document.querySelector('.sheet-bg')) render();
   setTimeout(showQuestion, 350);
@@ -1859,7 +1863,7 @@ function viewRetos() {
       <div class="rth-t">${esc(r0.title)}</div>${r0.note ? `<div class="rth-n">${esc(r0.note)}</div>` : ''}
       <div class="rth-d">${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div>
       <div class="rt-cnt big" data-cd="${at(hero)}">${cdText(at(hero))}</div>
-      ${people(hero)}${retoLast(r0)}</div>`; })() : `<div class="card empty" style="margin-top:14px">Aún no tienes retos. Apunta tu próxima carrera o competición y verás la cuenta atrás.</div>`;
+      ${people(hero)}${retoLast(r0)}</div>`; })() : `<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>Sin retos a la vista</b><span>Apunta tu próxima carrera o competición y verás la cuenta atrás.</span></div>`;
   const mini = (g, join) => { const r0 = g.list[0], d = parseDay(g.day), c = colors(g), n = days(g.day);
     return `<div class="rtc" style="${c.st}" ${join ? '' : `data-act="reto-focus" data-k="${esc(g.k)}"`}>
       <div class="rtc-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span></div>
@@ -2068,7 +2072,7 @@ function amrapLadder(x) {
 
 // ---------- Celebraciones: confeti, mejor marca y tarjeta para compartir ----------
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-function confetti({ count = 140, power = 1, colors = ['#f5c76b', '#ff4f8b', '#5b8cff', '#34d399', '#ffffff', '#a78bfa'], y = 0.35 } = {}) {
+function confetti({ count = 140, power = 1, colors = ['#f8d58a', '#f2c46d', '#d9963f', '#fff3d6', '#ffffff', '#b9c6e4', '#8a5a22'], y = 0.35 } = {}) {
   if (reduceMotion()) return;
   const cv = document.createElement('canvas'); cv.className = 'cfx'; const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; document.body.appendChild(cv);
@@ -2088,7 +2092,7 @@ function haptic(ms = 12) { try { navigator.vibrate?.(ms); } catch {} }
 function celebratePB({ test, value, prev }) {
   const diff = prev != null ? Math.abs(value - prev) : null;
   const ov = document.createElement('div'); ov.className = 'pbx';
-  ov.innerHTML = `<div class="pbx-card"><div class="pbx-rays"></div><div class="pbx-medal"><span>PB</span></div>
+  ov.innerHTML = `<div class="pbx-card"><div class="pbx-rays"></div><div class="pbx-medal"><img src="icons/ema/i20.webp" alt=""></div>
     <div class="pbx-k">Nueva mejor marca</div><div class="pbx-t">${esc(test.name)}</div><div class="pbx-v">${esc(fmtVal(value, test.kind))}</div>
     ${diff ? `<div class="pbx-d">${test.lower_is_better ? '−' : '+'}${esc(fmtVal(diff, test.kind))} respecto a tu anterior</div>` : '<div class="pbx-d">Tu primera marca. A partir de aquí, a bajarla.</div>'}
     <div class="pbx-b"><button class="btn ghost" id="pbx-share">Compartir</button><button class="btn pbx-go" id="pbx-ok">¡Vamos!</button></div></div>`;
@@ -2099,7 +2103,7 @@ function celebratePB({ test, value, prev }) {
   ov.querySelector('#pbx-share').onclick = () => shareCard({ kind: 'pb', color: '#f5c76b', label: 'Nueva mejor marca', title: test.name, big: fmtVal(value, test.kind), sub: diff ? `${test.lower_is_better ? '−' : '+'}${fmtVal(diff, test.kind)} vs anterior` : 'Primera marca', kpis: [], lines: [], day: iso(new Date()) });
 }
 
-const BRAND_PATHS = ['M9 40 A46 46 0 0 0 9 60','M92 50 A36 36 0 1 1 20 50 A36 36 0 1 1 92 50','M56 14 V86','M56 31 A19 19 0 0 0 56 69','M66 42 Q 71 31 86 29','M66 58 Q 71 69 86 71'];
+const BRAND_PATHS = ['M9 40 A46 46 0 0 0 9 60','M92 50 A36 36 0 1 1 20 50 A36 36 0 1 1 92 50','M56 14 V86','M56 31 A19 19 0 0 0 56 69','M70.5 39 L82 29.5','M70.5 61 L82 70.5'];
 const brandMarkSvg = (cls = 'bm') => `<svg class="${cls}" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${BRAND_PATHS.map((d) => `<path d="${d}"/>`).join('')}</svg>`;
 function drawBrandMark(c, x, y, size, color = '#fff') { c.save(); c.translate(x, y); c.scale(size / 100, size / 100); c.strokeStyle = color; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round'; BRAND_PATHS.forEach((d) => c.stroke(new Path2D(d))); c.restore(); }
 let brandImg = null;
@@ -2111,17 +2115,17 @@ async function shareCard({ kind, color = '#f5c76b', label, title, big, sub, kpis
   const F = (w, s) => `${w} ${s}px -apple-system, "SF Pro Display", "Helvetica Neue", Inter, Arial, sans-serif`;
   // Fondo
   c.fillStyle = '#07080d'; c.fillRect(0, 0, W, H);
+  { const bgi = await loadImg(`icons/ema/${kind === 'pb' ? 'story-obsidiana' : /running|rodaje|series|fartlek|tirada|carrera/i.test(label || '') ? 'story-pista' : 'story-malla'}.jpg`); if (bgi) { c.drawImage(bgi, 0, 0, W, H); c.fillStyle = 'rgba(7,8,12,.35)'; c.fillRect(0, 0, W, H); } }
   let g = c.createRadialGradient(W * .8, 260, 40, W * .8, 260, 1100); g.addColorStop(0, color + '66'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   g = c.createRadialGradient(W * .1, H * .85, 40, W * .1, H * .85, 900); g.addColorStop(0, '#5b8cff33'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 2; for (let x = -H; x < W; x += 90) { c.beginPath(); c.moveTo(x, H); c.lineTo(x + H, 0); c.stroke(); }
   // Cabecera
   const name = S.me?.nick || S.me?.name || '';
-  c.fillStyle = color; c.font = F(800, 40); c.letterSpacing = '6px'; c.fillText(String(label || '').toUpperCase(), 90, 220); c.letterSpacing = '0px';
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.font = F(600, 38); c.fillText(`${name}${name ? ' · ' : ''}${niceDate(day || iso(new Date()))}`, 90, 285);
+  c.fillStyle = color; c.font = F(800, 40); c.letterSpacing = '6px'; c.fillText(String(label || '').toUpperCase(), 90, 330); c.letterSpacing = '0px';
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.font = F(600, 38); c.fillText(`${name}${name ? ' · ' : ''}${niceDate(day || iso(new Date()))}`, 90, 395);
   // Título y cifra
   c.fillStyle = '#fff'; c.font = F(900, title && title.length > 16 ? 96 : 124);
-  wrap(c, title || '', 90, 450, W - 180, title && title.length > 16 ? 106 : 132, 2);
-  let y = big ? 700 : 590;
+  wrap(c, title || '', 90, 540, W - 180, title && title.length > 16 ? 106 : 132, 2);
+  let y = big ? 780 : 680;
   if (big) { c.font = F(900, 250); const gg = c.createLinearGradient(0, y - 220, 0, y + 20); gg.addColorStop(0, '#fff'); gg.addColorStop(1, color); c.fillStyle = gg; c.fillText(big, 80, y + 120); y += 210; }
   if (sub) { c.fillStyle = color; c.font = F(800, 52); c.fillText(sub, 90, y + 40); y += 110; }
   // KPIs
@@ -2134,7 +2138,7 @@ async function shareCard({ kind, color = '#f5c76b', label, title, big, sub, kpis
       c.font = F(600, 46); c.fillStyle = 'rgba(255,255,255,.88)'; c.fillText(clip(c, l.n || '', 560), 300, ly);
       if (l.w) { c.fillStyle = color; c.font = F(800, 38); c.textAlign = 'right'; c.fillText(l.w, W - 120, ly); c.textAlign = 'left'; } }); }
   // Sello
-  const sy = H - 230;
+  const sy = H - 400;
   c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(90, sy - 70, W - 180, 2);
   drawBrandMark(c, 84, sy - 6, 132, '#fff');
   c.fillStyle = '#fff'; c.font = F(700, 64).replace('-apple-system', 'ui-rounded, "SF Pro Rounded", "Nunito", -apple-system'); c.fillText('enmovimientoaprendo', 234, sy + 62);
@@ -2249,3 +2253,66 @@ function hoyChips() {
 }
 function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m).padStart(2, '0')}m`; }
 setInterval(() => document.querySelectorAll('[data-cds]').forEach((el) => { el.textContent = cdShort(el.dataset.cds); }), 30000);
+
+// ---------- Logros (insignias) ----------
+const BADGES = [
+  { id: 'r3', img: 'b01', name: 'Racha de 3 días', desc: 'Entrena 3 días seguidos' },
+  { id: 'r7', img: 'b02', name: 'Racha de 7 días', desc: 'Entrena 7 días seguidos' },
+  { id: 'r30', img: 'b03', name: 'Racha de 30 días', desc: 'Entrena 30 días seguidos' },
+  { id: 'pb1', img: 'b04', name: 'Primera mejor marca', desc: 'Registra tu primera marca' },
+  { id: 'hx1', img: 'b05', name: 'Primer HYROX', desc: 'Completa tu primer HYROX' },
+  { id: 's40', img: 'b06', name: 'Sub-40 en 10K', desc: 'Corre un 10K en menos de 40 minutos' },
+  { id: 'k100', img: 'b07', name: '100 km en un mes', desc: 'Suma 100 km corriendo en un mes' },
+  { id: 'reto', img: 'b08', name: 'Reto conseguido', desc: 'Registra una marca el día de uno de tus retos' },
+];
+function maxStreak() {
+  const days = [...new Set((S.sessions || []).map((x) => x.day))].sort(); let best = 0, cur = 0, prev = null;
+  for (const d of days) { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; } return best;
+}
+function badges() {
+  const me = S.me?.id; const mine = (S.records || []).filter((r) => r.user_id === me);
+  const tn = (r) => (testById(r.test_id)?.name || '');
+  const first = (arr) => arr.length ? arr.map((r) => r.day).sort()[0] : null;
+  const ms = maxStreak(), cur = streakDays();
+  const hx = mine.filter((r) => /hyrox/i.test(tn(r)));
+  const t10 = mine.filter((r) => /^10\s?k$/i.test(tn(r).trim()) && Number(r.value) < 2400);
+  const byMonth = {}; (S.sessions || []).forEach((x) => { const k = (x.day || '').slice(0, 7); byMonth[k] = (byMonth[k] || 0) + (sesKm(x) || 0); });
+  const kmBest = Math.max(0, ...Object.values(byMonth)), kmNow = byMonth[iso(new Date()).slice(0, 7)] || 0;
+  const retoDays = new Set((S.retosPast || []).filter((r) => r.user_id === me).map((r) => r.day));
+  const retoOk = mine.filter((r) => retoDays.has(r.day));
+  const fmt = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const res = {
+    r3: [ms >= 3, `Racha actual: ${cur} ${cur === 1 ? 'día' : 'días'}`, Math.min(1, Math.max(ms, cur) / 3)],
+    r7: [ms >= 7, `Mejor racha: ${ms} ${ms === 1 ? 'día' : 'días'}`, Math.min(1, ms / 7)],
+    r30: [ms >= 30, `Mejor racha: ${ms} ${ms === 1 ? 'día' : 'días'}`, Math.min(1, ms / 30)],
+    pb1: [mine.length > 0, first(mine), mine.length ? 1 : 0],
+    hx1: [hx.length > 0, first(hx), hx.length ? 1 : 0],
+    s40: [t10.length > 0, first(t10), t10.length ? 1 : 0],
+    k100: [kmBest >= 100, `Este mes: ${fmt(kmNow)} km`, Math.min(1, kmBest / 100)],
+    reto: [retoOk.length > 0, first(retoOk), retoOk.length ? 1 : 0],
+  };
+  return BADGES.map((b) => { const [ok, info, p] = res[b.id]; return { ...b, ok, info: ok && /^\d{4}-/.test(info || '') ? `Desde el ${shortDate(info)}` : ok ? 'Conseguido' : info || b.desc, p }; });
+}
+function viewBadges() {
+  const L = badges(); const n = L.filter((b) => b.ok).length;
+  return `<p class="muted" style="margin:-2px 0 14px">${n} de ${L.length} conseguidos. Se desbloquean solos con lo que registras.</p>
+    <div class="bdg-g">${L.map((b) => `<button class="bdg ${b.ok ? 'ok' : ''}" data-act="badge" data-b="${b.id}"><span class="bdg-i"><img src="icons/ema/${b.img}.webp" alt="" loading="lazy"></span><b>${esc(b.name)}</b><small>${esc(b.ok ? b.info : b.info)}</small>${!b.ok && b.p > 0 && b.p < 1 ? `<i class="bdg-p"><i style="width:${Math.round(b.p * 100)}%"></i></i>` : ''}</button>`).join('')}</div>`;
+}
+function showBadge(b, fresh) {
+  const ov = document.createElement('div'); ov.className = 'pbx';
+  ov.innerHTML = `<div class="pbx-card"><div class="pbx-rays"></div><div class="bdg-big ${b.ok ? '' : 'off'}"><img src="icons/ema/${b.img}.webp" alt=""></div>
+    <div class="pbx-k">${fresh ? 'Nuevo logro' : b.ok ? 'Logro conseguido' : 'Por conseguir'}</div><div class="pbx-t">${esc(b.name)}</div><div class="pbx-d" style="margin-top:6px">${esc(b.ok ? b.info : b.desc + ' · ' + b.info)}</div>
+    <div class="pbx-b"><button class="btn pbx-go" id="pbx-ok">${fresh ? '¡Vamos!' : 'Cerrar'}</button></div></div>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+  if (b.ok) { haptic(25); if (fresh) { setTimeout(() => confetti({ count: 170, power: 1.1 }), 220); say?.(`Nuevo logro: ${b.name}`); } }
+  const close = () => { ov.classList.remove('in'); setTimeout(() => ov.remove(), 250); };
+  ov.querySelector('#pbx-ok').onclick = close; ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+}
+function checkNewBadges() {
+  if (!S.me?.id) return; const key = 'ema-bdg-' + S.me.id; let seen = null; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+  const ok = badges().filter((b) => b.ok).map((b) => b.id);
+  if (seen === null) { try { localStorage.setItem(key, JSON.stringify(ok)); } catch {} return; }   // primera vez: no celebrar lo antiguo
+  const nw = badges().filter((b) => b.ok && !seen.includes(b.id));
+  if (nw.length && !document.querySelector('.pbx, .qd, .tm')) { showBadge(nw[0], true); try { localStorage.setItem(key, JSON.stringify([...seen, nw[0].id])); } catch {} }
+}
+setInterval(checkNewBadges, 4000);
