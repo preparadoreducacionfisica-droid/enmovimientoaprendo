@@ -318,7 +318,7 @@ function viewStats() {
     const kmM = volOf(periodOf('mes', 0)).km;
     const nProg = [...new Set(S.records.filter((r) => r.user_id === S.me.id).map((r) => r.test_id))].filter((id) => S.records.filter((r) => r.user_id === S.me.id && r.test_id === id).length >= 2).length;
     const f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`], ['prog', 'sprint', '#2c2c2e', 'Progreso', String(nProg || '')]];
+    const items = [['mt', 'trophy', '#2c2c2e', 'Mejores tiempos', String(nPB)], ['vol', 'road', '#2c2c2e', 'Volumen', `${f1(kmM)} km`]];
     return `<h1>Estadísticas</h1><div class="ios">${items.map(([k, ic, col, t, v]) => `<button class="ios-r" data-act="stat-tab" data-k="${k}"><span class="ios-i" style="background:${col}">${i3(ic)}</span><span class="ios-t">${t}</span><span class="ios-v">${esc(v)}</span><span class="ios-c">›</span></button>`).join('')}</div>`;
   }
   const T = { mt: 'Mejores tiempos', vol: 'Volumen', prog: 'Progreso' }[S.statTab];
@@ -716,7 +716,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 62</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 63</p>`;
 }
 
 function openSessionForm() {
@@ -1646,3 +1646,41 @@ document.addEventListener('visibilitychange', async () => {
     lastLoad = Date.now(); try { await loadAll(); render(); } catch {}
   }
 });
+
+// ---------- Gestos: atrás desde el borde, cambiar de pestaña deslizando, tirar para actualizar ----------
+const TAB_ORDER = ['hoy', 'cal', 'ses', 'rank'];
+function goBack() {
+  const sh = document.querySelectorAll('.sheet-bg'); if (sh.length) { sh[sh.length - 1].remove(); return true; }
+  if (document.querySelector('.tm')) return false;
+  if (S.tab === 'rank' && S.perf === 'ind' && S.statTab) { S.statTab = ''; render(); window.scrollTo(0, 0); return true; }
+  if (S.tab === 'admin') { S.tab = 'hoy'; render(); window.scrollTo(0, 0); return true; }
+  if (S.tab !== 'hoy') { S.tab = 'hoy'; render(); window.scrollTo(0, 0); return true; }
+  return false;
+}
+(() => {
+  let sx = 0, sy = 0, mode = null, edge = false, t0 = 0, ptr = null;
+  const shade = document.createElement('div'); shade.className = 'swipe-hint'; document.body.appendChild(shade);
+  const noSwipe = (el) => el.closest('.chips, .vol-bars, .hx-bars, .bars, .rec-cats, input, textarea, select, .wheel-wrap, .sheet, .tm, .dd-m, [data-noswipe]');
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); mode = null;
+    edge = sx < 28; if (!edge && noSwipe(e.target)) { mode = 'skip'; }
+    if (edge && !document.querySelector('.tm')) mode = 'edge';
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (mode === 'skip' || e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!mode) { if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) mode = document.querySelector('.sheet-bg') ? 'skip' : 'tab'; else if (dy > 14 && window.scrollY <= 0 && S.tab === 'hoy' && !document.querySelector('.sheet-bg')) mode = 'pull'; else if (Math.abs(dy) > 14) mode = 'skip'; }
+    if (mode === 'edge' && dx > 0) { shade.style.opacity = Math.min(1, dx / 120); shade.style.transform = `translateX(${Math.min(dx, 120) - 60}px)`; }
+    if (mode === 'pull') { const p = Math.min(dy, 120); if (!ptr) { ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.textContent = '↓ Suelta para actualizar'; document.body.appendChild(ptr); } ptr.style.opacity = Math.min(1, p / 80); ptr.textContent = p > 80 ? '↻ Suelta para actualizar' : '↓ Tira para actualizar'; }
+  }, { passive: true });
+  document.addEventListener('touchend', async (e) => {
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, fast = Date.now() - t0 < 400;
+    shade.style.opacity = 0;
+    if (mode === 'edge' && (dx > 90 || (fast && dx > 50))) { if (navigator.vibrate) navigator.vibrate(8); goBack(); }
+    else if (mode === 'tab' && Math.abs(dx) > 80) {
+      const cur = S.tab === 'admin' ? 'hoy' : S.tab; const i = TAB_ORDER.indexOf(cur); const j = i + (dx < 0 ? 1 : -1);
+      if (i >= 0 && j >= 0 && j < TAB_ORDER.length) { if (TAB_ORDER[j] === 'rank') S.statTab = ''; S.tab = TAB_ORDER[j]; render(); window.scrollTo(0, 0); $app.classList.remove('slide-l', 'slide-r'); void $app.offsetWidth; $app.classList.add(dx < 0 ? 'slide-l' : 'slide-r'); if (navigator.vibrate) navigator.vibrate(6); }
+    } else if (mode === 'pull' && dy > 80) { if (ptr) ptr.textContent = 'Actualizando…'; try { await loadAll(); lastLoad = Date.now(); render(); toast('Actualizado'); } catch {} }
+    if (ptr) { const p = ptr; ptr = null; setTimeout(() => p.remove(), 150); }
+    mode = null;
+  }, { passive: true });
+})();
