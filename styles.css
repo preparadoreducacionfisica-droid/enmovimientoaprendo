@@ -1059,8 +1059,8 @@ nav.tabs button.tab-retos.on { color: #fff !important; }
 .ssx-l { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .ssx-r { display: flex; align-items: baseline; gap: 10px; }
 .ssx-r b { min-width: 24px; font-size: 17px; font-weight: 900; } .ssx-r b small { font-size: 11px; color: var(--muted, #8a8fa3); font-weight: 700; }
-.ssx-r span { flex: 1; font-size: 15px; font-weight: 600; color: #e9ebf3; }
-.ssx-r em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--gold); }
+.ssx-r span { font-size: 15px; font-weight: 600; color: #e9ebf3; }
+.ssx-r em { margin-left: 2px; font-style: normal; font-size: 12px; font-weight: 700; color: var(--gold); }
 .lad { margin-top: 14px; position: relative; padding-left: 22px; }
 .lad::before { content: ''; position: absolute; left: 6px; top: 8px; bottom: 10px; width: 2px; border-radius: 2px; background: linear-gradient(#f5c76b, rgba(245,199,107,.15)); }
 .lad-p { position: relative; padding-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }

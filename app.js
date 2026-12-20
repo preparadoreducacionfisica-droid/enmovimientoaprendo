@@ -534,6 +534,7 @@ function sheet(html) {
   history.pushState({ sheet: 1 }, ''); bg._hist = true;
   document.body.appendChild(bg); return bg;
 }
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('.sheet-bg'); all[all.length - 1]?.remove(); });
 let skipPop = 0;
 window.addEventListener('popstate', () => { if (skipPop > 0) { skipPop--; return; } const all = document.querySelectorAll('.sheet-bg'); const top = all[all.length - 1]; if (top) { top._hist = false; top.remove(); } });
 new MutationObserver((ms) => ms.forEach((m) => m.removedNodes.forEach((n) => { if (n.classList?.contains('sheet-bg') && n._hist) { n._hist = false; skipPop++; history.back(); } }))).observe(document.body, { childList: true });
@@ -742,7 +743,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 85</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 86</p>`;
 }
 
 function openSessionForm() {
