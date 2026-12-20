@@ -140,3 +140,8 @@ on conflict (name) do nothing;
 -- Perfil (ajustes): foto, apodo, fecha de nacimiento, género y box
 alter table public.profiles add column if not exists avatar text, add column if not exists nick text,
   add column if not exists birth date, add column if not exists gender text, add column if not exists box text;
+
+-- Tareas del día (to-do personal en Hoy)
+create table if not exists public.todos (id bigserial primary key, user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, day date not null default current_date, text text not null, done boolean not null default false, created_at timestamptz not null default now());
+alter table public.todos enable row level security;
+create policy todos_own on public.todos for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());

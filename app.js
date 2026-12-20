@@ -95,6 +95,7 @@ async function loadAll() {
   const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000);
   S.sessions = ses.data || [];
   await loadPlan();
+  try { const td = await sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${iso(new Date())},done.eq.false`).order('id'); S.todos = td.data || []; } catch { S.todos = []; }
   await applySeeds();
   try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan })); } catch {}
 }
@@ -140,20 +141,20 @@ const I = { hoy: ms('home'), cal: ms('cal'), ses: ms('run'), rec: ms('rank'), ra
 // ---------- Render principal ----------
 function render() {
   if (!S.session) return renderAuth();
-  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rec', 'Estadísticas', I.rec], ['rank', 'Ranking', I.rank]];
-  if (S.me?.is_admin) tabs.push(['admin', 'Planes', I.admin]);
+  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rank', 'Rendimiento', I.rec]];
   let body = '';
   if (S.tab === 'hoy') body = viewHoy();
   if (S.tab === 'cal') body = viewCal();
-  if (S.tab === 'rec') body = viewStats();
+  if (S.tab === 'rec') { S.tab = 'rank'; S.perf = 'ind'; }
   if (S.tab === 'ses') body = viewSes();
-  if (S.tab === 'rank') body = viewRank();
+  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${S.perf !== 'ind' ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button></div>`;
+    body = S.perf === 'ind' ? viewStats().replace('<h1>Estadísticas</h1>', `<h1>Rendimiento</h1>${segP}`).replace('‹ Estadísticas', '‹ Individual') : viewRank().replace('<h1>Ranking</h1>', `<h1>Rendimiento</h1>${segP}`); }
   if (S.tab === 'admin') body = viewAdmin();
   const modeBar = `<div class="modebar"><button data-act="set-mode" data-r="0" class="${S.run ? '' : 'on'}">Todo</button><button data-act="set-mode" data-r="1" class="${S.run ? 'on' : ''}">${G.run}Run</button></div><button class="gear" data-act="settings" aria-label="Ajustes">${G.gear}</button>`;
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
     `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div></nav>`
-    + (S.tab === 'rec' && S.statTab === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
+    + (S.tab === 'rank' && S.perf === 'ind' && S.statTab === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
   if (S.tab === 'hoy' && S._anim !== S.tab + S.run) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
   S._anim = S.tab + S.run;
 }
@@ -167,22 +168,8 @@ function itemCard(it) {
     </div><button class="link small" data-act="del-item" data-id="${it.id}" style="color:var(--muted);align-self:flex-start">${G.x}</button></div>`;
 }
 
-const QUOTES = [
-  ['Primero tienes que ser constante para luego poder ser excepcional.', 'Alex Hormozi'],
-  ['No necesitas ser listo. Necesitas ser constante.', 'Alex Hormozi'],
-  ['El volumen anula la suerte.', 'Alex Hormozi'],
-  ['Sin esfuerzo, el talento solo te lleva hasta cierto punto.', 'Gary Vaynerchuk'],
-  ['El legado vale más que el dinero.', 'Gary Vaynerchuk'],
-  ['La disciplina es libertad.', 'Jocko Willink'],
-  ['¿Quién va a cargar los barcos?', 'David Goggins'],
-  ['Cuando crees que has terminado, solo vas por el 40 % de lo que tu cuerpo es capaz.', 'David Goggins'],
-  ['Stay hard.', 'David Goggins'],
-  ['Odié cada minuto de entrenamiento, pero me dije: no abandones. Sufre ahora y vive el resto de tu vida como un campeón.', 'Muhammad Ali'],
-  ['Ningún ser humano tiene límites.', 'Eliud Kipchoge'],
-  ['Todos sufrimos una de dos cosas: el dolor de la disciplina o el dolor del arrepentimiento.', 'Jim Rohn'],
-  ['Las últimas tres o cuatro repeticiones son las que hacen crecer el músculo.', 'Arnold Schwarzenegger'],
-];
-function quoteOfDay() { const d = parseDay(iso(new Date())); const n = Math.floor(d.getTime() / 864e5); const k = n + S.qOff; return QUOTES[((k % QUOTES.length) + QUOTES.length) % QUOTES.length]; }
+const QUOTES = [["No construyas confianza. Construye evidencias. La confianza llega como resultado de las evidencias.", "Alex Hormozi"], ["El volumen neutraliza la suerte.", "Alex Hormozi"], ["La mayoría de las personas necesitan más repeticiones de las que imaginan.", "Alex Hormozi"], ["El precio del éxito es estar dispuesto a parecer un principiante durante mucho tiempo.", "Alex Hormozi"], ["Cada promesa que te haces y cumples aumenta tu confianza.", "Alex Hormozi"], ["Si necesitas sentirte preparado para empezar, probablemente empezarás demasiado tarde.", "Alex Hormozi"], ["La constancia es el impuesto que pagas para sobrevivir al talento.", "Alex Hormozi"], ["Puedes pasarte toda la vida ocupado sin avanzar en aquello que realmente importa.", "Alex Hormozi"], ["El talento que admiras suele esconder miles de repeticiones que nunca viste.", "Alex Hormozi"], ["Una habilidad que todavía no tienes es un problema que puedes resolver.", "Alex Hormozi"], ["Si quieres resultados extraordinarios, tendrás que soportar una cantidad extraordinaria de aburrimiento.", "Alex Hormozi"], ["Antes de buscar una estrategia nueva, comprueba cuánto has explotado la anterior.", "Alex Hormozi"], ["La velocidad a la que aprendes depende de cuántas veces actúas, observas y corriges.", "Alex Hormozi"], ["Cuantas más oportunidades persigues simultáneamente, menos aprovechas cada una.", "Alex Hormozi"], ["Tu competencia puede copiar tu estrategia. Le costará mucho más copiar tu ritmo de ejecución.", "Alex Hormozi"], ["Una oferta gana valor cuando aumenta la probabilidad percibida de conseguir el resultado.", "Alex Hormozi"], ["Reduce el tiempo que necesita tu cliente para experimentar su primera victoria.", "Alex Hormozi"], ["Vender resulta más sencillo cuando entiendes el problema mejor que quien lo sufre.", "Alex Hormozi"], ["La mejor publicidad que puedes hacer es conseguir resultados que merezca la pena contar.", "Alex Hormozi"], ["Cuanto más específico sea el problema que resuelves, más fácil será explicar tu valor.", "Alex Hormozi"], ["Regala conocimiento útil y cobra por facilitar su aplicación.", "Alex Hormozi"], ["Tu precio también comunica lo que crees que vale tu producto.", "Alex Hormozi"], ["Es difícil que alguien compre tu solución si todavía no entiende cuánto le cuesta su problema.", "Alex Hormozi"], ["Multiplica lo que funciona, mejóralo y después experimenta con algo nuevo.", "Alex Hormozi"], ["La confianza del futuro se construye con el trabajo que haces cuando todavía dudas de ti.", "Alex Hormozi"], ["Impaciencia con las acciones, paciencia con los resultados.", "Naval Ravikant"], ["Escapa de la competencia a través de la autenticidad.", "Naval Ravikant"], ["El deseo es un contrato que haces contigo mismo para ser infeliz hasta que consigues aquello que deseas.", "Naval Ravikant"], ["Lee lo que te gusta hasta que te guste leer.", "Naval Ravikant"], ["Leer es más rápido que escuchar. Hacer es más rápido que observar.", "Naval Ravikant"], ["La verdadera riqueza consiste en poder decidir qué haces con tu tiempo.", "Naval Ravikant"], ["El éxito pierde atractivo cuando tienes que sacrificar permanentemente tu tranquilidad para mantenerlo.", "Naval Ravikant"], ["Construye activos capaces de generar valor mientras duermes.", "Naval Ravikant"], ["Busca relaciones que sean mejores dentro de diez años que dentro de diez días.", "Naval Ravikant"], ["El interés compuesto también existe en el conocimiento, las relaciones y la reputación.", "Naval Ravikant"], ["Aquello que haces por diversión puede convertirse en una ventaja profesional extraordinaria.", "Naval Ravikant"], ["Aprende a generar valor sin depender exclusivamente de las horas que trabajas.", "Naval Ravikant"], ["El conocimiento más valioso suele encontrarse siguiendo una curiosidad genuina.", "Naval Ravikant"], ["Ser diferente puede resultar mucho más rentable que intentar ser ligeramente mejor.", "Naval Ravikant"], ["Elige cuidadosamente a las personas con las que quieres compartir tus próximos veinte años.", "Naval Ravikant"], ["La capacidad de pensar con claridad aumenta de valor cuando tienes herramientas para multiplicar tus decisiones.", "Naval Ravikant"], ["Puedes comprar muchas cosas con dinero, pero tendrás que aprender a estar en paz contigo mismo.", "Naval Ravikant"], ["Cuanto menos te preocupa impresionar a los demás, más libertad tienes para construir tu propia vida.", "Naval Ravikant"], ["Una agenda completamente llena deja poco espacio para tener ideas originales.", "Naval Ravikant"], ["Trabaja con intensidad cuando tengas claridad y descansa lo suficiente para recuperarla.", "Naval Ravikant"], ["Cada deseo innecesario añade una nueva condición a tu felicidad.", "Naval Ravikant"], ["Aprende a disfrutar de las cosas que ya tienes antes de necesitar conseguir otras.", "Naval Ravikant"], ["El estatus exige que alguien quede por debajo. La creación de riqueza permite que todos ganen.", "Naval Ravikant"], ["Una de las mejores inversiones que puedes hacer es aprender a aprender.", "Naval Ravikant"], ["¿De qué sirve conseguir la vida que querías si eres incapaz de disfrutarla?", "Naval Ravikant"], ["La disciplina equivale a libertad.", "Jocko Willink"], ["¿Por dónde empiezas? Aquí y ahora.", "Jocko Willink"], ["La decisión de levantarte cuando suena el despertador es la primera batalla del día.", "Jocko Willink"], ["La motivación cambia cada mañana. Tus compromisos pueden mantenerse.", "Jocko Willink"], ["Cuando tengas demasiados problemas, establece prioridades y ejecuta.", "Jocko Willink"], ["Deja de buscar culpables y empieza a identificar qué puedes corregir.", "Jocko Willink"], ["Cuanto más tiempo dedicas a justificarte, menos tiempo tienes para resolver el problema.", "Jocko Willink"], ["La responsabilidad empieza cuando aceptas que tu respuesta depende de ti.", "Jocko Willink"], ["Si el plan es demasiado complicado para explicarlo, será difícil ejecutarlo bajo presión.", "Jocko Willink"], ["Tu ego puede impedirte aprender precisamente aquello que más necesitas.", "Jocko Willink"], ["Cuando las emociones te desborden, da un paso atrás y recupera la perspectiva.", "Jocko Willink"], ["Un buen líder permite que los demás aprendan a tomar decisiones.", "Jocko Willink"], ["La humildad te permite descubrir errores antes de que se conviertan en derrotas.", "Jocko Willink"], ["La disciplina que aplicas cuando todo va bien te prepara para cuando todo vaya mal.", "Jocko Willink"], ["Si has cometido un error, reconoce tu parte, corrígela y continúa.", "Jocko Willink"], ["Un mal desayuno no tiene por qué convertirse en un mal día entero.", "Jocko Willink"], ["Las excusas pueden proteger tu orgullo mientras destruyen tu progreso.", "Jocko Willink"], ["Simplifica tus decisiones antes de que llegue el momento de tomarlas.", "Jocko Willink"], ["La confianza de un equipo se construye cumpliendo pequeños compromisos.", "Jocko Willink"], ["Si una estrategia falla, cambia la estrategia sin abandonar la misión.", "Jocko Willink"], ["Cuando algo sale mal, busca inmediatamente qué oportunidad de mejora acaba de aparecer.", "Jocko Willink"], ["La capacidad de mantener la calma también se entrena.", "Jocko Willink"], ["Los estándares de un equipo dependen de lo que sus responsables están dispuestos a tolerar.", "Jocko Willink"], ["Si quieres libertad financiera, necesitas disciplina financiera.", "Jocko Willink"], ["Haz hoy lo que habías decidido hacer antes de que aparecieran las ganas de abandonar.", "Jocko Willink"], ["No te elevas al nivel de tus objetivos. Caes al nivel de tus sistemas.", "James Clear"], ["Cada acción que realizas es un voto a favor de la persona en la que deseas convertirte.", "James Clear"], ["Los ganadores y los perdedores tienen los mismos objetivos.", "James Clear"], ["Nunca falles dos veces seguidas.", "James Clear"], ["El entorno es la mano invisible que moldea el comportamiento humano.", "James Clear"], ["Tienes que estandarizar antes de optimizar.", "James Clear"], ["Tus resultados actuales cuentan la historia de tus hábitos anteriores.", "James Clear"], ["Una pequeña mejora diaria puede transformar por completo tu trayectoria.", "James Clear"], ["Los hábitos que parecen insignificantes hoy pueden determinar dónde estarás dentro de cinco años.", "James Clear"], ["Es mucho más fácil cambiar de comportamiento cuando cambia la imagen que tienes de ti mismo.", "James Clear"], ["Reduce una tarea hasta que empezar resulte extraordinariamente sencillo.", "James Clear"], ["Prepara tu entorno para que la decisión correcta sea también la más cómoda.", "James Clear"], ["La primera victoria consiste en aparecer. Después podrás mejorar.", "James Clear"], ["Un hábito necesita sobrevivir a tus peores días para transformar tus mejores años.", "James Clear"], ["Cada repetición facilita la siguiente.", "James Clear"], ["La recompensa inmediata ayuda a mantener comportamientos cuyos beneficios tardan en llegar.", "James Clear"], ["Muchas personas abandonan durante el periodo en el que están progresando sin poder verlo todavía.", "James Clear"], ["Diseña tus hábitos teniendo en cuenta los días en los que tendrás menos energía.", "James Clear"], ["Cuanto más visible sea tu progreso, más fácil será mantenerlo.", "James Clear"], ["Planificar puede darte sensación de avance incluso cuando todavía no has producido ningún resultado.", "James Clear"], ["La preparación se convierte en procrastinación cuando sustituye indefinidamente a la práctica.", "James Clear"], ["Elige un entorno en el que el comportamiento que deseas sea lo habitual.", "James Clear"], ["Conseguir un objetivo cambia un resultado. Mejorar un sistema cambia los siguientes.", "James Clear"], ["Los pequeños errores también tienen interés compuesto.", "James Clear"], ["Tu identidad se construye cada día con las acciones que repites cuando nadie está mirando.", "James Clear"]];
+function quoteOfDay() { const d = parseDay(iso(new Date())); const n = Math.floor(d.getTime() / 864e5); const k = (n + S.qOff) * 37; return QUOTES[((k % QUOTES.length) + QUOTES.length) % QUOTES.length]; }
 function streak() {
   const doneDays = new Set(S.plan.filter((i) => i.done).map((i) => i.day));
   let d = iso(new Date()), n = 0; if (!doneDays.has(d)) d = addDays(d, -1);
@@ -259,6 +246,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
       <button data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear</b><small>entreno con IA</small></button>
       <button data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>benchmarks</small></button>
     </div>
+    ${todoBlock(today)}
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
     ${last && !selS.includes(last) ? `<h2>Última sesión</h2>${sCard(last)}` : ''}
@@ -268,6 +256,15 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
 
 function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(t.label)}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
+
+function todoBlock(today) {
+  const L = (S.todos || []).filter((t) => t.day === today || !t.done);
+  const done = L.filter((t) => t.done).length;
+  return `<div class="td"><div class="td-h"><b>Mis tareas de hoy</b>${L.length ? `<span>${done}/${L.length}</span>` : ''}</div>
+    ${L.length ? `<div class="td-bar"><i style="width:${(done / L.length) * 100}%"></i></div>` : ''}
+    ${L.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}${t.day < today ? '<em>de antes</em>' : ''}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}
+    <form class="td-add" data-form="todo"><input id="td-in" placeholder="Añadir tarea…" maxlength="120" autocomplete="off"><button type="submit" aria-label="Añadir">${ms('plus')}</button></form></div>`;
+}
 
 function countUp() {
   document.querySelectorAll('[data-count]').forEach((el) => {
@@ -558,7 +555,7 @@ function openRecordForm(presetTestId) {
     S.records.push(data); S.records.sort((a, b) => a.day.localeCompare(b.day));
     bg.remove();
     toast(!prevBest || better(test, value, Number(prevBest.value)) ? '¡Nueva mejor marca!' : 'Marca guardada');
-    S.tab = 'rec'; render();
+    S.tab = 'rank'; S.perf = 'ind'; S.statTab = 'mt'; render();
   });
 }
 
@@ -719,7 +716,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 61</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 62</p>`;
 }
 
 function openSessionForm() {
@@ -1179,9 +1176,11 @@ function openSettings() {
       <div class="st-row"><span>Modo Run al abrir</span><button class="st-tg ${S.run ? 'on' : ''}" id="st-run"><i></i></button></div>
     </div>
     <div id="st-err" class="err"></div>
-    <button class="btn block big" id="st-save">Guardar cambios</button>`);
+    <button class="btn block big" id="st-save">Guardar cambios</button>
+    ${me.is_admin ? `<div class="st-box" style="margin-top:14px"><button class="st-row" data-act-admin="1" id="st-admin"><span style="color:#fff">Cargar planes</span><span class="muted">›</span></button></div>` : ''}`);
   bg.classList.add('st-sheet'); document.body.classList.add('st-open');
   new MutationObserver((m, o) => { if (!bg.isConnected) { document.body.classList.remove('st-open'); o.disconnect(); } }).observe(document.body, { childList: true });
+  const adm = bg.querySelector('#st-admin'); if (adm) adm.onclick = () => { bg.remove(); S.tab = 'admin'; render(); window.scrollTo(0, 0); };
   bg.querySelector('#st-gender').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; gender = b.dataset.g; bg.querySelectorAll('#st-gender button').forEach((x) => x.classList.toggle('on', x === b)); };
   bg.querySelector('#st-run').onclick = (e) => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); S.run = on; try { localStorage.setItem('ema-run', on ? '1' : '0'); } catch {} };
   bg.querySelector('#st-photo').onchange = async (e) => {
@@ -1229,7 +1228,7 @@ function openRecordsImport() {
         const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: t.id, value: r.v, day: r.d, note: r.note }).select().single();
         if (!error) S.records.push(data);
       }
-      bg.remove(); toast(`${ok.length} marcas importadas`); S.tab = 'rec'; render();
+      bg.remove(); toast(`${ok.length} marcas importadas`); S.tab = 'rank'; S.perf = 'ind'; S.statTab = 'mt'; render();
     };
   };
 }
@@ -1420,7 +1419,7 @@ function openRoulette() {
       const prev = bests(S.me.id).get(`${S.me.id}|${t.id}`);
       const { data, error } = await sb.from('records').insert({ user_id: S.me.id, test_id: t.id, value: v, day: iso(new Date()), note: w.format }).select().single();
       if (error) return (err.textContent = 'No se pudo guardar.');
-      S.records.push(data); bg.remove(); toast(!prev || better(t, v, Number(prev.value)) ? '¡Nueva mejor marca!' : 'Resultado guardado'); S.tab = 'rec'; render();
+      S.records.push(data); bg.remove(); toast(!prev || better(t, v, Number(prev.value)) ? '¡Nueva mejor marca!' : 'Resultado guardado'); S.tab = 'rank'; S.perf = 'ind'; S.statTab = 'mt'; render();
     };
   };
 }
@@ -1548,9 +1547,16 @@ function renderAuth() {
 }
 
 // ---------- Eventos ----------
+$app.addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-form="todo"]'); if (!f) return; e.preventDefault();
+  const inp = f.querySelector('#td-in'); const text = inp.value.trim(); if (!text) return;
+  const { data, error } = await sb.from('todos').insert({ user_id: S.me.id, text, day: iso(new Date()) }).select().single();
+  if (error) return toast('No se pudo añadir');
+  S.todos = [...(S.todos || []), data]; render(); setTimeout(() => document.querySelector('#td-in')?.focus(), 30);
+});
 $app.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-tab],[data-act]'); if (!el) return;
-  if (el.dataset.tab) { if (el.dataset.tab === 'rec') S.statTab = ''; S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.tab) { if (el.dataset.tab === 'rank') S.statTab = ''; S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
   const a = el.dataset.act;
   if (a === 'toggle') {
     const it = S.plan.find((i) => i.id === Number(el.dataset.id)); if (!it) return;
@@ -1584,6 +1590,12 @@ $app.addEventListener('click', async (e) => {
   if (a === 'wk') { S.selDay = addDays(S.selDay, Number(el.dataset.n)); render(); }
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
+  if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
+    render(); const { error } = await sb.from('todos').update({ done: t.done, day: t.day }).eq('id', t.id); if (error) { t.done = !t.done; render(); toast('No se pudo guardar'); }
+    else if (S.todos.length && S.todos.filter((z) => z.day === t.day || !z.done).every((z) => z.done)) toast('¡Todo hecho hoy! 💪'); }
+  if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
+  if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
+  if (a === 'go-admin') { document.querySelector('.sheet-bg.st-sheet')?.remove(); S.tab = 'admin'; render(); window.scrollTo(0, 0); }
   if (a === 'stat-tab') { S.statTab = el.dataset.k; render(); window.scrollTo(0, 0); }
   if (a === 'vol-mode') { S.volMode = el.dataset.m; S.volOff = 0; render(); }
   if (a === 'vol-off') { S.volOff = Math.min(0, S.volOff + Number(el.dataset.n)); render(); }
