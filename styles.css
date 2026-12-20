@@ -1070,3 +1070,5 @@ nav.tabs button.tab-retos.on { color: #fff !important; }
 .lad-t { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted, #8a8fa3); }
 .lad-inc { font-size: 16px; font-weight: 800; color: var(--gold); }
 .lad-end { font-size: 19px; font-weight: 900; }
+:where([data-act], button) { -webkit-tap-highlight-color: transparent; transition: transform .12s ease, opacity .12s ease; }
+:where([data-act], button):active { transform: scale(.97); }
