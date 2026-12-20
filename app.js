@@ -677,7 +677,7 @@ function sessionTitle(x) {
   if (x.type === 'emom') { const ev = emomEvery(d); return `${ev > 1 ? 'E' + ev + 'MOM' : 'EMOM'} ${d.min}' · ${d.rounds ?? Math.floor(d.min / ev)} rondas`; }
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
-  if (x.type === 'amrap') return `AMRAP ${d.min}' · ${d.rounds || 0} rondas`;
+  if (x.type === 'amrap') { const L = amrapLadder(x); return L?.end ? `AMRAP ${d.min}' · ${L.end}` : `AMRAP ${d.min}' · ${d.rounds || 0} rondas`; }
   const fb = splitBlocks(d.title);
   if (fb.blocks.length > 2) return `${fb.rounds > 1 ? fb.rounds + ' rondas · ' : ''}${fb.blocks.length} bloques`;
   const tt = d.title || 'Sesión'; return tt.length > 42 ? tt.slice(0, 40) + '…' : tt;
@@ -735,7 +735,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 82</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 83</p>`;
 }
 
 function openSessionForm() {
@@ -871,6 +871,11 @@ function openSummary(x, fresh) {
     head = `${ev > 1 ? 'E' + ev + 'MOM' : 'EMOM'} · ${d.min}'`;
     kpis = [[rounds, 'rondas'], [`${ev}'`, 'cada'], [`${d.min}'`, 'total']];
     blocks = splitBlocks(d.work || '').blocks;
+  } else if (x.type === 'amrap' && amrapLadder(x)) {
+    const L = amrapLadder(x); rounds = 1; head = `AMRAP · ${d.min}'`;
+    kpis = [[`${d.min}'`, 'duración'], [d.rounds || '—', 'rondas'], [L.endShort || '—', 'final']];
+    blocks = [];
+    extra = `<div class="amr"><div><span>Empieza</span><b>${esc(L.start)}</b></div><div><span>Cada ronda</span><b>${esc(L.inc)}</b></div>${L.end ? `<div><span>Final</span><b>${esc(L.end)}</b></div>` : ''}</div>` + (extra || '');
   } else if (x.type === 'amrap') {
     rounds = d.rounds || 1; head = `AMRAP · ${d.min}'`;
     kpis = [[d.rounds || 0, 'rondas'], [d.reps ? '+' + d.reps : '—', 'reps extra'], [`${d.min}'`, 'total']];
@@ -970,7 +975,7 @@ JERGA (el audio puede venir mal transcrito, interprétalo):
 - «For time», «por tiempo», «RFT», «X rondas por tiempo», «chipper» → hibrido con su "tiempo" total y sus bloques.
 - «Tabata» → emom con nota "Tabata 20/10" (8 rondas de 20 s trabajo y 10 s descanso por ejercicio).
 - «Superserie», «subserie», «biserie», «series de X de A + X de B», «emparejado con» → fuerza. En "titulo" pon cada bloque así: «3×(6 press banca inclinado 60 kg + 6 dominadas supinas) + 2×(8 press banca inclinado 70 kg + 8 dominadas pronas)». Si no dice minutos, calcula unos 4 min por serie.
-- «Unwrap», «un rap», «anrap», «am rap» = AMRAP. «Cada ronda se sube / se añade X» = escalera: pon en "trabajo" la ronda inicial y lo que sube cada ronda («200 m remo + 10 air squats + 10 wall balls 6 kg; +50 m remo, +5 y +5 cada ronda»). Cuenta las rondas COMPLETAS que salen de lo que dice («he acabado los 500 m de remo y no empecé las sentadillas» con 200→500 de 50 en 50 = 6 rondas completas + 500 m de remo) y pon lo que sobra en "nota" («6 rondas + 500 m remo»).
+- «Unwrap», «un rap», «anrap», «am rap» = AMRAP. «Cada ronda se sube / se añade X» = escalera: añade "inicio" con la primera ronda («200 m remo + 10 air squat + 10 wall balls 6 kg»), "sube" con lo que se añade cada ronda («+50 m · +5 · +5») y "final" con dónde acabó, corto («hasta 500 m remo»). Cuenta las rondas COMPLETAS que salen de lo que dice («he acabado los 500 m de remo y no empecé las sentadillas» con 200→500 de 50 en 50 = 6 rondas completas + 500 m de remo) y pon lo que sobra en "nota" («6 rondas + 500 m remo»).
 - Si en un mismo audio hay una parte de fuerza y luego un AMRAP/EMOM/for time, devuelve DOS objetos (uno fuerza y otro amrap/emom/hibrido) con la misma fecha.
 - Nombres: «banca/press banca inclinado», «dominadas supinas/pronas», «air squat = sentadilla sin peso», «wall ball(s)», «remo» (ergómetro), «ski/SkiErg», «BBJ = burpee broad jump», «farmer», «sandbag lunges», «sled push/pull».
 - «Fartlek», «fartle», «farlek», «cambios de ritmo» → fartlek. «Rodaje», «trote», «Z2», «suave», «regenerativo», «tempo», «umbral», «progresivo» → rodaje (pon el matiz en la nota); a partir de 18 km o si dice «tirada larga», «long run», «largo» → larga.
@@ -997,7 +1002,7 @@ function aiToSession(o) {
     return { ...base, type: 'hibrido', data: { name: o.nombre || null, rounds, secs: parseVal(o.tiempo, 'time') || null, blocks, km: Number(o.km_carrera) || runKm(blocks) * rounds || null } }; }
   if (t === 'emom') { const every = Number(o.cada) || 1, min = Number(o.minutos) || every * (Number(o.rondas) || 0);
     return { ...base, type: 'emom', data: { every, min, rounds: Number(o.rondas) || Math.floor(min / every), work: o.trabajo || null } }; }
-  if (t === 'amrap') return { ...base, type: 'amrap', data: { min: Number(o.minutos), rounds: Number(o.rondas) || 0, reps: Number(o.reps) || 0, work: o.trabajo || null } };
+  if (t === 'amrap') return { ...base, type: 'amrap', data: { min: Number(o.minutos), rounds: Number(o.rondas) || 0, reps: Number(o.reps) || 0, work: o.trabajo || o.inicio || null, ...(o.sube ? { start: o.inicio || o.trabajo || null, inc: o.sube, end: o.final || null } : {}) } };
   if (t === 'fuerza' || t === 'otro') return { ...base, type: 'fuerza', data: { title: o.titulo || 'Sesión', min: Number(o.minutos) || null } };
   return null;
 }
@@ -1994,3 +1999,13 @@ function retoLast(r0) {
 }
 
 function nextRetoDays() { const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id)); if (!g) return null; return Math.max(0, Math.round((parseDay(g.day) - parseDay(iso(new Date()))) / 864e5)); }
+
+function amrapLadder(x) {
+  const d = x.data || {}; let start = d.start, inc = d.inc, end = d.end;
+  if (!inc && d.work) { const m = d.work.split(/;|\.\s*(?=cada ronda|\+)|,\s*(?=cada ronda)|\s+cada ronda se sube\s*/i); if (m.length > 1 && /\+\s*\d|sube|cada ronda/i.test(d.work)) { start = m[0].trim(); inc = m.slice(1).join(' ').replace(/cada ronda|se sube|se añade/gi, '').replace(/\s+y\s+/g, ' · ').replace(/,\s*/g, ' · ').trim(); } }
+  if (!inc) return null;
+  if (!end) { const n = `${x.note || ''}`; const m = n.match(/\+\s*([^·]+)$/) || n.match(/hasta\s+(.+)/i); if (m) end = `hasta ${m[1].trim()}`; }
+  inc = inc.replace(/^[,;·\s]+|[,;·\s]+$/g, '');
+  inc = inc.split('·').map((q) => q.trim()).filter(Boolean).map((q) => (/^\+/.test(q) ? q : '+' + q)).join(' · '); if (end) end = end.replace(/\s+de\s+remo/i, ' remo');
+  return { start: start || d.work, inc, end, endShort: end ? end.replace(/^hasta\s+/i, '').replace(/\s*(de\s+)?remo$/i, ' remo') : '' };
+}
