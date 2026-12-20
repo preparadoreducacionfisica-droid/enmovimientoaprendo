@@ -477,7 +477,7 @@ function foundPBs() {
 }
 
 function viewRank() {
-  const used = S.tests.filter((t) => visTest(t) && S.records.some((r) => r.test_id === t.id));
+  const used = S.tests.filter((t) => visTest(t) && S.records.some((r) => r.test_id === t.id)).sort((a, b) => (testKm(a) || 99) - (testKm(b) || 99) || a.name.localeCompare(b.name, 'es'));
   if (!used.length) return `<h1>Ranking</h1><div class="card empty">Todavía nadie ha registrado marcas.</div>`;
   const rankCats = REC_CATS.filter((c) => used.some((x) => recCatT(x) === c));
   if (!S.rankCat || !rankCats.includes(S.rankCat)) S.rankCat = rankCats[0];
@@ -732,7 +732,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 68</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 69</p>`;
 }
 
 function openSessionForm() {
@@ -1774,7 +1774,7 @@ function viewRetos() {
   const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id));
   const card = (g, isMine) => { const r0 = g.list[0], d = parseDay(g.day), me = g.list.find((r) => r.user_id === S.me.id), n = Math.round((d - parseDay(today)) / 864e5);
     return `<div class="rt ${n <= 14 ? 'soon' : ''}"><div class="rt-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span><i>${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ''}</i></div>
-      <div class="rt-b"><div class="rt-cd">${cd(g.day)}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div><b class="rt-t">${esc(r0.title)}</b>${r0.note ? `<div class="muted small">${esc(r0.note)}</div>` : ''}
+      <div class="rt-b"><div class="rt-cd">${cd(g.day)}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div><b class="rt-t">${esc(r0.title)}</b>${r0.note ? `<div class="muted small">${esc(r0.note)}</div>` : ''}<div class="rt-cnt" data-cd="${g.day}T${r0.hora || '09:00'}:00">${cdText(`${g.day}T${r0.hora || '09:00'}:00`)}</div>
         <div class="rt-p">${g.list.map((r) => `<span class="rt-av" title="${esc(nameOf(r.user_id))}">${avatarOf(r.user_id)}</span>`).join('')}<span class="muted small">${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div></div>
       ${isMine ? `<button class="rt-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">✕</button>` : `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>`}</div>`; };
   return `${mine.length ? `<div class="hx-dl" style="margin:14px 2px 8px">Mis próximos retos</div>${mine.map((g) => card(g, true)).join('')}` : `<div class="card empty" style="margin-top:14px">Aún no tienes retos. Apunta tu próxima carrera o competición y verás la cuenta atrás.</div>`}
@@ -1796,3 +1796,11 @@ function openRetoForm() {
     (S.retos = S.retos || []).push(data); S.retos.sort((a, b) => a.day.localeCompare(b.day)); bg.remove(); if (navigator.vibrate) navigator.vibrate(12); toast('Reto guardado 🎯'); render();
   };
 }
+
+function cdText(at) {
+  let ms = new Date(at) - Date.now(); if (ms <= 0) return '<b>¡Es hoy! A por ello 🔥</b>';
+  const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); const sc = Math.floor((ms - m * 6e4) / 1000);
+  const u = (n, l) => `<span><b>${String(n).padStart(2, '0')}</b><i>${l}</i></span>`;
+  return d > 0 ? u(d, d === 1 ? 'día' : 'días') + u(h, 'h') + u(m, 'min') + u(sc, 's') : u(h, 'h') + u(m, 'min') + u(sc, 's');
+}
+setInterval(() => { document.querySelectorAll('[data-cd]').forEach((el) => { el.innerHTML = cdText(el.dataset.cd); }); }, 1000);
