@@ -290,7 +290,8 @@ function countUp() {
 
 function dotsFor(day) {
   const ses = S.sessions.filter((x) => x.day === day).slice(0, 3).map((x) => `<span class="dot ses" style="background:${(STYPES[x.type] || STYPES.fuerza).color}"></span>`).join('');
-  return ses + S.plan.filter((i) => i.day === day).slice(0, 4 - Math.min(3, S.sessions.filter((x) => x.day === day).length)).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
+  const tdot = (S.todos || []).some((t) => t.day === day && !t.done) ? '<span class="dot tdo"></span>' : '';
+  return tdot + ses + S.plan.filter((i) => i.day === day).slice(0, 4 - Math.min(3, S.sessions.filter((x) => x.day === day).length)).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
 }
 
 function viewCal() {
@@ -315,10 +316,11 @@ function viewCal() {
   return `<h1>Agenda</h1>
     <div class="seg"><button data-act="mode" data-m="semana" class="${S.calMode === 'semana' ? 'on' : ''}">Semana</button><button data-act="mode" data-m="mes" class="${S.calMode === 'mes' ? 'on' : ''}">Mes</button></div>
     ${grid}
-    <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span></div>
+    <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span><span><i class="dot tdo"></i>Tarea</span></div>
     <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
     ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>` : ''}
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
+    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''; })()}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
@@ -411,7 +413,8 @@ function viewRec() {
     return { t, r, trend, n: hist.length, rank };
   }).sort((a, b) => b.r.day.localeCompare(a.r.day));
   const latest = cards[0];
-  const rest = cards.slice(1).sort((a, b) => a.t.name.localeCompare(b.t.name, 'es'));
+  const CO = (t) => REC_CATS.indexOf(recCatT(t));
+  const rest = cards.slice(1).sort((a, b) => CO(a.t) - CO(b.t) || (testKm(a.t) || 0) - (testKm(b.t) || 0) || a.t.name.localeCompare(b.t.name, 'es'));
   const medal = (n) => medalB(n);
   const found = foundPBs();
   const myRecs = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id)));
@@ -597,11 +600,11 @@ function openTest(testId) {
     <button class="btn block ghost" id="add-here">+ Añadir marca de ${esc(t.name)}</button>`);
   bg.querySelector('#add-here').addEventListener('click', () => { bg.remove(); openRecordForm(testId); });
   bg.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm('¿Borrar esta marca?')) return;
-    const id = Number(b.dataset.del);
-    const { error } = await sb.from('records').delete().eq('id', id);
-    if (error) return toast('No se pudo borrar');
-    S.records = S.records.filter((r) => r.id !== id); bg.remove(); render();
+    const id = Number(b.dataset.del), rec = S.records.find((r) => r.id === id); if (!rec) return;
+    S.records = S.records.filter((r) => r.id !== id); b.closest('.rank-row')?.remove(); render();
+    let undo = false; if (navigator.vibrate) navigator.vibrate(10);
+    toastAction('Marca borrada', 'Deshacer', () => { undo = true; S.records.push(rec); S.records.sort((a, c) => a.day.localeCompare(c.day)); render(); });
+    setTimeout(async () => { if (undo) return; const { error } = await sb.from('records').delete().eq('id', id); if (error) { S.records.push(rec); render(); toast('No se pudo borrar'); } }, 5200);
   }));
 }
 
@@ -728,7 +731,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 65</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 66</p>`;
 }
 
 function openSessionForm() {
@@ -955,7 +958,7 @@ Tipos posibles y campos:
 - Marca o récord: {"tipo":"marca","fecha":"AAAA-MM-DD","prueba":"5K","resultado":"18:13"}
 - Tarea o cosa que tengo que hacer (NO es un entreno: grabar, reunión, entrevista, llamada, recado, «tengo que…», «apúntame…»): {"tipo":"tarea","fecha":"AAAA-MM-DD","texto":"Grabación de anuncios de 10:00 a 13:00"}  (una tarea por cosa; incluye la hora en el texto si la digo)
 
-Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Respeta las fechas relativas: «mañana» = hoy + 1 día, «pasado mañana» = hoy + 2, «el lunes/martes…» = el próximo día con ese nombre, «ayer» = hoy − 1. Si hablo de algo que voy a hacer en el futuro y no es un entreno, es una tarea. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
+Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Respeta las fechas relativas: «mañana» = hoy + 1 día, «pasado mañana» = hoy + 2, «el lunes/martes…» = el próximo día con ese nombre, «ayer» = hoy − 1. Si hablo de algo que voy a hacer en el futuro y no es un entreno, es una tarea. Un entreno que todavía no he hecho («mañana voy a hacer…») también va como tarea con texto «Entreno: …». Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
 
 JERGA (el audio puede venir mal transcrito, interprétalo):
 - «EMOM», «emon», «e-mom», «em-om», «cada minuto» → tipo emom con cada=1. «E2MOM», «E3MOM», «cada 2/3/4 minutos» → emom con cada=2/3/4. Ej.: «EMOM cada 4 minutos durante 32 minutos» → cada 4, minutos 32, rondas 8. «8 rondas cada 4 minutos» → cada 4, rondas 8, minutos 32.
@@ -1094,6 +1097,7 @@ function openAIPaste() {
           return { kind: 'marca', o, test, label: ` ${o.prueba}: ${o.resultado}${test ? '' : ' (prueba nueva)'}` };
         }
         const ses = aiToSession(o); if (!ses) return null;
+        if (ses.day > iso(new Date())) { const txt = `Entreno: ${sessionTitle(ses)}`; return { kind: 'tarea', day: ses.day, text: txt.slice(0, 120), icon: '✓', label: `Tarea · ${txt} · ${niceDate(ses.day)}` }; }
         return { kind: 'ses', ses, icon: (STYPES[ses.type] || {}).icon || '', label: `${sessionTitle(ses)} · ${niceDate(ses.day)}` };
       }).filter(Boolean);
       if (!items.length) return (err.textContent = 'No he encontrado entrenos, marcas ni tareas.');
@@ -1596,10 +1600,10 @@ $app.addEventListener('click', async (e) => {
   if (a === 'rec-open') { S.recOpen = !S.recOpen; render(); }
   if (a === 'new-item') openItemForm(S.selDay);
   if (a === 'del-item') {
-    if (!confirm('¿Quitar este entreno del calendario?')) return;
-    const id = Number(el.dataset.id); const { error } = await sb.from('plan_items').delete().eq('id', id);
-    if (error) return toast('No se pudo borrar');
-    S.plan = S.plan.filter((i) => i.id !== id); render();
+    const id = Number(el.dataset.id), it = S.plan.find((i) => i.id === id); if (!it) return;
+    S.plan = S.plan.filter((i) => i.id !== id); render(); let undo = false;
+    toastAction('Quitado del calendario', 'Deshacer', () => { undo = true; S.plan.push(it); S.plan.sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id); render(); });
+    setTimeout(async () => { if (undo) return; const { error } = await sb.from('plan_items').delete().eq('id', id); if (error) { S.plan.push(it); render(); toast('No se pudo borrar'); } }, 5200);
   }
   if (a === 'mode') { S.calMode = el.dataset.m; render(); }
   if (a === 'day') { S.selDay = el.dataset.d; render(); }
@@ -1607,9 +1611,9 @@ $app.addEventListener('click', async (e) => {
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
   if (a === 'np-see' || a === 'np-ok') { const mx = Math.max(0, ...S.plan.map((i) => i.id)); try { localStorage.setItem('ema-seen-plan-' + S.me.id, String(mx)); } catch {} if (a === 'np-see') S.tab = 'cal'; render(); window.scrollTo(0, 0); return; }
-  if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
+  if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { if (t.day < iso(new Date())) t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
     render(); const { error } = await sb.from('todos').update({ done: t.done, day: t.day }).eq('id', t.id); if (error) { t.done = !t.done; render(); toast('No se pudo guardar'); }
-    else if (S.todos.length && S.todos.filter((z) => z.day === t.day || !z.done).every((z) => z.done)) toast('¡Todo hecho hoy! 💪'); }
+    else { const td = iso(new Date()), L = S.todos.filter((z) => z.day === td || (z.day < td && !z.done)); if (t.done && L.length && L.every((z) => z.done)) toast('¡Todo hecho hoy! 💪'); } }
   if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'go-admin') { document.querySelector('.sheet-bg.st-sheet')?.remove(); S.tab = 'admin'; render(); window.scrollTo(0, 0); }
