@@ -670,6 +670,12 @@ function splitBlocks(text) {
   const blocks = t.split(/\s*(?:,|;|\n|\+)\s*|\s+y\s+(?=\d)/).map((b) => b.trim()).filter(Boolean);
   return { rounds, blocks };
 }
+function supersets(title) {
+  const t = String(title || ''), out = [], re = /(\d+)\s*[x×]\s*\(([^)]+)\)/gi; let m;
+  while ((m = re.exec(t))) out.push({ sets: Number(m[1]), items: m[2].split(/\s*\+\s*/).map((q) => q.trim()).filter(Boolean).map(parseBlock) });
+  return out.length ? out : null;
+}
+function ssShort(ss) { return ss.map((g) => `${g.sets}×(${g.items.map((b) => `${b.qty ?? ''} ${b.name.split(' ')[0].toLowerCase()}`.trim()).join(' + ')})`).join(' + '); }
 function sessionTitle(x) {
   const d = x.data || {};
   if (x.type === 'rodaje' || x.type === 'larga') return `${d.km} km · ${pace(d.secs, d.km)}`;
@@ -678,6 +684,7 @@ function sessionTitle(x) {
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') { const L = amrapLadder(x); return L?.end ? `AMRAP ${d.min}' · ${L.end}` : `AMRAP ${d.min}' · ${d.rounds || 0} rondas`; }
+  const SS = x.type === 'fuerza' && supersets(d.title); if (SS) return `${SS.length} superseries · ${SS.reduce((a, g) => a + g.sets, 0)} series`;
   const fb = splitBlocks(d.title);
   if (fb.blocks.length > 2) return `${fb.rounds > 1 ? fb.rounds + ' rondas · ' : ''}${fb.blocks.length} bloques`;
   const tt = d.title || 'Sesión'; return tt.length > 42 ? tt.slice(0, 40) + '…' : tt;
@@ -717,9 +724,9 @@ function viewSes() {
   const max = Math.max(30, ...perDay);
   const groups = []; SES.forEach((x) => { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.items.push(x); else groups.push({ day: x.day, items: [x] }); });
   const card = (x) => { const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
-    const blocksOf = x.type === 'fuerza' ? splitBlocks(d.title).blocks : d.blocks;
+    const blocksOf = x.type === 'fuerza' ? (supersets(d.title) ? [] : splitBlocks(d.title).blocks) : d.blocks;
     const chips = (x.type === 'hibrido' || (x.type === 'fuerza' && blocksOf.length > 2)) ? (blocksOf || []).slice(0, 5).map((b) => `<span class="bk ${isRun(b) ? 'run' : ''}">${esc(b)}</span>`).join('') + ((blocksOf || []).length > 5 ? `<span class="bk">+${blocksOf.length - 5}</span>` : '') : '';
-    const title = x.type === 'fuerza' && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
+    const title = x.type === 'fuerza' && !supersets(d.title) && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
     return `<div class="s3d" data-act="open-session" data-id="${x.id}" style="--c:${t.color}">
       <div class="s3d-ic">${t.icon}</div>
       <div class="grow" style="min-width:0"><div class="s3d-type">${esc(t.label)}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
@@ -735,7 +742,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 83</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 84</p>`;
 }
 
 function openSessionForm() {
@@ -884,6 +891,11 @@ function openSummary(x, fresh) {
     rounds = d.rounds || 1; blocks = d.blocks || [];
     head = d.name || `${rounds > 1 ? rounds + ' rondas' : 'Híbrido'}`;
     kpis = [[rounds, 'rondas'], [d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km ? nf(d.km) : '—', 'km carrera']];
+  } else if (supersets(d.title)) {
+    const SS = supersets(d.title), series = SS.reduce((a, g) => a + g.sets, 0), reps = SS.reduce((a, g) => a + g.sets * g.items.reduce((q, b) => q + (b.qty || 0), 0), 0);
+    head = 'Superseries';
+    kpis = [[SS.length, 'superseries'], [series, 'series'], [d.min ? d.min + "'" : reps + ' reps', d.min ? 'duración' : 'en total']];
+    extra = `<div class="ssx">${SS.map((g, i) => `<div class="ssx-g"><div class="ssx-h"><b>Superserie ${i + 1}</b><span>${g.sets} series</span></div>${g.items.map((b) => `<div class="ssx-r"><span class="ssx-q">${b.qty ?? ''}</span><span class="ssx-n">${esc(b.name)}</span>${b.weight ? `<span class="ssx-w">${esc(b.weight)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
   } else {
     const fb = splitBlocks(d.title); rounds = fb.rounds; blocks = fb.blocks.length > 1 ? fb.blocks : [];
     head = blocks.length ? (rounds > 1 ? `${rounds} rondas` : 'Sesión') : (d.title || 'Sesión');
