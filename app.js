@@ -595,7 +595,7 @@ function openTest(testId) {
   const hist = S.records.filter((r) => r.user_id === S.me.id && r.test_id === testId);
   const best = bests(S.me.id).get(`${S.me.id}|${testId}`);
   const bg = sheet(`<h3>${esc(t.name)}</h3><p class="muted small">Mejor marca: <b style="color:var(--ink)">${fmtVal(best.value, t.kind)}</b> · ${hist.length} registro${hist.length > 1 ? 's' : ''}</p>
-    ${hist.length >= 2 ? `<div class="pg">${sparkline([...hist].sort((a, b) => a.day.localeCompare(b.day)).map((r) => ({ d: r.day, v: Number(r.value) })), t.lower_is_better)}<div class="pg-f"><span>Más arriba = mejor</span><span>Mejor: <b>${fmtVal(best.value, t.kind)}</b></span></div></div>` : ''}
+
     <h2>Historial</h2>
     <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row" ${r.splits ? `data-sprow="${r.id}" style="cursor:pointer"` : ''}><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>${r.splits ? `<button class="sp-open" data-sp="${r.id}">Parciales ›</button>` : ''}<button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
     <button class="btn block ghost" id="add-here">+ Añadir marca de ${esc(t.name)}</button>`);
@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 76</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 77</p>`;
 }
 
 function openSessionForm() {
