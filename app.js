@@ -246,7 +246,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
       <button data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear</b><small>entreno con IA</small></button>
       <button data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>benchmarks</small></button>
     </div>
-    ${todoBlock(today)}
+    ${newPlanBlock(today)}${todoBlock(today)}
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
     ${last && !selS.includes(last) ? `<h2>Última sesión</h2>${sCard(last)}` : ''}
@@ -257,6 +257,15 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
 function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   return `<div class="hx-ses" data-act="open-session" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(t.label)}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
 
+function newPlanBlock(today) {
+  let seen = 0; try { seen = Number(localStorage.getItem('ema-seen-plan-' + S.me.id) || 0); } catch {}
+  const nw = S.plan.filter((i) => i.id > seen && i.day >= today);
+  if (!nw.length) return '';
+  const fd = (d) => { const x = parseDay(d); return x.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }); };
+  return `<div class="np"><div class="np-h"><span class="np-dot"></span><b>${nw.length === 1 ? 'Tienes un entreno nuevo' : `Tienes ${nw.length} entrenos nuevos`}</b></div>
+    ${nw.slice(0, 4).map((i) => `<div class="np-r"><span class="np-d cap1">${fd(i.day)}</span><span class="np-t">${esc(i.title)}</span></div>`).join('')}
+    <div class="np-b"><button class="btn" data-act="np-see">Ver en Agenda</button><button class="btn ghost" data-act="np-ok">Entendido</button></div></div>`;
+}
 function todoBlock(today) {
   const L = (S.todos || []).filter((t) => t.day === today || !t.done);
   const done = L.filter((t) => t.done).length;
@@ -716,7 +725,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 63</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 64</p>`;
 }
 
 function openSessionForm() {
@@ -1590,6 +1599,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'wk') { S.selDay = addDays(S.selDay, Number(el.dataset.n)); render(); }
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
+  if (a === 'np-see' || a === 'np-ok') { const mx = Math.max(0, ...S.plan.map((i) => i.id)); try { localStorage.setItem('ema-seen-plan-' + S.me.id, String(mx)); } catch {} if (a === 'np-see') S.tab = 'cal'; render(); window.scrollTo(0, 0); return; }
   if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
     render(); const { error } = await sb.from('todos').update({ done: t.done, day: t.day }).eq('id', t.id); if (error) { t.done = !t.done; render(); toast('No se pudo guardar'); }
     else if (S.todos.length && S.todos.filter((z) => z.day === t.day || !z.done).every((z) => z.done)) toast('¡Todo hecho hoy! 💪'); }
