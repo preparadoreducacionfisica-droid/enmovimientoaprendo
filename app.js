@@ -735,7 +735,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 80</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 81</p>`;
 }
 
 function openSessionForm() {
@@ -1621,6 +1621,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
+  if (a === 'reto-focus') { S.retoFocus = el.dataset.k; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
   if (a === 'split-add') openSplitForm();
   if (a === 'rec-sp') { const r = S.records.find((x) => x.id === Number(el.dataset.id)); if (r?.splits) openSplits(r); else if (r) { if (navigator.vibrate) navigator.vibrate(5); toast('Esta carrera no tiene parciales'); } return; }
   if (a === 'sp-view') openSplits(S.records.find((r) => r.id === Number(el.dataset.id)));
@@ -1775,19 +1776,39 @@ function retoGroups() {
   (S.retos || []).filter((r) => r.day >= iso(new Date())).forEach((r) => { const k = `${r.day}|${r.title.trim().toLowerCase()}`; if (!m.has(k)) m.set(k, { k, day: r.day, list: [] }); m.get(k).list.push(r); });
   return [...m.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
+const RETO_C = { Running: ['#38bdf8', '#2563eb', '🏃'], Hyrox: ['#f5c76b', '#f97316', '🔥'], DEKA: ['#f87171', '#b91c1c', '⚡'], 'Hybrid Day': ['#c084fc', '#7c3aed', '💥'], Otros: ['#6ee7a8', '#059669', '🎯'] };
+function retoCat(r) { const t = `${r.title} ${r.note || ''}`; return /hybrid|champions/i.test(t) ? 'Hybrid Day' : /hyrox/i.test(t) ? 'Hyrox' : /deka/i.test(t) ? 'DEKA' : /\d\s*k\b|km|marat|media|carrera|run|trail|san silvestre|cursa|volta/i.test(t) ? 'Running' : 'Otros'; }
 function viewRetos() {
   const G2 = retoGroups(), today = iso(new Date());
-  const cd = (d) => { const n = Math.round((parseDay(d) - parseDay(today)) / 864e5); return n === 0 ? '¡Hoy!' : n === 1 ? 'Mañana' : n < 14 ? `En ${n} días` : n < 60 ? `En ${Math.round(n / 7)} semanas` : `En ${Math.round(n / 30)} meses`; };
+  const days = (d) => Math.round((parseDay(d) - parseDay(today)) / 864e5);
+  const cd = (d) => { const n = days(d); return n === 0 ? '¡Hoy!' : n === 1 ? 'Mañana' : `En ${n} días`; };
   const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id));
-  const card = (g, isMine) => { const r0 = g.list[0], d = parseDay(g.day), me = g.list.find((r) => r.user_id === S.me.id), n = Math.round((d - parseDay(today)) / 864e5);
-    return `<div class="rt ${n <= 14 ? 'soon' : ''}"><div class="rt-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span><i>${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ''}</i></div>
-      <div class="rt-b"><div class="rt-cd">${cd(g.day)}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div><b class="rt-t">${esc(r0.title)}</b>${r0.note ? `<div class="muted small">${esc(r0.note)}</div>` : ''}${isMine ? retoLast(r0) : ''}<div class="rt-cnt" data-cd="${g.day}T${r0.hora || '09:00'}:00">${cdText(`${g.day}T${r0.hora || '09:00'}:00`)}</div>
-        <div class="rt-p">${g.list.map((r) => `<span class="rt-av" title="${esc(nameOf(r.user_id))}">${avatarOf(r.user_id)}</span>`).join('')}<span class="muted small">${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div></div>
-      ${isMine ? `<button class="rt-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">✕</button>` : `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>`}</div>`; };
-  return `${mine.length ? `<div class="hx-dl" style="margin:14px 2px 8px">Mis próximos retos</div>${mine.map((g) => card(g, true)).join('')}` : `<div class="card empty" style="margin-top:14px">Aún no tienes retos. Apunta tu próxima carrera o competición y verás la cuenta atrás.</div>`}
-    ${others.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Del grupo</div>${others.map((g) => card(g, false)).join('')}` : ''}
-    <button class="btn block big" data-act="reto-new" style="margin-top:14px">+ Añadir reto</button>`;
+  if (!mine.find((g) => g.k === S.retoFocus)) S.retoFocus = mine[0]?.k;
+  const hero = mine.find((g) => g.k === S.retoFocus), restMine = mine.filter((g) => g !== hero);
+  const at = (g) => `${g.day}T${g.list[0].hora || '09:00'}:00`;
+  const people = (g) => `<div class="rt-p">${g.list.map((r) => `<span class="rt-av">${avatarOf(r.user_id)}</span>`).join('')}<span class="small">${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div>`;
+  const colors = (g) => { const [c1, c2, e] = RETO_C[retoCat(g.list[0])]; return { st: `--c1:${c1};--c2:${c2}`, e, cat: retoCat(g.list[0]) }; };
+  const heroH = hero ? (() => { const r0 = hero.list[0], me = hero.list.find((r) => r.user_id === S.me.id), d = parseDay(hero.day), c = colors(hero);
+    return `<div class="rth" style="${c.st}" data-tilt><div class="rth-glow"></div>
+      <div class="rth-top"><span class="rth-cat">${c.e} ${c.cat}</span><button class="rth-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">✕</button></div>
+      <div class="rth-t">${esc(r0.title)}</div>${r0.note ? `<div class="rth-n">${esc(r0.note)}</div>` : ''}
+      <div class="rth-d">${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div>
+      <div class="rt-cnt big" data-cd="${at(hero)}">${cdText(at(hero))}</div>
+      ${people(hero)}${retoLast(r0)}</div>`; })() : `<div class="card empty" style="margin-top:14px">Aún no tienes retos. Apunta tu próxima carrera o competición y verás la cuenta atrás.</div>`;
+  const mini = (g, join) => { const r0 = g.list[0], d = parseDay(g.day), c = colors(g), n = days(g.day);
+    return `<div class="rtc" style="${c.st}" ${join ? '' : `data-act="reto-focus" data-k="${esc(g.k)}"`}>
+      <div class="rtc-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span></div>
+      <div class="rtc-b"><b>${c.e} ${esc(r0.title)}</b><span>${r0.note ? esc(r0.note) + ' · ' : ''}${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div>
+      ${join ? `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>` : `<div class="rtc-n"><b>${n}</b><span>${n === 1 ? 'día' : 'días'}</span></div>`}</div>`; };
+  return `${heroH}
+    ${restMine.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Después</div><div class="rtc-l">${restMine.map((g) => mini(g)).join('')}</div>` : ''}
+    ${others.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Del grupo</div><div class="rtc-l">${others.map((g) => mini(g, true)).join('')}</div>` : ''}
+    <button class="btn block big" data-act="reto-new" style="margin-top:16px">+ Añadir reto</button>`;
 }
+// inclinación 3D al tocar la tarjeta principal
+document.addEventListener('pointermove', (e) => { const el = e.target.closest?.('[data-tilt]'); if (!el) return; const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+  el.style.transform = `perspective(900px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg) translateZ(0)`; el.style.setProperty('--gx', `${(x + 0.5) * 100}%`); el.style.setProperty('--gy', `${(y + 0.5) * 100}%`); }, { passive: true });
+['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, (e) => { const el = e.target.closest?.('[data-tilt]'); if (el) el.style.transform = ''; }, { passive: true }));
 function openRetoForm() {
   const bg = sheet(`<h3>Nuevo reto</h3>
     <label>Nombre</label><input id="rt-t" maxlength="80" placeholder="HYROX Madrid, 10K Roma…">
