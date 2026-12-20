@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 71</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 72</p>`;
 }
 
 function openSessionForm() {
@@ -1921,10 +1921,11 @@ function goalPlan(r, need) {
   sp.runs.forEach((v, i) => (segs[`run${i}`] = v)); HX_ST.forEach(([k]) => { if (sp.st?.[k] != null) segs[k] = sp.st[k]; }); segs.rox = sp.rox || 0;
   // mejores parciales propios en carreras del mismo tipo
   const same = S.records.filter((x) => x.user_id === r.user_id && x.test_id === r.test_id && x.id !== r.id && x.splits?.runs);
-  const best = {}; same.forEach((x) => { x.splits.runs.forEach((v, i) => { const k = `run${i}`; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); HX_ST.forEach(([k]) => { const v = x.splits.st?.[k]; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); if (x.splits.rox > 0) best.rox = Math.min(best.rox ?? 1e9, x.splits.rox); });
+  const best = {}; let bestAvg = 1e9; same.forEach((x) => { const rr = x.splits.runs.filter((v) => v > 0); if (rr.length === 8) bestAvg = Math.min(bestAvg, rr.reduce((a, b) => a + b, 0) / 8); HX_ST.forEach(([k]) => { const v = x.splits.st?.[k]; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); if (x.splits.rox > 0) best.rox = Math.min(best.rox ?? 1e9, x.splits.rox); });
   const cut = {}; let left = need;
   // 1) recorta hasta tus mejores parciales (proporcional al margen)
-  const gaps = Object.fromEntries(Object.entries(segs).map(([k, v]) => [k, best[k] != null ? Math.max(0, v - best[k]) : 0]));
+  const myAvg = sp.runs.reduce((a, b) => a + b, 0) / 8;
+  const gaps = Object.fromEntries(Object.entries(segs).map(([k, v]) => [k, k.startsWith('run') ? (bestAvg < 1e9 ? Math.max(0, (myAvg - bestAvg) * (v / myAvg)) : 0) : best[k] != null ? Math.max(0, v - best[k]) : 0]));
   const gsum = Object.values(gaps).reduce((a, b) => a + b, 0);
   if (gsum > 0) { const f = Math.min(1, left / gsum); Object.entries(gaps).forEach(([k, g]) => { if (g > 0) { cut[k] = g * f; } }); left -= Math.min(left, gsum); }
   // 2) el resto, repartido por peso (Roxzone ×2, estaciones ×1.3, carrera ×1)
