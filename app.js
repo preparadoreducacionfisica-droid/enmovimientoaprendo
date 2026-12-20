@@ -761,7 +761,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 105</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 106</p>`;
 }
 
 function openSessionForm() {
@@ -938,10 +938,10 @@ function openSummary(x, fresh) {
   }
   const vol = pb.filter((b) => b.qty && (b.unit === 'm' || b.unit === 'km')).reduce((a, b) => a + (b.unit === 'km' ? b.qty * 1000 : b.qty) * rounds, 0);
   const reps = pb.filter((b) => b.qty && !b.unit).reduce((a, b) => a + b.qty * rounds, 0);
-  const motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión dura y bien hecha. Suma.' : vol || reps ? 'Trabajo hecho. Constancia > intensidad.' : 'Un día más en la cuenta. Sigue.';
+  const kmS = sesKm(x) || 0, motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión exigente y bien resuelta.' : ['rodaje', 'larga'].includes(x.type) && kmS >= 15 ? 'Tirada seria. Las piernas lo agradecerán en carrera.' : ['rodaje', 'larga'].includes(x.type) ? 'Kilómetros de base. Así se construye la forma.' : x.type === 'series' ? 'Calidad hecha. Esto es lo que te hace más rápido.' : vol || reps ? 'Trabajo hecho. Constancia por encima de intensidad.' : 'Un día más sumando. Sigue así.';
   const bg = sheet(`<div class="sx-hero" style="--c:${t.color}">
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
-        ${x.rpe ? `<div class="sx-rpe">${rpeBadge(x.rpe)}<span>RPE</span></div>` : ''}</div>
+        ${x.rpe ? `<div class="sx-rpe" title="Esfuerzo percibido"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" style="stroke-dasharray:${(x.rpe / 10 * 94.2).toFixed(1)} 94.2"/></svg><b>${x.rpe}</b><span>Esfuerzo</span></div>` : ''}</div>
       <div class="sx-title">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
       ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
@@ -953,7 +953,7 @@ function openSummary(x, fresh) {
     ${x.note ? `<div class="sx-sec"><div class="sx-h">Notas</div><div class="sx-note">${esc(x.note)}</div></div>` : ''}
     <div class="sx-fix" hidden><textarea id="sum-fixtxt" rows="3" placeholder="Cuéntalo bien: «E4MOM 32 minutos, 8 rondas: 500 m SkiErg, 12 wall balls 12 kg, 40 m farmer 2×32 kg»"></textarea>
       <button class="btn block big" id="sum-ai" style="margin-top:8px">${G.spark} Corregir con IA</button></div>
-    <div class="sx-actions"><button class="btn ghost" id="sum-man">Editar</button><button class="btn ghost" id="sum-edit">${G.spark} IA</button><button class="btn ghost" id="sum-share" aria-label="Compartir">${G.share}</button><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
+    <div class="sx-actions"><button class="btn ghost" id="sum-man">Editar</button><button class="btn ghost" id="sum-edit">${G.spark} IA</button><button class="btn ghost" id="sum-share" aria-label="Compartir">${G.share}<span>Compartir</span></button><button class="btn ghost" id="sum-ok" hidden>Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
   bg.querySelector('#sum-edit').onclick = () => { const f = bg.querySelector('.sx-fix'); f.hidden = !f.hidden; if (!f.hidden) { bg.querySelector('#sum-fixtxt').value = x.type === 'fuerza' ? d.title || '' : ''; bg.querySelector('#sum-fixtxt').focus(); } };
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
   bg.querySelector('#sum-share').onclick = () => shareFromSummary(bg, x);
