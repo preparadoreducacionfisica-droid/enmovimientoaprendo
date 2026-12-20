@@ -1018,3 +1018,4 @@ input[type=range] { accent-color: var(--gold); }
 /* con una ventana abierta, nada del fondo flota por encima */
 body:has(.sheet-bg) .modebar, body:has(.sheet-bg:not(.st-sheet)) .gear, body:has(.sheet-bg) .fab { opacity: 0; pointer-events: none; transition: opacity .15s; }
 body:has(.sheet-bg) .dd { z-index: 0; }
+.spv-bk { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.25); } .spv-bk > span { font-weight: 800; font-size: 13px; } .spv-bk > b { float: right; color: #6ee7a8; font-variant-numeric: tabular-nums; } .spv-bk div { font-size: 12.5px; color: #cdd3e0; margin-top: 2px; }

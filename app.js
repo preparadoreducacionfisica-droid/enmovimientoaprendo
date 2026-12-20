@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 77</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 78</p>`;
 }
 
 function openSessionForm() {
@@ -1906,33 +1906,41 @@ function openSplits(r) {
     const need = r.value - goal; if (need <= 0) return (out.innerHTML = `<b style="color:#6ee7a8">Ya estás por debajo de ese tiempo.</b>`);
     const plan = goalPlan(r, need);
     bg.querySelectorAll('.spv-r').forEach((el) => { const p = plan.cut[el.dataset.k] || 0; el.querySelector('.spv-o').innerHTML = p >= 1 ? `−${fmtVal(Math.round(p), 'time')}` : ''; el.classList.toggle('cut', p >= 1); });
-    const rx = plan.cut.rox || 0, top = Object.entries(plan.cut).filter(([k]) => k !== 'rox').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k.startsWith('run') ? `Carrera ${Number(k.slice(3)) + 1}` : (HX_ST.find((x) => x[0] === k) || [k, k])[1]} −${fmtVal(Math.round(v), 'time')}`);
-    const runCut = sp.runs.reduce((a, _, i) => a + (plan.cut[`run${i}`] || 0), 0), pace = (runT - runCut) / 8;
+    const B = plan.B, nowP = runT / 8, newP = (runT - B.run) / 8;
+    const stTop = HX_ST.filter(([k]) => (plan.cut[k] || 0) >= 1).sort((x, y) => plan.cut[y[0]] - plan.cut[x[0]]).slice(0, 4).map(([k, n]) => `${n} −${fmtVal(Math.round(plan.cut[k]), 'time')}`);
     out.innerHTML = `<div class="spv-pl"><b>Tienes que bajar ${fmtVal(need, 'time')}${need > r.value * 0.08 ? ' · objetivo muy ambicioso' : ''}</b>
-      <div>Dónde más: ${top.join(' · ')}${rx >= 1 ? ` · Roxzone −${fmtVal(Math.round(rx), 'time')}` : ''}</div>
-      <div>Ritmo medio de carrera: <b>${fmtVal(Math.round(pace), 'time')}/km</b> (ahora ${fmtVal(Math.round(runT / 8), 'time')}/km)</div>
-      ${plan.ref ? `<div class="muted">Calculado con tus mejores parciales en ${plan.ref === 1 ? 'otra carrera' : `${plan.ref} carreras`} del mismo tipo: primero se recorta donde ya has demostrado que puedes ir más rápido.</div>` : '<div class="muted">Reparto según el peso de cada parte; Roxzone y estaciones suelen tener más margen que la carrera.</div>'}</div>`;
+      <div class="spv-bk"><span>🏃 Carrera</span><b>−${fmtVal(Math.round(B.run), 'time')}</b><div>Ritmo medio <b>${fmtVal(Math.round(newP), 'time')}/km</b> (ahora ${fmtVal(Math.round(nowP), 'time')}/km) · ~${Math.round(B.run / 8)} s más rápido cada km${plan.bestAvg && newP < plan.bestAvg ? ' · más rápido que tu mejor Hyrox' : plan.bestAvg ? ` · tu mejor Hyrox: ${fmtVal(Math.round(plan.bestAvg), 'time')}/km` : ''}</div></div>
+      <div class="spv-bk"><span>🏋️ Estaciones</span><b>−${fmtVal(Math.round(B.st), 'time')}</b><div>${stTop.join(' · ') || '—'}</div></div>
+      <div class="spv-bk"><span>🔁 Roxzone</span><b>−${fmtVal(Math.round(B.rox), 'time')}</b><div>De ${fmtVal(sp.rox || 0, 'time')} a ${fmtVal(Math.round((sp.rox || 0) - B.rox), 'time')}: transiciones sin pararte, entra y sal de cada estación andando rápido o trotando</div></div>
+      <div class="muted">${plan.ref ? `Repartido según dónde tienes más margen comparando con ${plan.ref === 1 ? 'tu otra carrera' : `tus ${plan.ref} carreras`} del mismo tipo, con un mínimo realista en carrera.` : 'Repartido entre carrera, estaciones y Roxzone con un mínimo realista en carrera.'} En cada km verás cuánto bajar.</div></div>`;
     if (navigator.vibrate) navigator.vibrate(8);
   };
   bg.querySelector('#sp-calc')?.addEventListener('click', calc);
   bg.querySelector('#sp-goal')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') calc(); });
 }
 function goalPlan(r, need) {
-  const sp = r.splits, segs = {};
-  sp.runs.forEach((v, i) => (segs[`run${i}`] = v)); HX_ST.forEach(([k]) => { if (sp.st?.[k] != null) segs[k] = sp.st[k]; }); segs.rox = sp.rox || 0;
-  // mejores parciales propios en carreras del mismo tipo
+  const sp = r.splits, ST = HX_ST.map(([k]) => k).filter((k) => sp.st?.[k] != null);
+  const runT = sp.runs.reduce((a, b) => a + b, 0), stT = ST.reduce((a, k) => a + sp.st[k], 0), rox = sp.rox || 0;
+  // tus mejores parciales en carreras del mismo tipo
   const same = S.records.filter((x) => x.user_id === r.user_id && x.test_id === r.test_id && x.id !== r.id && x.splits?.runs);
-  const best = {}; let bestAvg = 1e9; same.forEach((x) => { const rr = x.splits.runs.filter((v) => v > 0); if (rr.length === 8) bestAvg = Math.min(bestAvg, rr.reduce((a, b) => a + b, 0) / 8); HX_ST.forEach(([k]) => { const v = x.splits.st?.[k]; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); if (x.splits.rox > 0) best.rox = Math.min(best.rox ?? 1e9, x.splits.rox); });
-  const cut = {}; let left = need;
-  // 1) recorta hasta tus mejores parciales (proporcional al margen)
-  const myAvg = sp.runs.reduce((a, b) => a + b, 0) / 8;
-  const gaps = Object.fromEntries(Object.entries(segs).map(([k, v]) => [k, k.startsWith('run') ? (bestAvg < 1e9 ? Math.max(0, (myAvg - bestAvg) * (v / myAvg)) : 0) : best[k] != null ? Math.max(0, v - best[k]) : 0]));
-  const gsum = Object.values(gaps).reduce((a, b) => a + b, 0);
-  if (gsum > 0) { const f = Math.min(1, left / gsum); Object.entries(gaps).forEach(([k, g]) => { if (g > 0) { cut[k] = g * f; } }); left -= Math.min(left, gsum); }
-  // 2) el resto, repartido por peso (Roxzone ×2, estaciones ×1.3, carrera ×1)
-  if (left > 0) { const w = (k) => (k === 'rox' ? 2 : k.startsWith('run') ? 1 : 1.3); const tot = Object.entries(segs).reduce((a, [k, v]) => a + (v - (cut[k] || 0)) * w(k), 0);
-    Object.entries(segs).forEach(([k, v]) => { cut[k] = (cut[k] || 0) + left * ((v - (cut[k] || 0)) * w(k)) / tot; }); }
-  return { cut, ref: same.length || 0 };
+  const best = {}; let bestAvg = 1e9;
+  same.forEach((x) => { const rr = x.splits.runs.filter((v) => v > 0); if (rr.length === 8) bestAvg = Math.min(bestAvg, rr.reduce((a, b) => a + b, 0) / 8);
+    ST.forEach((k) => { const v = x.splits.st?.[k]; if (v > 0) best[k] = Math.min(best[k] ?? 1e9, v); }); if (x.splits.rox > 0) best.rox = Math.min(best.rox ?? 1e9, x.splits.rox); });
+  const gRun = bestAvg < 1e9 ? Math.max(0, runT - bestAvg * 8) : 0, gSt = ST.reduce((a, k) => a + (best[k] != null ? Math.max(0, sp.st[k] - best[k]) : 0), 0), gRox = best.rox != null ? Math.max(0, rox - best.rox) : 0, gS = gRun + gSt + gRox;
+  // reparto entre carrera, estaciones y Roxzone: base 45/40/15, ajustado a dónde has demostrado más margen
+  let sh = { run: 0.45, st: 0.4, rox: 0.15 }; if (gS > 0) sh = { run: (sh.run + gRun / gS) / 2, st: (sh.st + gSt / gS) / 2, rox: (sh.rox + gRox / gS) / 2 };
+  if (sh.run < 0.4) { const k = 0.6 / (sh.st + sh.rox); sh = { run: 0.4, st: sh.st * k, rox: sh.rox * k }; } // siempre un buen trozo en carrera
+  const cap = { run: runT * 0.15, st: stT * 0.25, rox: rox * 0.4 }; const B = { run: 0, st: 0, rox: 0 };
+  let left = need; for (let it = 0; it < 4 && left > 0.5; it++) { const open = Object.keys(B).filter((k) => B[k] < cap[k] - 0.5), ssum = open.reduce((a, k) => a + sh[k], 0) || 1; let used = 0;
+    open.forEach((k) => { const add = Math.min(cap[k] - B[k], left * sh[k] / ssum); B[k] += add; used += add; }); left -= used; if (!used) break; }
+  if (left > 0.5) { B.run += left; left = 0; } // si sigue faltando, que sea en carrera
+  const cut = {};
+  sp.runs.forEach((v, i) => (cut[`run${i}`] = B.run * v / runT)); // mismo % en cada km: ritmo uniforme
+  const gaps = Object.fromEntries(ST.map((k) => [k, best[k] != null ? Math.max(0, sp.st[k] - best[k]) : 0])), gs = Object.values(gaps).reduce((a, b) => a + b, 0);
+  let stLeft = B.st; if (gs > 0) { const f = Math.min(1, stLeft / gs); ST.forEach((k) => (cut[k] = gaps[k] * f)); stLeft -= Math.min(stLeft, gs); }
+  if (stLeft > 0) ST.forEach((k) => (cut[k] = (cut[k] || 0) + stLeft * (sp.st[k] - (cut[k] || 0)) / (stT - (B.st - stLeft))));
+  cut.rox = B.rox;
+  return { cut, B, ref: same.length || 0, bestAvg: bestAvg < 1e9 ? bestAvg : 0 };
 }
 
 function retoTest(r) {
