@@ -702,7 +702,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 59</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 60</p>`;
 }
 
 function openSessionForm() {
@@ -1030,7 +1030,7 @@ function openAIPaste() {
     const err = bg.querySelector('#ai-err'); err.textContent = '';
     if (!items) {
       const free = bg.querySelector('#ai-free').value.trim();
-      if (free && !bg.querySelector('#ai-txt').value.trim()) { bg.querySelector('#ai-go').disabled = true; await askAI({ text: free }); bg.querySelector('#ai-go').disabled = false; return; }
+      if (free && !bg.querySelector('#ai-txt').value.trim()) { if (bg._busy) return; bg._busy = true; bg.querySelector('#ai-go').textContent = 'Analizando…'; await askAI({ text: free }); bg._busy = false; if (!items) bg.querySelector('#ai-go').textContent = 'Revisar'; return; }
       let raw = bg.querySelector('#ai-txt').value; const a = raw.search(/[\[{]/), b = Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}'));
       let arr; try { arr = JSON.parse(raw.slice(a, b + 1)); } catch { return (err.textContent = 'No entiendo el texto. Pega la respuesta de la IA tal cual.'); }
       if (!Array.isArray(arr)) arr = [arr];
