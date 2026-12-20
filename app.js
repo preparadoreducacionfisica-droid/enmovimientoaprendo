@@ -747,7 +747,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 90</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 91</p>`;
 }
 
 function openSessionForm() {
@@ -1651,7 +1651,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'todo-d') { const id = Number(el.dataset.id); const keep = S.todos; S.todos = S.todos.filter((z) => z.id !== id); render(); const { error } = await sb.from('todos').delete().eq('id', id); if (error) { S.todos = keep; render(); toast('No se pudo borrar'); } }
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
-  if (a === 'reto-focus') { S.retoFocus = el.dataset.k; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
+  if (a === 'reto-focus') { S.retoFocus = el.dataset.k; S.retoFocusUser = true; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
   if (a === 'split-add') openSplitForm();
   if (a === 'rec-sp') { const r = S.records.find((x) => x.id === Number(el.dataset.id)); if (r?.splits) openSplits(r); else if (r) { if (navigator.vibrate) navigator.vibrate(5); toast('Esta carrera no tiene parciales'); } return; }
   if (a === 'sp-view') openSplits(S.records.find((r) => r.id === Number(el.dataset.id)));
@@ -1813,7 +1813,7 @@ function viewRetos() {
   const days = (d) => Math.round((parseDay(d) - parseDay(today)) / 864e5);
   const cd = (d) => { const n = days(d); return n === 0 ? '¡Hoy!' : n === 1 ? 'Mañana' : `En ${n} días`; };
   const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id));
-  if (!mine.find((g) => g.k === S.retoFocus)) S.retoFocus = mine[0]?.k;
+  if (!S.retoFocusUser || !mine.find((g) => g.k === S.retoFocus)) S.retoFocus = mine[0]?.k;
   const hero = mine.find((g) => g.k === S.retoFocus), restMine = mine.filter((g) => g !== hero);
   const at = (g) => `${g.day}T${g.list[0].hora || '09:00'}:00`;
   const people = (g) => `<div class="rt-p">${g.list.map((r) => `<span class="rt-av">${avatarOf(r.user_id)}</span>`).join('')}<span class="small">${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div>`;
@@ -1848,10 +1848,10 @@ function openRetoForm() {
   setTimeout(() => bg.querySelector('#rt-t')?.focus(), 250);
   bg.querySelector('#rt-save').onclick = async () => {
     const title = bg.querySelector('#rt-t').value.trim(), day = bg.querySelector('#rt-d').value, hora = bg.querySelector('#rt-h').value || null, note = bg.querySelector('#rt-n').value.trim() || null, err = bg.querySelector('#rt-err');
-    if (!title) return (err.textContent = 'Ponle un nombre.'); if (!day) return (err.textContent = 'Elige la fecha.');
+    if (!title) return (err.textContent = 'Ponle un nombre.'); if (!day) return (err.textContent = 'Elige la fecha.'); if (day < iso(new Date())) return (err.textContent = 'Esa fecha ya ha pasado.');
     const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day, hora, title, note }).select().single();
     if (error) return (err.textContent = 'No se pudo guardar.');
-    (S.retos = S.retos || []).push(data); S.retos.sort((a, b) => a.day.localeCompare(b.day)); bg.remove(); if (navigator.vibrate) navigator.vibrate(12); toast('Reto guardado 🎯'); render();
+    (S.retos = S.retos || []).push(data); S.retos.sort((a, b) => a.day.localeCompare(b.day)); bg.remove(); if (navigator.vibrate) navigator.vibrate(12); toast('Reto guardado 🎯'); S.retoFocusUser = false; render();
   };
 }
 
