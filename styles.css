@@ -744,7 +744,7 @@ body.run-mode .hx-ring svg { filter: drop-shadow(0 6px 14px rgba(198,255,61,.22)
 .rsel-oi { width: 46px; height: 46px; }
 .rsel-o b { font-size: 13.5px; } .rsel-o small { font-size: 11px; color: var(--muted); }
 .rsel { display:none; }
-.dd { position: relative; margin: 6px 0 4px; z-index: 30; }
+.dd { position: relative; margin: 6px 0 4px; z-index: 5; }
 .dd-b { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .dd-c { color: var(--muted); font-size: 12px; }
 .dd-bg { position: fixed; inset: 0; z-index: 29; }
@@ -1012,3 +1012,6 @@ input[type=range] { accent-color: var(--gold); }
 .sp-tag { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; color: var(--gold); background: rgba(245,199,107,.12); border-radius: 99px; padding: 2px 7px; } .pod .sp-tag { margin: 4px auto 0; } .pod.has-sp, .rc-r, [data-act="rec-sp"] { cursor: pointer; }
 .rank-row .sp-tag { margin: 0 0 0 4px; vertical-align: 1px; }
 .pod .block { flex-direction: column; gap: 6px; } .pod .block .sp-tag { margin: 0; }
+.rt-last { display: block; width: 100%; text-align: left; margin: 10px 0 2px; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px dashed rgba(245,199,107,.35); color: #e8eaf2; font: inherit; cursor: pointer; }
+.rt-last span { display: block; font-size: 12px; color: var(--muted, #8a8fa3); } .rt-last b { display: block; font-size: 15px; margin-top: 2px; font-variant-numeric: tabular-nums; } .rt-last i { font-style: normal; font-weight: 600; color: var(--muted, #8a8fa3); font-size: 12px; }
+.rt-last em { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--gold); margin-top: 3px; }

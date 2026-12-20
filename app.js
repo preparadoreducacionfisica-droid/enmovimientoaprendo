@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 73</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 74</p>`;
 }
 
 function openSessionForm() {
@@ -1779,7 +1779,7 @@ function viewRetos() {
   const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id));
   const card = (g, isMine) => { const r0 = g.list[0], d = parseDay(g.day), me = g.list.find((r) => r.user_id === S.me.id), n = Math.round((d - parseDay(today)) / 864e5);
     return `<div class="rt ${n <= 14 ? 'soon' : ''}"><div class="rt-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span><i>${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ''}</i></div>
-      <div class="rt-b"><div class="rt-cd">${cd(g.day)}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div><b class="rt-t">${esc(r0.title)}</b>${r0.note ? `<div class="muted small">${esc(r0.note)}</div>` : ''}<div class="rt-cnt" data-cd="${g.day}T${r0.hora || '09:00'}:00">${cdText(`${g.day}T${r0.hora || '09:00'}:00`)}</div>
+      <div class="rt-b"><div class="rt-cd">${cd(g.day)}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div><b class="rt-t">${esc(r0.title)}</b>${r0.note ? `<div class="muted small">${esc(r0.note)}</div>` : ''}${isMine ? retoLast(r0) : ''}<div class="rt-cnt" data-cd="${g.day}T${r0.hora || '09:00'}:00">${cdText(`${g.day}T${r0.hora || '09:00'}:00`)}</div>
         <div class="rt-p">${g.list.map((r) => `<span class="rt-av" title="${esc(nameOf(r.user_id))}">${avatarOf(r.user_id)}</span>`).join('')}<span class="muted small">${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div></div>
       ${isMine ? `<button class="rt-x" data-act="reto-del" data-id="${me.id}" aria-label="Quitarme">✕</button>` : `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>`}</div>`; };
   return `${mine.length ? `<div class="hx-dl" style="margin:14px 2px 8px">Mis próximos retos</div>${mine.map((g) => card(g, true)).join('')}` : `<div class="card empty" style="margin-top:14px">Aún no tienes retos. Apunta tu próxima carrera o competición y verás la cuenta atrás.</div>`}
@@ -1933,4 +1933,25 @@ function goalPlan(r, need) {
   if (left > 0) { const w = (k) => (k === 'rox' ? 2 : k.startsWith('run') ? 1 : 1.3); const tot = Object.entries(segs).reduce((a, [k, v]) => a + (v - (cut[k] || 0)) * w(k), 0);
     Object.entries(segs).forEach(([k, v]) => { cut[k] = (cut[k] || 0) + left * ((v - (cut[k] || 0)) * w(k)) / tot; }); }
   return { cut, ref: same.length || 0 };
+}
+
+function retoTest(r) {
+  const txt = `${r.title} ${r.note || ''}`, T = (n) => S.tests.find((t) => t.name.toLowerCase() === n.toLowerCase());
+  let t = null, mix = false;
+  if (/hyrox|hybrid/i.test(txt)) { const dbl = /doubles|dobles|parejas/i.test(txt), pro = /\bpro\b/i.test(txt); mix = /mix/i.test(txt);
+    t = T(pro ? (dbl ? 'Hyrox Pro Dobles' : 'Hyrox Pro Individual') : dbl ? 'Hyrox Dobles' : 'Hyrox Individual'); }
+  else if (/deka/i.test(txt)) t = S.tests.find((x) => /deka/i.test(x.name));
+  else if (/marat[oó]n/i.test(txt)) t = S.tests.find((x) => (/media/i.test(txt) ? /media/i : /^marat/i).test(x.name));
+  else { const m = txt.match(/(\d+(?:[.,]\d+)?)\s*k(m)?\b/i); if (m) t = T(`${m[1].replace('.', ',')}K`); }
+  return { t, mix };
+}
+function retoLast(r0) {
+  const { t, mix } = retoTest(r0); if (!t) return '';
+  let L = S.records.filter((x) => x.user_id === S.me.id && x.test_id === t.id);
+  if (mix) { const M = L.filter((x) => /mixt|esther/i.test(`${x.note || ''} ${x.splits?.event || ''}`)); if (M.length) L = M; }
+  if (!L.length) return '';
+  const last = [...L].sort((a, b) => b.day.localeCompare(a.day))[0], best = L.reduce((a, b) => (b.value < a.value ? b : a));
+  const lbl = mix ? `${t.name.replace(/^Hyrox /i, 'Hyrox ')} mixto` : t.name;
+  return `<button class="rt-last" data-act="${last.splits ? 'rec-sp' : 'open-test'}" data-id="${last.splits ? last.id : t.id}">
+    <span>¿Qué hiciste en tu último ${esc(lbl)}?</span><b>${fmtVal(last.value, 'time')} · ${shortDate(last.day)}${best.id !== last.id ? ` <i>· mejor ${fmtVal(best.value, 'time')}</i>` : ' <i>· tu mejor</i>'}</b>${last.splits ? '<em>⏱ Ver parciales ›</em>' : '<em>Ver historial ›</em>'}</button>`;
 }
