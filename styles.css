@@ -1019,3 +1019,8 @@ input[type=range] { accent-color: var(--gold); }
 body:has(.sheet-bg) .modebar, body:has(.sheet-bg:not(.st-sheet)) .gear, body:has(.sheet-bg) .fab { opacity: 0; pointer-events: none; transition: opacity .15s; }
 body:has(.sheet-bg) .dd { z-index: 0; }
 .spv-bk { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.25); } .spv-bk > span { font-weight: 800; font-size: 13px; } .spv-bk > b { float: right; color: #6ee7a8; font-variant-numeric: tabular-nums; } .spv-bk div { font-size: 12.5px; color: #cdd3e0; margin-top: 2px; }
+nav.tabs button.tab-retos { position: relative; color: var(--gold) !important; }
+nav.tabs button.tab-retos svg { color: var(--gold); filter: drop-shadow(0 0 6px rgba(245,199,107,.55)); }
+nav.tabs button.tab-retos.on { color: #fff !important; }
+.tab-badge { position: absolute; top: 2px; right: calc(50% - 26px); min-width: 18px; padding: 1px 5px; border-radius: 99px; background: var(--gold); color: #1a0f05; font-size: 9px; font-weight: 900; line-height: 14px; box-shadow: 0 0 0 2px #0e1018; }
+

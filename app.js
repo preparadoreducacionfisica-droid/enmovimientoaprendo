@@ -142,19 +142,21 @@ const I = { hoy: ms('home'), cal: ms('cal'), ses: ms('run'), rec: ms('rank'), ra
 // ---------- Render principal ----------
 function render() {
   if (!S.session) return renderAuth();
-  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rank', 'Rendimiento', I.rec]];
+  const tabs = [['hoy', 'Hoy', I.hoy], ['cal', 'Agenda', I.cal], ['ses', 'Entrenos', I.ses], ['rank', 'Rendimiento', I.rec], ['retos', 'Retos', I.rank]];
   let body = '';
   if (S.tab === 'hoy') body = viewHoy();
   if (S.tab === 'cal') body = viewCal();
   if (S.tab === 'rec') { S.tab = 'rank'; S.perf = 'ind'; }
   if (S.tab === 'ses') body = viewSes();
-  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${!['ind', 'retos', 'cmp'].includes(S.perf) ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button><button data-act="perf" data-k="retos" class="${S.perf === 'retos' ? 'on' : ''}">Retos</button><button data-act="perf" data-k="cmp" class="${S.perf === 'cmp' ? 'on' : ''}">Comparar</button></div>`;
+  if (S.tab === 'rank') { const segP = `<div class="seg perf-seg"><button data-act="perf" data-k="grupo" class="${!['ind', 'retos', 'cmp'].includes(S.perf) ? 'on' : ''}">Grupo</button><button data-act="perf" data-k="ind" class="${S.perf === 'ind' ? 'on' : ''}">Individual</button><button data-act="perf" data-k="cmp" class="${S.perf === 'cmp' ? 'on' : ''}">Comparar</button></div>`;
     body = S.perf === 'cmp' ? `<h1>Rendimiento</h1>${segP}${viewCompare()}` : S.perf === 'retos' ? `<h1>Rendimiento</h1>${segP}${viewRetos()}` : S.perf === 'ind' ? viewStats().replace('<h1>Estadísticas</h1>', `<h1>Rendimiento</h1>${segP}`).replace('‹ Estadísticas', '‹ Individual') : viewRank().replace('<h1>Ranking</h1>', `<h1>Rendimiento</h1>${segP}`); }
+  if (S.tab === 'retos') body = `<h1>Retos</h1><p class="sub">Hacia dónde vas. Cada día cuenta.</p>${viewRetos()}`;
+  if (S.tab === 'rank' && S.perf === 'retos') S.perf = 'grupo';
   if (S.tab === 'admin') body = viewAdmin();
   const modeBar = `<div class="modebar"><button data-act="set-mode" data-r="0" class="${S.run ? '' : 'on'}">Todo</button><button data-act="set-mode" data-r="1" class="${S.run ? 'on' : ''}">${G.run}Run</button></div><button class="gear" data-act="settings" aria-label="Ajustes">${G.gear}</button>`;
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
-    `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div></nav>`
+    `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''} ${k === 'retos' ? 'tab-retos' : ''}">${ic}${l}${k === 'retos' && nextRetoDays() !== null ? `<span class="tab-badge">${nextRetoDays()}d</span>` : ''}</button>`).join('')}</div></nav>`
     + (S.tab === 'rank' && S.perf === 'ind' && S.statTab === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
   if (S.tab === 'hoy' && S._anim !== S.tab + S.run) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
   S._anim = S.tab + S.run;
@@ -733,7 +735,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 79</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 80</p>`;
 }
 
 function openSessionForm() {
@@ -1684,7 +1686,7 @@ document.addEventListener('visibilitychange', async () => {
 });
 
 // ---------- Gestos: atrás desde el borde, cambiar de pestaña deslizando, tirar para actualizar ----------
-const TAB_ORDER = ['hoy', 'cal', 'ses', 'rank'];
+const TAB_ORDER = ['hoy', 'cal', 'ses', 'rank', 'retos'];
 function goBack() {
   const sh = document.querySelectorAll('.sheet-bg'); if (sh.length) { sh[sh.length - 1].remove(); return true; }
   if (document.querySelector('.tm')) return false;
@@ -1965,3 +1967,5 @@ function retoLast(r0) {
   return `<button class="rt-last" data-act="${last.splits ? 'rec-sp' : 'open-test'}" data-id="${last.splits ? last.id : t.id}">
     <span>¿Qué hiciste en tu último ${esc(lbl)}?</span><b>${fmtVal(last.value, 'time')} · ${shortDate(last.day)}${best.id !== last.id ? ` <i>· mejor ${fmtVal(best.value, 'time')}</i>` : ' <i>· tu mejor</i>'}</b>${last.splits ? '<em>⏱ Ver parciales ›</em>' : '<em>Ver historial ›</em>'}</button>`;
 }
+
+function nextRetoDays() { const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id)); if (!g) return null; return Math.max(0, Math.round((parseDay(g.day) - parseDay(iso(new Date()))) / 864e5)); }
