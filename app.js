@@ -702,7 +702,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 58</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 59</p>`;
 }
 
 function openSessionForm() {
@@ -969,7 +969,8 @@ function openAIPaste() {
     <div class="ai-btns"><button class="ai-big" id="ai-rec"><span>${G.mic}</span>Grabar audio</button>
       <label class="ai-big" for="ai-file"><span>${G.camera}</span>Subir foto</label><input type="file" id="ai-file" accept="image/*" hidden></div>
     <div id="ai-status" class="live"></div>
-    <details class="muted small" style="margin-top:12px"><summary>O pegar texto de ChatGPT/Claude</summary>
+    <textarea id="ai-free" rows="2" style="margin-top:12px" placeholder="O escríbelo: «hoy rodaje de 8 km en 40 min» o «EMOM 20 cada 2 min: 15 wall balls y 250 m remo»"></textarea>
+    <details class="muted small" style="margin-top:10px"><summary>O pegar respuesta de ChatGPT/Claude</summary>
       <button class="btn block ghost" id="ai-copy" style="margin-top:8px">${G.copy} Copiar instrucciones para la IA</button>
       <textarea id="ai-txt" rows="5" style="margin-top:8px" placeholder='[{"tipo":"series","series":8,"metros":400,"tiempos":["1:22"]}]'></textarea></details>
     <div id="ai-prev"></div><div id="ai-err" class="err"></div>
@@ -1023,10 +1024,13 @@ function openAIPaste() {
     try { await navigator.clipboard.writeText(AI_PROMPT); toast('Instrucciones copiadas'); }
     catch { bg.querySelector('#ai-txt').value = AI_PROMPT; toast('Cópialas del cuadro de texto'); }
   };
+  bg.querySelector('#ai-free').addEventListener('input', () => { items = null; bg.querySelector('#ai-txt').value = ''; bg.querySelector('#ai-go').textContent = 'Revisar'; bg.querySelector('#ai-prev').innerHTML = ''; });
   bg.querySelector('#ai-txt').addEventListener('input', () => { items = null; bg.querySelector('#ai-go').textContent = 'Revisar'; bg.querySelector('#ai-prev').innerHTML = ''; });
   bg.querySelector('#ai-go').onclick = async () => {
     const err = bg.querySelector('#ai-err'); err.textContent = '';
     if (!items) {
+      const free = bg.querySelector('#ai-free').value.trim();
+      if (free && !bg.querySelector('#ai-txt').value.trim()) { bg.querySelector('#ai-go').disabled = true; await askAI({ text: free }); bg.querySelector('#ai-go').disabled = false; return; }
       let raw = bg.querySelector('#ai-txt').value; const a = raw.search(/[\[{]/), b = Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}'));
       let arr; try { arr = JSON.parse(raw.slice(a, b + 1)); } catch { return (err.textContent = 'No entiendo el texto. Pega la respuesta de la IA tal cual.'); }
       if (!Array.isArray(arr)) arr = [arr];
@@ -1036,10 +1040,10 @@ function openAIPaste() {
           return { kind: 'marca', o, test, label: ` ${o.prueba}: ${o.resultado}${test ? '' : ' (prueba nueva)'}` };
         }
         const ses = aiToSession(o); if (!ses) return null;
-        return { kind: 'ses', ses, label: `${(STYPES[ses.type] || {}).icon || ''} ${sessionTitle(ses)} · ${niceDate(ses.day)}` };
+        return { kind: 'ses', ses, icon: (STYPES[ses.type] || {}).icon || '', label: `${sessionTitle(ses)} · ${niceDate(ses.day)}` };
       }).filter(Boolean);
       if (!items.length) return (err.textContent = 'No he encontrado entrenos ni marcas.');
-      bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${esc(i.label)}</div>`).join('')}</div>`;
+      bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${i.icon ? `<span class="rl-i" style="width:28px;height:28px;margin-right:8px">${i.icon}</span>` : ''}${esc(i.label)}</div>`).join('')}</div>`;
       bg.querySelector('#ai-go').textContent = `Guardar ${items.length}`; return;
     }
     let ok = 0, lastSes = null;
