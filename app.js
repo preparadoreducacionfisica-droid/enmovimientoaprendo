@@ -702,7 +702,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 57</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 58</p>`;
 }
 
 function openSessionForm() {
@@ -874,6 +874,7 @@ function openSummary(x, fresh) {
       ${extra}
       <div class="sx-motiv">${motiv}</div>
     </div>
+    ${!x.rpe && x.user_id === S.me.id ? `<div class="sx-sec sx-rate"><div class="sx-h">¿Cómo te sentiste? <span>1 suave · 10 al límite</span></div><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<button data-r="${n}">${n}</button>`).join('')}</div></div>` : ''}
     ${blocksHtml}${bars}
     ${x.note ? `<div class="sx-sec"><div class="sx-h">Notas</div><div class="sx-note">${esc(x.note)}</div></div>` : ''}
     <div class="sx-fix" hidden><textarea id="sum-fixtxt" rows="3" placeholder="Cuéntalo bien: «E4MOM 32 minutos, 8 rondas: 500 m SkiErg, 12 wall balls 12 kg, 40 m farmer 2×32 kg»"></textarea>
@@ -881,6 +882,13 @@ function openSummary(x, fresh) {
     <div class="sx-actions"><button class="btn ghost" id="sum-edit">${G.spark} Corregir</button><button class="btn ghost grow" id="sum-ok">Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
   bg.querySelector('#sum-edit').onclick = () => { const f = bg.querySelector('.sx-fix'); f.hidden = !f.hidden; if (!f.hidden) { bg.querySelector('#sum-fixtxt').value = x.type === 'fuerza' ? d.title || '' : ''; bg.querySelector('#sum-fixtxt').focus(); } };
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
+  bg.querySelectorAll('.rate [data-r]').forEach((b) => b.onclick = async () => {
+    const r = Number(b.dataset.r); bg.querySelectorAll('.rate button').forEach((z) => z.classList.toggle('on', Number(z.dataset.r) <= r)); if (navigator.vibrate) navigator.vibrate(15);
+    const { id, created_at, ...rest } = x; const ins = await sb.from('sessions').insert({ ...rest, rpe: r }).select().single();
+    if (ins.error) return toast('No se pudo guardar');
+    await sb.from('sessions').delete().eq('id', x.id);
+    S.sessions = S.sessions.map((z) => (z.id === x.id ? ins.data : z)); toast(`Esfuerzo ${r}/10 guardado`); bg.remove(); render(); openSummary(ins.data);
+  });
   const $ai = bg.querySelector('#sum-ai');
   if ($ai) $ai.onclick = async () => {
     $ai.disabled = true; $ai.innerHTML = 'Corrigiendo…';

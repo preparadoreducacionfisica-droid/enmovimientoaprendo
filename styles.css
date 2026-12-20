@@ -908,3 +908,7 @@ input[type=range] { accent-color: var(--gold); }
 .tm-b.ghost { background: rgba(255,255,255,.05); color: #c9cde0; }
 .tm-b.go { flex: 1.4; background: linear-gradient(180deg, #ffe3a3, #f5c76b 55%, #d9893a); color: #1a0f05; border: 0; }
 .tm.on .tm-b.go { background: rgba(255,255,255,.1); color: #fff; }
+.rate { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.rate button { height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #c9cde0; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; padding: 0; }
+.rate button.on { background: linear-gradient(180deg, #ffe3a3, #f5c76b); color: #1a0f05; border-color: transparent; }
+.rate button:active { transform: scale(.92); }
