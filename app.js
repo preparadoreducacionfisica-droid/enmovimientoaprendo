@@ -92,13 +92,16 @@ async function loadAll() {
   ]);
   S.profiles = p.data || []; S.tests = t.data || []; S.records = r.data || [];
   S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
-  const ses = await sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000);
-  S.sessions = ses.data || [];
-  await loadPlan();
-  try { const rt = await sb.from('retos').select('*').gte('day', iso(new Date())).order('day').order('id'); S.retos = rt.data || []; } catch { S.retos = []; }
-  try { const td = await sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${iso(new Date())},done.eq.false`).order('id'); S.todos = td.data || []; } catch { S.todos = []; }
+  const today = iso(new Date());
+  const [ses, , rt, td] = await Promise.all([
+    sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000),
+    loadPlan(),
+    Promise.resolve(sb.from('retos').select('*').gte('day', today).order('day').order('id')).catch(() => ({ data: [] })),
+    Promise.resolve(sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${today},done.eq.false`).order('id')).catch(() => ({ data: [] })),
+  ]);
+  S.sessions = ses.data || []; S.retos = rt?.data || []; S.todos = td?.data || [];
   await applySeeds();
-  try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan })); } catch {}
+  try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan, retos: S.retos, todos: S.todos })); } catch {}
 }
 // Marcas que Claude deja preparadas para cargarse solas en la cuenta correspondiente (una sola vez)
 const SEEDS = [
@@ -743,7 +746,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 86</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 87</p>`;
 }
 
 function openSessionForm() {
