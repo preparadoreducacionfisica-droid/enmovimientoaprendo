@@ -193,7 +193,7 @@ const testKm = (t) => {
   const mm = t.name.match(/(\d+)\s*m\b/i); if (mm) return Number(mm[1]) / 1000;
   return 0;
 };
-const paceOf = (t, v) => { const k = testKm(t); return k ? `${fmtVal(v / k, 'time')}/km` : ''; };
+const paceOf = (t, v) => { const k = testKm(t); return k && k !== 1 ? `${fmtVal(v / k, 'time')}/km` : ''; };
 const visTest = (t) => !S.run || isRunTest(t);
 function viewHoy() {
   const today = iso(new Date());
@@ -747,7 +747,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 91</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 92</p>`;
 }
 
 function openSessionForm() {
