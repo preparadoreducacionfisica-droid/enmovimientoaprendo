@@ -747,7 +747,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 92</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 93</p>`;
 }
 
 function openSessionForm() {
@@ -1370,13 +1370,14 @@ const WODS = [
 const wodFmt = (w, v) => (w.unit ? (w.unit === 'periodo' ? `Periodo ${v}` : `${v} ${w.unit}`) : fmtVal(v, w.kind));
 const WCOL = { CrossFit: '#f43f5e', Hyrox: '#f5c76b', Running: '#4f7dff' };
 
-function openTimer({ title = 'Cronómetro', mode = 'up', minutes = 0, every = 1, rounds = 0, onDone } = {}) {
+function openTimer({ title = 'Cronómetro', mode = 'up', minutes = 0, every = 1, rounds = 0, items = [], onDone } = {}) {
   const total = mode === 'down' ? minutes * 60 : mode === 'emom' ? every * 60 * rounds : 0;
   const ov = document.createElement('div'); ov.className = 'tm';
   ov.innerHTML = `<div class="tm-top"><button class="tm-x" aria-label="Cerrar">${G.x}</button><div class="tm-t">${esc(title)}</div><span style="width:38px"></span></div>
     <div class="tm-mode">${mode === 'up' ? 'Por tiempo' : mode === 'down' ? `Cuenta atrás · ${minutes}'` : `EMOM cada ${every}' · ${rounds} rondas`}</div>
     <div class="tm-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" class="tm-trk"/><circle cx="100" cy="100" r="90" class="tm-arc" id="tm-arc"/></svg>
       <div class="tm-c"><div class="tm-big" id="tm-big">${mode === 'up' ? '0:00' : fmtVal(mode === 'emom' ? every * 60 : total, 'time')}</div><div class="tm-sub" id="tm-sub">${mode === 'emom' ? `Ronda 1 / ${rounds}` : mode === 'down' ? 'Rondas: 0' : 'Listo'}</div></div></div>
+    ${items.length ? `<div class="tm-items">${items.slice(0, 8).map((it) => { const b = parseBlock(it); return `<div class="ssx-r"><b>${b.qty != null ? b.qty : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`; }).join('')}</div>` : ''}
     ${mode !== 'emom' ? `<button class="tm-round" id="tm-round">+1 ronda</button>` : ''}
     <div class="tm-btns"><button class="tm-b ghost" id="tm-reset">Reiniciar</button><button class="tm-b go" id="tm-go">Empezar</button><button class="tm-b ghost" id="tm-end">Terminar</button></div>`;
   document.body.appendChild(ov);
@@ -1459,7 +1460,7 @@ function openRoulette() {
     <div id="rl-err" class="err"></div>
     <button class="btn block big" id="rl-save" style="margin-top:12px">Registrar resultado</button>`;
     bg.querySelector('#rl-res').scrollIntoView({ behavior: 'smooth' });
-    bg.querySelector('#rl-timer').onclick = () => openTimer({ title: w.name, ...timerFor(w.format), onDone: ({ secs, rounds }) => { const i = bg.querySelector('#rl-val');
+    bg.querySelector('#rl-timer').onclick = () => openTimer({ title: w.name, ...timerFor(w.format), items: w.items || w.ejercicios || (w.desc ? String(w.desc).split(/\s*(?:,|\+|\n)\s*/) : []), onDone: ({ secs, rounds }) => { const i = bg.querySelector('#rl-val');
       if (w.kind === 'time') i.value = fmtVal(secs, 'time'); else if (rounds && w.unit === 'rondas') i.value = rounds; i.focus(); i.dispatchEvent(new Event('input')); toast(w.kind === 'time' ? '¡Tiempo apuntado!' : 'Apunta tu resultado'); } });
     if (w.calc) bg.querySelector('#rl-val').oninput = (e) => { const m = Number(String(e.target.value).replace(',', '.')); const o = bg.querySelector('#rl-calc');
       if (!(m > 0)) return (o.innerHTML = '');
@@ -1525,7 +1526,7 @@ function openGenerator() {
     setTimeout(() => bg.querySelector('#g-res').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
     bg.querySelector('#g-timer').onclick = () => { const fm = String(main.formato || ''); const cada = Number(main.cada) || (fm.match(/E(\d+)MOM/i) || [])[1];
       const cfg = /MOM/i.test(fm) ? { mode: 'emom', every: Number(cada || 1), rounds: Number(main.rondas) || Math.round((Number(main.minutos) || 12) / Number(cada || 1)) } : /amrap/i.test(fm) || !/for time|por tiempo/i.test(fm) ? { mode: 'down', minutes: Number(main.minutos) || mins } : { mode: 'up' };
-      openTimer({ title: w.titulo || 'Entreno', ...cfg, onDone: () => toast('¡Hecho! Dale a «Hecho, registrar»') }); };
+      openTimer({ title: w.titulo || 'Entreno', ...cfg, items: main.ejercicios || [], onDone: () => toast('¡Hecho! Dale a «Hecho, registrar»') }); };
     const toSession = () => {
       const f = String(main.formato || '').toUpperCase(); const ex = (main.ejercicios || []).map(String);
       const base = { user_id: S.me.id, day: iso(new Date()), note: w.titulo || null };
