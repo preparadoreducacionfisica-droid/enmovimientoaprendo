@@ -43,7 +43,7 @@ const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto
 function niceDate(s) {
   const d = parseDay(s); const t = iso(new Date());
   if (s === t) return 'Hoy'; if (s === addDays(t, 1)) return 'Mañana'; if (s === addDays(t, -1)) return 'Ayer';
-  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const x = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1);
 }
 function shortDate(s) { return parseDay(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' }); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -232,7 +232,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light">EnMovimiento<b>Aprendo</b></div>
-      <h1 class="hx-hi"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+      <h1 class="hx-hi"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>Hola${first ? ', ' + esc(first) : ''}</h1><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p></div>
     <div class="hx">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -247,7 +247,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
       <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
         return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? '' : has ? 'gym' : ''}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
       <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
-        ${selS.length ? selS.map(sCard).join('') : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
+        ${selS.length ? selS.map(sCard).join('') : sel === today ? `<button class="hx-empty hx-go" data-act="ai-paste">Aún no has entrenado hoy · <b>Registrar</b></button>` : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
     </div>
     <div class="hx-acts">
       <button data-act="ai-paste"><span class="tile3d">${i3('mic')}</span><b>Registrar</b><small>voz, foto o texto</small></button>
@@ -295,14 +295,14 @@ function viewCal() {
       if (n >= 35 && dd.getMonth() !== m0.getMonth()) break;
       cells += `<div class="mday ${dd.getMonth() !== m0.getMonth() ? 'out' : ''} ${d === today ? 'today' : ''} ${d === S.selDay ? 'sel' : ''}" data-act="day" data-d="${d}">${dd.getDate()}<div class="dots">${dotsFor(d)}</div></div>`;
     }
-    grid = `<div class="mhead"><button data-act="mo" data-n="-1">‹</button><b style="text-transform:capitalize">${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button data-act="mo" data-n="1">›</button></div><div class="month">${cells}</div>`;
+    grid = `<div class="mhead"><button data-act="mo" data-n="-1">‹</button><b class="cap1">${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button data-act="mo" data-n="1">›</button></div><div class="month">${cells}</div>`;
   }
   const items = S.plan.filter((i) => i.day === S.selDay);
-  return `<h1>Calendario</h1>
+  return `<h1>Agenda</h1>
     <div class="seg"><button data-act="mode" data-m="semana" class="${S.calMode === 'semana' ? 'on' : ''}">Semana</button><button data-act="mode" data-m="mes" class="${S.calMode === 'mes' ? 'on' : ''}">Mes</button></div>
     ${grid}
     <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span></div>
-    <h2 style="text-transform:capitalize">${esc(niceDate(S.selDay))}</h2>
+    <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
     ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>` : ''}
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
@@ -350,7 +350,7 @@ function viewVolume() {
   const unit = mode === 'semana' ? 'la semana anterior' : mode === 'mes' ? 'el mes anterior' : 'el año anterior';
   return `<div class="seg vol-mode">${['semana', 'mes', 'año'].map((m) => `<button data-act="vol-mode" data-m="${m}" class="${mode === m ? 'on' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>
     <div class="vol">
-      <div class="vol-nav"><button data-act="vol-off" data-n="-1" aria-label="Anterior">‹</button><b style="text-transform:capitalize">${esc(per.label)}</b><button data-act="vol-off" data-n="1" ${off >= 0 ? 'disabled' : ''} aria-label="Siguiente">›</button></div>
+      <div class="vol-nav"><button data-act="vol-off" data-n="-1" aria-label="Anterior">‹</button><b class="cap1">${esc(per.label)}</b><button data-act="vol-off" data-n="1" ${off >= 0 ? 'disabled' : ''} aria-label="Siguiente">›</button></div>
       <div class="vol-big">${f1(cur.km)}<small> km</small></div>
       <div class="vol-d ${d >= 0 ? 'up' : 'down'}">${prev.km || cur.km ? `${d >= 0 ? '▲' : '▼'} ${f1(Math.abs(d))} km${pct !== null ? ` (${d >= 0 ? '+' : ''}${pct} %)` : ''} vs. ${unit}` : 'Sin actividad'}</div>
       <div class="vol-bars">${bars.map((b) => `<button class="vb ${b.o === off ? 'sel' : ''}" data-act="vol-pick" data-o="${b.o}"><em>${b.km ? Math.round(b.km) : ''}</em><i style="height:${b.km ? 8 + (b.km / mx) * 92 : 3}%"></i><span>${esc(b.p.short)}</span></button>`).join('')}</div>
@@ -368,10 +368,10 @@ function sparkline(pts, lowerBetter, fmt) {
   const W = 320, H = 110, P = 14; const xs = pts.map((p) => parseDay(p.d).getTime()), ys = pts.map((p) => p.v);
   const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, y0 = Math.min(...ys), y1 = Math.max(...ys);
   const X = (x) => P + ((x - x0) / ((x1 - x0) || 1)) * (W - 2 * P), Y = (y) => (y1 === y0 ? H / 2 : P + ((lowerBetter ? y - y0 : y1 - y) / (y1 - y0)) * (H - 2 * P));
-  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(parseDay(p.d).getTime()).toFixed(1)},${(H - Y(p.v)).toFixed(1)}`).join(' ');
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(parseDay(p.d).getTime()).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
   const best = lowerBetter ? Math.min(...ys) : Math.max(...ys);
   return `<svg viewBox="0 0 ${W} ${H}" class="spark"><path d="${path}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    ${pts.map((p) => `<circle cx="${X(parseDay(p.d).getTime()).toFixed(1)}" cy="${(H - Y(p.v)).toFixed(1)}" r="${p.v === best ? 5 : 3.5}" fill="${p.v === best ? '#f5c76b' : '#1b1e2c'}" stroke="#f5c76b" stroke-width="2"/>`).join('')}</svg>`;
+    ${pts.map((p) => `<circle cx="${X(parseDay(p.d).getTime()).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${p.v === best ? 5 : 3.5}" fill="${p.v === best ? '#f5c76b' : '#1b1e2c'}" stroke="#f5c76b" stroke-width="2"/>`).join('')}</svg>`;
 }
 function viewProgress() {
   const mine = S.records.filter((r) => r.user_id === S.me.id && visTest(testById(r.test_id)));
@@ -461,7 +461,10 @@ function foundPBs() {
 function viewRank() {
   const used = S.tests.filter((t) => visTest(t) && S.records.some((r) => r.test_id === t.id));
   if (!used.length) return `<h1>Ranking</h1><div class="card empty">Todavía nadie ha registrado marcas.</div>`;
-  if (!S.rankTest || !used.find((t) => t.id === S.rankTest)) S.rankTest = used[0].id;
+  const rankCats = REC_CATS.filter((c) => used.some((x) => recCatT(x) === c));
+  if (!S.rankCat || !rankCats.includes(S.rankCat)) S.rankCat = rankCats[0];
+  const cat = S.rankCat;
+  if (!S.rankTest || !used.find((t) => t.id === S.rankTest && recCatT(t) === cat)) S.rankTest = used.find((t) => recCatT(t) === cat).id;
   const t = testById(S.rankTest);
   const rows = [...bests().values()].filter((r) => r.test_id === t.id)
     .sort((a, b) => (t.lower_is_better ? a.value - b.value : b.value - a.value));
@@ -472,7 +475,8 @@ function viewRank() {
       <div class="pv">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="ppace">${paceOf(t, r.value)}</div>` : ''}<div class="pdate">${shortDate(r.day)}</div><div class="block">${medalB([2, 1, 3][i])}</div></div>` : '<div class="pod empty"></div>').join('');
   const gap = (r) => { const d = Math.abs(Number(r.value) - Number(lead.value)); return d ? `+${fmtVal(d, t.kind === 'time' ? 'time' : t.kind)}` : ''; };
   return `<h1>Ranking</h1><p class="sub">La mejor marca de cada uno. Que empiece el pique.</p>
-    <div class="chips">${used.map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    ${rankCats.length > 1 ? `<div class="dd"><button class="dd-b" data-act="rank-open">${esc(cat)}<span class="dd-c">▾</span></button>${S.rankOpen ? `<div class="dd-bg" data-act="rank-open"></div><div class="dd-m">${rankCats.map((c) => `<button class="dd-o ${c === cat ? 'on' : ''}" data-act="rank-cat" data-c="${c}">${c}<small>${used.filter((x) => recCatT(x) === c).length}</small></button>`).join('')}</div>` : ''}</div>` : ''}
+    <div class="chips">${used.filter((x) => recCatT(x) === cat).map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
     <div class="podium">${podium}</div>
     ${rows.length > 3 ? `<div class="card">${rows.slice(3).map((r, i) => `
       <div class="rank-row"><div class="pos">${i + 4}</div><div class="rav">${avatarOf(r.user_id)}</div>
@@ -561,7 +565,7 @@ function openTest(testId) {
   const hist = S.records.filter((r) => r.user_id === S.me.id && r.test_id === testId);
   const best = bests(S.me.id).get(`${S.me.id}|${testId}`);
   const bg = sheet(`<h3>${esc(t.name)}</h3><p class="muted small">Mejor marca: <b style="color:var(--ink)">${fmtVal(best.value, t.kind)}</b> · ${hist.length} registro${hist.length > 1 ? 's' : ''}</p>
-    ${chartSVG(hist, t)}
+    ${hist.length >= 2 ? `<div class="pg">${sparkline([...hist].sort((a, b) => a.day.localeCompare(b.day)).map((r) => ({ d: r.day, v: Number(r.value) })), t.lower_is_better)}<div class="pg-f"><span>Más arriba = mejor</span><span>Mejor: <b>${fmtVal(best.value, t.kind)}</b></span></div></div>` : ''}
     <h2>Historial</h2>
     <div class="card">${[...hist].reverse().map((r) => `<div class="rank-row"><div class="grow"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? ` <span class="muted small">${paceOf(t, r.value)}</span>` : ''}${r.id === best.id ? ' <span class="pill">PB</span>' : ''}<div class="muted small">${shortDate(r.day)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button class="link" data-del="${r.id}" style="color:var(--muted)">Borrar</button></div>`).join('')}</div>
     <button class="btn block ghost" id="add-here">+ Añadir marca de ${esc(t.name)}</button>`);
@@ -576,7 +580,7 @@ function openTest(testId) {
 }
 
 function openItemForm(day) {
-  const bg = sheet(`<h3>Nuevo entreno</h3><p class="muted small" style="text-transform:capitalize">${esc(niceDate(day))}</p>
+  const bg = sheet(`<h3>Nuevo entreno</h3><p class="muted small" class="cap1">${esc(niceDate(day))}</p>
     <label>Qué toca</label><input id="i-title" placeholder="Ej.: Rodaje suave 8 km">
     <label>Tipo</label><select id="i-kind"><option value="entreno">Entreno</option><option value="carrera">Carrera</option><option value="test">Test de récord</option><option value="descanso">Descanso</option></select>
     <label>Detalles (opcional)</label><textarea id="i-det" rows="3" placeholder="Series, ritmos, estaciones…"></textarea>
@@ -697,8 +701,8 @@ function viewSes() {
     <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
-    ${groups.length ? groups.map((g) => `<h2 style="text-transform:capitalize">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 55</p>`;
+    ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 56</p>`;
 }
 
 function openSessionForm() {
@@ -1459,6 +1463,8 @@ $app.addEventListener('click', async (e) => {
   if (a === 'next-quote') { S.qOff++; render(); }
   if (a === 'home-day') { S.homeDay = el.dataset.d; render(); if (navigator.vibrate) navigator.vibrate(8); }
   if (a === 'rank-pick') { S.rankTest = Number(el.dataset.id); render(); }
+  if (a === 'rank-open') { S.rankOpen = !S.rankOpen; render(); }
+  if (a === 'rank-cat') { S.rankCat = el.dataset.c; S.rankTest = null; S.rankOpen = false; render(); }
   if (a === 'rec-cat') { S.recCat = el.dataset.c; S.recOpen = false; render(); window.scrollTo(0, 0); }
   if (a === 'rec-open') { S.recOpen = !S.recOpen; render(); }
   if (a === 'new-item') openItemForm(S.selDay);
