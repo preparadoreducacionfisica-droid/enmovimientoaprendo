@@ -761,7 +761,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 103</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 104</p>`;
 }
 
 function openSessionForm() {
@@ -1689,7 +1689,7 @@ $app.addEventListener('click', async (e) => {
     const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: r0.day, hora: r0.hora, title: r0.title, note: (r0.note || '').split(/\s+·\s+|\s+con\s+/i)[0].trim() || null }).select().single();
     if (error) return toast('No se pudo guardar'); S.retos.push(data); if (navigator.vibrate) navigator.vibrate(12); toast('¡Te has apuntado!'); render(); }
   if (a === 'reto-del') { const id = Number(el.dataset.id), r = S.retos.find((x) => x.id === id); if (!r) return; S.retos = S.retos.filter((x) => x.id !== id); render(); let undo = false;
-    toastAction('Reto quitado', 'Deshacer', () => { undo = true; S.retos.push(r); S.retos.sort((a2, b2) => a2.day.localeCompare(b2.day)); render(); });
+    toastAction('Te has desapuntado', 'Deshacer', () => { undo = true; S.retos.push(r); S.retos.sort((a2, b2) => a2.day.localeCompare(b2.day)); render(); });
     setTimeout(async () => { if (undo) return; const { error } = await sb.from('retos').delete().eq('id', id); if (error) { S.retos.push(r); render(); toast('No se pudo borrar'); } }, 5200); }
   if (a === 'go-admin') { document.querySelector('.sheet-bg.st-sheet')?.remove(); S.tab = 'admin'; render(); window.scrollTo(0, 0); }
   if (a === 'stat-tab') { S.statTab = el.dataset.k; render(); window.scrollTo(0, 0); }
@@ -1862,7 +1862,7 @@ function viewRetos() {
       <div class="rth-t">${esc(r0.title)}</div>${r0.note ? `<div class="rth-n">${esc(r0.note)}</div>` : ''}
       <div class="rth-d">${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div>
       <div class="rt-cnt big" data-cd="${at(hero)}">${cdText(at(hero))}</div>
-      ${people(hero)}${retoLast(r0)}</div>`; })() : `<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>Sin retos a la vista</b><span>Apunta tu próxima carrera o competición y verás la cuenta atrás.</span></div>`;
+      ${people(hero)}${retoLast(r0)}<button class="rt-out" data-act="reto-del" data-id="${me.id}">Desapuntarme de este reto</button></div>`; })() : `<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>Sin retos a la vista</b><span>Apunta tu próxima carrera o competición y verás la cuenta atrás.</span></div>`;
   const mini = (g, join) => { const r0 = g.list[0], d = parseDay(g.day), c = colors(g), n = days(g.day);
     return `<div class="rtc" style="${c.st}" ${join ? '' : `data-act="reto-focus" data-k="${esc(g.k)}"`}>
       <div class="rtc-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span></div>

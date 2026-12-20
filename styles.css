@@ -1227,3 +1227,5 @@ nav.tabs .tabs-in, nav.tabs > div { backdrop-filter: blur(22px) saturate(1.4); -
 .vol-d.up { color: var(--gold) !important; } .vol-d.down { color: var(--ice) !important; }
 .rth { background: radial-gradient(110% 80% at var(--gx, 20%) var(--gy, 0%), color-mix(in srgb, var(--c1) 26%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--c2) 32%, #0b0c12), #090a10 72%) !important;
   border-color: color-mix(in srgb, var(--c1) 30%, rgba(255,255,255,.06)) !important; box-shadow: 0 26px 50px -22px rgba(0,0,0,.9), 0 0 40px -20px color-mix(in srgb, var(--c1) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.1) !important; }
+.rt-out { display: block; margin: 14px auto 0; padding: 8px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.25); color: rgba(255,255,255,.7); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.rt-out:active { color: #e8a06a; border-color: rgba(232,160,106,.5); }
