@@ -733,7 +733,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 78</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 79</p>`;
 }
 
 function openSessionForm() {
@@ -901,7 +901,7 @@ function openSummary(x, fresh) {
         ${x.rpe ? `<div class="sx-rpe">${rpeBadge(x.rpe)}<span>RPE</span></div>` : ''}</div>
       <div class="sx-title">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> recorridos` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
+      ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
       <div class="sx-motiv">${motiv}</div>
     </div>
