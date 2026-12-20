@@ -267,11 +267,14 @@ function newPlanBlock(today) {
     <div class="np-b"><button class="btn" data-act="np-see">Ver en Agenda</button><button class="btn ghost" data-act="np-ok">Entendido</button></div></div>`;
 }
 function todoBlock(today) {
-  const L = (S.todos || []).filter((t) => t.day === today || !t.done);
+  const L = (S.todos || []).filter((t) => t.day === today || (t.day < today && !t.done));
+  const next = (S.todos || []).filter((t) => t.day > today && !t.done).sort((a, b) => a.day.localeCompare(b.day));
+  const tom = addDays(today, 1), dl = (d) => (d === tom ? 'Mañana' : parseDay(d).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }));
   const done = L.filter((t) => t.done).length;
   return `<div class="td"><div class="td-h"><b>Mis tareas de hoy</b>${L.length ? `<span>${done}/${L.length}</span>` : ''}</div>
     ${L.length ? `<div class="td-bar"><i style="width:${(done / L.length) * 100}%"></i></div>` : ''}
     ${L.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}${t.day < today ? '<em>de antes</em>' : ''}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}
+    ${next.length ? `<div class="td-nx"><div class="td-nh">Próximas</div>${next.slice(0, 6).map((t) => `<div class="td-r td-f"><span class="td-dl cap1">${dl(t.day)}</span><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">✕</button></div>`).join('')}</div>` : ''}
     <form class="td-add" data-form="todo"><input id="td-in" placeholder="Añadir tarea…" maxlength="120" autocomplete="off"><button type="submit" aria-label="Añadir">${ms('plus')}</button></form></div>`;
 }
 
@@ -725,7 +728,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('trophy')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:#fc4c02">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="card empty" style="margin-top:16px">Aún no has registrado sesiones.</div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 64</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 65</p>`;
 }
 
 function openSessionForm() {
@@ -918,7 +921,7 @@ function openSummary(x, fresh) {
     $ai.disabled = true; $ai.innerHTML = 'Corrigiendo…';
     try {
       const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
-        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, text: `Fecha: ${x.day}. ${(bg.querySelector('#sum-fixtxt')?.value || '').trim() || d.title || ''}${x.note ? '. ' + x.note : ''}` }) });
+        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())} (${new Date().toLocaleDateString('es-ES', { weekday: 'long' })}).`, text: `Fecha: ${x.day}. ${(bg.querySelector('#sum-fixtxt')?.value || '').trim() || d.title || ''}${x.note ? '. ' + x.note : ''}` }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error);
       const raw = j.result; let arr = JSON.parse(raw.slice(raw.search(/[\[{]/), Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}')) + 1));
       if (!Array.isArray(arr)) arr = [arr];
@@ -950,8 +953,9 @@ Tipos posibles y campos:
 - AMRAP: {"tipo":"amrap","fecha":"AAAA-MM-DD","minutos":15,"rondas":6,"reps":12,"trabajo":"..."}
 - Fuerza u otro: {"tipo":"fuerza","fecha":"AAAA-MM-DD","titulo":"Sentadilla 5x5 a 100 kg","minutos":60}
 - Marca o récord: {"tipo":"marca","fecha":"AAAA-MM-DD","prueba":"5K","resultado":"18:13"}
+- Tarea o cosa que tengo que hacer (NO es un entreno: grabar, reunión, entrevista, llamada, recado, «tengo que…», «apúntame…»): {"tipo":"tarea","fecha":"AAAA-MM-DD","texto":"Grabación de anuncios de 10:00 a 13:00"}  (una tarea por cosa; incluye la hora en el texto si la digo)
 
-Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
+Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Respeta las fechas relativas: «mañana» = hoy + 1 día, «pasado mañana» = hoy + 2, «el lunes/martes…» = el próximo día con ese nombre, «ayer» = hoy − 1. Si hablo de algo que voy a hacer en el futuro y no es un entreno, es una tarea. Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
 
 JERGA (el audio puede venir mal transcrito, interprétalo):
 - «EMOM», «emon», «e-mom», «em-om», «cada minuto» → tipo emom con cada=1. «E2MOM», «E3MOM», «cada 2/3/4 minutos» → emom con cada=2/3/4. Ej.: «EMOM cada 4 minutos durante 32 minutos» → cada 4, minutos 32, rondas 8. «8 rondas cada 4 minutos» → cada 4, rondas 8, minutos 32.
@@ -1032,7 +1036,7 @@ function openAIPaste() {
     try {
       const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 75000);
       const r = await fetch('/api/ai', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` },
-        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())}.`, ...payload }) });
+        body: JSON.stringify({ prompt: AI_PROMPT + `\n\nHoy es ${iso(new Date())} (${new Date().toLocaleDateString('es-ES', { weekday: 'long' })}).`, ...payload }) });
       clearTimeout(timer);
       const j = await r.json().catch(() => ({ error: r.status === 413 ? 'El archivo es demasiado grande. Prueba con un audio más corto.' : 'Error del servidor (' + r.status + ')' }));
       if (!r.ok) { const e = new Error(j.error || 'Error'); e.retry = j.retry; throw e; }
@@ -1083,6 +1087,8 @@ function openAIPaste() {
       let arr; try { arr = JSON.parse(raw.slice(a, b + 1)); } catch { return (err.textContent = 'No entiendo el texto. Pega la respuesta de la IA tal cual.'); }
       if (!Array.isArray(arr)) arr = [arr];
       items = arr.map((o) => {
+        if (String(o.tipo).toLowerCase() === 'tarea') { const txt = String(o.texto || o.titulo || o.nota || '').trim(); if (!txt) return null; const day = /^\d{4}-\d{2}-\d{2}$/.test(o.fecha || '') ? o.fecha : iso(new Date());
+          return { kind: 'tarea', day, text: txt.slice(0, 120), icon: '✓', label: `Tarea · ${txt} · ${niceDate(day)}` }; }
         if (String(o.tipo).toLowerCase() === 'marca') {
           let test = S.tests.find((x) => x.name.toLowerCase() === String(o.prueba || '').toLowerCase());
           return { kind: 'marca', o, test, label: ` ${o.prueba}: ${o.resultado}${test ? '' : ' (prueba nueva)'}` };
@@ -1090,12 +1096,13 @@ function openAIPaste() {
         const ses = aiToSession(o); if (!ses) return null;
         return { kind: 'ses', ses, icon: (STYPES[ses.type] || {}).icon || '', label: `${sessionTitle(ses)} · ${niceDate(ses.day)}` };
       }).filter(Boolean);
-      if (!items.length) return (err.textContent = 'No he encontrado entrenos ni marcas.');
+      if (!items.length) return (err.textContent = 'No he encontrado entrenos, marcas ni tareas.');
       bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${i.icon ? `<span class="rl-i" style="width:28px;height:28px;margin-right:8px">${i.icon}</span>` : ''}${esc(i.label)}</div>`).join('')}</div>`;
       bg.querySelector('#ai-go').textContent = `Guardar ${items.length}`; return;
     }
     let ok = 0, lastSes = null;
     for (const i of items) {
+      if (i.kind === 'tarea') { const { data, error } = await sb.from('todos').insert({ user_id: S.me.id, day: i.day, text: i.text }).select().single(); if (!error && data) { (S.todos = S.todos || []).push(data); ok++; } continue; }
       if (i.kind === 'ses') { const { data, error } = await sb.from('sessions').insert(i.ses).select().single(); if (!error) { S.sessions.unshift(data); lastSes = data; ok++; } }
       else {
         let test = i.test;
