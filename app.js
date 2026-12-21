@@ -763,7 +763,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 109</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 110</p>`;
 }
 
 function openSessionForm() {
@@ -2422,7 +2422,7 @@ async function loadCarreras() {
 const carOf = (id) => (S.carreras || []).find((z) => z.id === id);
 const myMark = (c) => (S.marcas || []).find((m) => m.carrera_id === c.id && m.user_id === S.me?.id)?.estado;
 const norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+20\d\d$/, '').trim();
-function carRetos(c) { return c.day ? (S.retos || []).filter((r) => r.day === c.day && norm(r.title) === norm(c.title)) : []; }
+function carRetos(c) { if (!c.day) return []; const e = c.end_day || c.day, t = norm(c.title); return (S.retos || []).filter((r) => { const u = norm(r.title); return r.day >= c.day && r.day <= e && (u === t || u.includes(t) || t.includes(u)); }); }
 function carJoined(c) { return carRetos(c).some((r) => r.user_id === S.me?.id) || myMark(c) === 'inscrito'; }
 function distB(c) {
   const t = `${c.distance || ''} ${c.title}`, B = new Set();
