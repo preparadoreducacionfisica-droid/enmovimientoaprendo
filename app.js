@@ -763,7 +763,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 114</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 115</p>`;
 }
 
 function openSessionForm() {
@@ -2416,7 +2416,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('#stp-open')) o
 
 // ---------- Próximas carreras (catálogo) ----------
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const CK = { Hyrox: ['🏋️', 'HYROX', '#f5c76b', '#d9893a'], 'Hybrid Day': ['🔥', 'Hybrid Day', '#d3b4ff', '#7c5cd6'], DEKA: ['💥', 'DEKA', '#ff9c8a', '#c2412d'], Popular: ['🏃', 'Carrera popular', '#a9bde2', '#2a3a63'], '5K': ['⚡', '5K', '#9fe3c0', '#2f9e74'], '10K': ['🚀', '10K', '#8fd3ff', '#2a6fa8'], '15K': ['🏅', '15K', '#c3cdea', '#46557a'], 'Media maratón': ['🏆', 'Media maratón', '#f2c46d', '#8a6a2a'], 'Maratón': ['🏆', 'Maratón', '#ffd27a', '#a0661c'], Trail: ['⛰️', 'Trail', '#c9d99a', '#5d7330'], 'Triatlón': ['🚴', 'Triatlón y duatlón', '#7fe0e0', '#1f7f86'], 'San Silvestre': ['🎅', 'San Silvestre', '#ff9aa8', '#b23a4a'], Ultrafondo: ['💪', 'Ultrafondo', '#ffb08a', '#a8471f'], Otros: ['✨', 'Otras', '#9fe3c0', '#2f9e74'] };
+const CK = { Hyrox: ['🏋️', 'HYROX', '#f5c76b', '#d9893a'], 'Hybrid Day': ['🔥', 'Hybrid Day', '#d3b4ff', '#7c5cd6'], DEKA: ['🟡', 'DEKA', '#ffd36b', '#b8860b'], 'Hybrid Race': ['🔥', 'Hybrid Race', '#ffb08a', '#c2552d'], ATHX: ['🟣', 'ATHX', '#c9a8ff', '#6a3fc2'], Spartan: ['⚔️', 'Spartan Race', '#ff8a8a', '#a3262b'], OCR: ['🪖', 'Obstáculos (OCR)', '#b8c99a', '#56662f'], CrossFit: ['🏋️', 'CrossFit y funcional', '#9fd8e0', '#2a6f78'], Popular: ['🏃', 'Carrera popular', '#a9bde2', '#2a3a63'], '5K': ['⚡', '5K', '#9fe3c0', '#2f9e74'], '10K': ['🚀', '10K', '#8fd3ff', '#2a6fa8'], '15K': ['🏅', '15K', '#c3cdea', '#46557a'], 'Media maratón': ['🏆', 'Media maratón', '#f2c46d', '#8a6a2a'], 'Maratón': ['🏆', 'Maratón', '#ffd27a', '#a0661c'], Trail: ['⛰️', 'Trail', '#c9d99a', '#5d7330'], 'Triatlón': ['🚴', 'Triatlón y duatlón', '#7fe0e0', '#1f7f86'], 'San Silvestre': ['🎅', 'San Silvestre', '#ff9aa8', '#b23a4a'], Ultrafondo: ['💪', 'Ultrafondo', '#ffb08a', '#a8471f'], Ciclismo: ['🚴', 'Ciclismo', '#9fe0b8', '#2a7a4f'], Otros: ['✨', 'Otras', '#9fe3c0', '#2f9e74'] };
 const ck = (k) => CK[k] || CK.Otros;
 const MARCAS = [['favorito', '★', 'Favorita'], ['interesado', '👀', 'Me interesa'], ['inscrito', '✓', 'Inscrito'], ['completado', '🏁', 'Completada'], ['descartado', '✕', 'Descartada']];
 const mk = (e) => MARCAS.find((m) => m[0] === e);
@@ -2446,10 +2446,10 @@ function carRange(c, long) {
   return b.getMonth() === a.getMonth() ? `Del ${a.getDate()} al ${b.getDate()} de ${MES[a.getMonth()]} de ${a.getFullYear()}` : `Del ${a.getDate()} de ${MES[a.getMonth()]} al ${b.getDate()} de ${MES[b.getMonth()]} de ${b.getFullYear()}`;
 }
 function carFilter(L) {
-  const F = S.cf = S.cf || { k: '', pais: 'España', ciudad: '', mes: '', dist: '', marca: '' };
+  const F = S.cf = S.cf || { k: '', pais: 'ES+AD', ciudad: '', mes: '', dist: '', marca: '' };
   return L.filter((c) => { const m = myMark(c);
     if (F.marca ? (F.marca === 'retos' ? !carJoined(c) : m !== F.marca) : m === 'descartado') return false;
-    if (F.k && c.kind !== F.k) return false; if (F.pais && c.country !== F.pais) return false; if (F.ciudad && c.city !== F.ciudad) return false;
+    if (F.k && c.kind !== F.k) return false; if (F.pais && (F.pais === 'ES+AD' ? !['España', 'Andorra'].includes(c.country) : c.country !== F.pais)) return false; if (F.ciudad && c.city !== F.ciudad) return false;
     if (F.mes && (c.day ? parseDay(c.day).getMonth() + 1 : c.mes) !== Number(F.mes)) return false;
     if (F.dist && !distB(c).has(F.dist)) return false; return true; });
 }
@@ -2467,7 +2467,7 @@ function carCard(c) {
   const meta = [c.country !== 'España' ? `${c.city}, ${c.country}` : c.city, c.hora, n == null ? null : n <= 0 ? 'en curso' : n === 1 ? 'mañana' : `en ${n} días`].filter(Boolean).map(esc).join(' · ');
   const d = c.day ? parseDay(c.day) : null;
   return `<div class="car ${pend ? 'pend' : ''} ${m === 'descartado' ? 'off' : ''}" style="--c1:${c1};--c2:${c2}" data-car="${c.id}">
-    <div class="car-d">${pend ? `<b class="sm">${c.mes ? SH[c.mes - 1] : '—'}</b><span>${c.mes ? 'aprox.' : 'sin fecha'}</span>` : `<b>${carRange(c)}</b><span>${SH[d.getMonth()]}</span>`}</div>
+    <div class="car-d" ${c.day ? `data-act="car-day" data-d="${c.day}"` : ''}>${pend ? `<b class="sm">${c.mes ? SH[c.mes - 1] : '—'}</b><span>${c.mes ? 'aprox.' : 'sin fecha'}</span>` : `<b>${carRange(c)}</b><span>${SH[d.getMonth()]}</span>`}</div>
     <div class="car-b"><div class="car-k"><em>${em}</em>${esc(lab)}${c.distance && !['5K', '10K', '15K'].includes(c.distance) ? ` · ${esc(c.distance)}` : ''}${c.fecha_estado === 'provisional' ? '<u class="car-tag">Provisional</u>' : ''}${pend ? '<u class="car-tag pd">Pendiente</u>' : ''}</div>
       <b>${esc(c.title)}</b><span>${meta}</span>
       ${who.length || joined ? `<div class="car-who">${joined ? '<i class="car-in">En tus retos</i>' : ''}${who.slice(0, 4).map((p) => `<i class="car-av" title="${esc(p.name)}">${esc((p.name || '?')[0])}</i>`).join('')}${who.length ? `<small>${esc(who.map((p) => p.name.split(' ')[0]).slice(0, 2).join(' y '))}${who.length > 2 ? ` +${who.length - 2}` : ''}</small>` : ''}</div>` : ''}</div>
@@ -2475,16 +2475,16 @@ function carCard(c) {
 }
 function viewCarreras() {
   if (!S.carreras) { loadCarreras().then(() => { if (S.retoSeg === 'car') render(); }); return '<div class="muted" style="padding:30px 0;text-align:center">Cargando carreras…</div>'; }
-  const ALL = S.carreras; S.cf = S.cf || { k: '', pais: 'España', ciudad: '', mes: '', dist: '', marca: '' };
+  const ALL = S.carreras; S.cf = S.cf || { k: '', pais: 'ES+AD', ciudad: '', mes: '', dist: '', marca: '' };
   const kinds = Object.keys(CK).filter((k) => ALL.some((c) => c.kind === k));
   const paises = [...new Set(ALL.map((c) => c.country))].sort((a, b) => (a === 'España' ? -1 : b === 'España' ? 1 : a.localeCompare(b)));
-  const ciudades = [...new Set(ALL.filter((c) => !S.cf.pais || c.country === S.cf.pais).map((c) => c.city).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const ciudades = [...new Set(ALL.filter((c) => !S.cf.pais || (S.cf.pais === 'ES+AD' ? ['España', 'Andorra'].includes(c.country) : c.country === S.cf.pais)).map((c) => c.city).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const list = carFilter(ALL), dated = list.filter((c) => c.day), pend = list.filter((c) => !c.day);
   const byM = {}; dated.forEach((c) => { const k = c.day.slice(0, 7); (byM[k] = byM[k] || []).push(c); });
   const pm = {}; pend.forEach((c) => { const k = c.mes || 13; (pm[k] = pm[k] || []).push(c); });
-  const any = Object.entries(S.cf).some(([k, v]) => (k === 'pais' ? v !== 'España' : v));
+  const any = Object.entries(S.cf).some(([k, v]) => (k === 'pais' ? v !== 'ES+AD' : v));
   return `<div class="chips car-f"><button class="chip ${!S.cf.k ? 'on' : ''}" data-act="car-k" data-k="">Todas</button>${kinds.map((k) => `<button class="chip ${S.cf.k === k ? 'on' : ''}" data-act="car-k" data-k="${esc(k)}">${ck(k)[0]} ${esc(ck(k)[1])}</button>`).join('')}</div>
-    <div class="cf-row">${cfSel('pais', 'País', paises.map((x) => [x, x]), 'Todos los países')}${cfSel('ciudad', 'Ciudad', ciudades.map((x) => [x, x]), 'Todas las ciudades')}${cfSel('mes', 'Mes', MES.map((x, i) => [String(i + 1), x[0].toUpperCase() + x.slice(1)]), 'Todos los meses')}${cfSel('dist', 'Distancia', ['5K', '10K', '15K', 'Media maratón', 'Maratón', 'Ultra (+42K)'].map((x) => [x, x]), 'Todas las distancias')}${cfSel('marca', 'Mis marcas', [...MARCAS.map((x) => [x[0], `${x[1]} ${x[2]}s`.replace('Me interesas', 'Me interesan').replace('Inscritos', 'Inscritas')]), ['retos', 'En mis retos']], 'Sin filtro')}${any ? '<button class="cf-x" data-act="car-reset">Limpiar</button>' : ''}</div>
+    <div class="cf-row">${cfSel('pais', 'País', [['ES+AD', 'España y Andorra'], ...paises.map((x) => [x, x])], 'Todos los países')}${cfSel('ciudad', 'Ciudad', ciudades.map((x) => [x, x]), 'Todas las ciudades')}${cfSel('mes', 'Mes', MES.map((x, i) => [String(i + 1), x[0].toUpperCase() + x.slice(1)]), 'Todos los meses')}${cfSel('dist', 'Distancia', ['5K', '10K', '15K', 'Media maratón', 'Maratón', 'Ultra (+42K)'].map((x) => [x, x]), 'Todas las distancias')}${cfSel('marca', 'Mis marcas', [...MARCAS.map((x) => [x[0], `${x[1]} ${x[2]}s`.replace('Me interesas', 'Me interesan').replace('Inscritos', 'Inscritas')]), ['retos', 'En mis retos']], 'Sin filtro')}${any ? '<button class="cf-x" data-act="car-reset">Limpiar</button>' : ''}</div>
     <div class="car-cnt"><b>${dated.length}</b> con fecha${pend.length ? ` · <b>${pend.length}</b> pendientes` : ''}</div>
     ${!list.length ? '<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>Nada con estos filtros</b><span>Prueba a quitar alguno.</span></div>' : ''}
     ${Object.keys(byM).map((k) => `<div class="hx-dl car-mh">${MES[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}<span>${byM[k].length}</span></div>${byM[k].map(carCard).join('')}`).join('')}
@@ -2500,9 +2500,9 @@ function openCarrera(id) {
   const row = (k, v) => (v ? `<div class="cd-r"><span>${k}</span><b>${esc(v)}</b></div>` : '');
   const bg = sheet(`<div class="cd" style="--c1:${c1};--c2:${c2}">
     <div class="cd-h"><div class="cd-ic">${em}</div><div><div class="car-k" style="margin:0">${esc(lab)}</div><h2>${esc(c.title)}</h2><div class="cd-dt">${carRange(c, true)} <u class="cd-st ${est[1]}">${est[0]}</u></div></div></div>
-    <div class="cd-g">${row('Lugar', [c.city, c.country].filter(Boolean).join(', '))}${row('Sede', c.info)}${row('Zona', c.zona)}${row('Distancia', c.distance)}${row('Hora (local)', c.hora)}</div>
+    <div class="cd-g">${row('Lugar', [c.city, c.country].filter(Boolean).join(', '))}${row('Sede', c.info)}${row('Zona', c.zona)}${row(['DEKA', 'Spartan', 'OCR', 'Hybrid Race', 'ATHX'].includes(c.kind) ? 'Formato' : 'Distancia', c.distance)}${row('Hora (local)', c.hora)}</div>
     ${c.note ? `<p class="cd-n">${esc(c.note)}</p>` : ''}
-    ${H.length ? `<div class="hx-dl" style="margin:16px 2px 8px">Franjas de salida · provisionales</div><div class="cd-t"><div class="cd-tr hd"><span>Día</span><span>Open Men</span><span>Doubles Mixed</span></div>${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.open || '—')}</span><span>${esc(h.mixed || '—')}</span></div>`; }).join('')}</div>` : ''}
+    ${H.length && H[0].t ? `<div class="hx-dl" style="margin:16px 2px 8px">Horarios por modalidad · hora local</div><div class="cd-t">${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr g2"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.t)}</span><span>${esc(h.h || 'Pendiente')}</span></div>`; }).join('')}</div><p class="muted small" style="margin:6px 2px 0">Sujetos a cambios. Se actualizan cuando salen las tandas.</p>` : ''}${H.length && !H[0].t ? `<div class="hx-dl" style="margin:16px 2px 8px">Franjas de salida · provisionales</div><div class="cd-t"><div class="cd-tr hd"><span>Día</span><span>Open Men</span><span>Doubles Mixed</span></div>${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.open || '—')}</span><span>${esc(h.mixed || '—')}</span></div>`; }).join('')}</div>` : ''}
     <div class="hx-dl" style="margin:16px 2px 8px">Tu marca</div>
     <div class="cd-mk">${MARCAS.map((x) => `<button class="${m === x[0] ? 'on' : ''}" data-mk="${x[0]}"><em>${x[1]}</em>${x[2]}</button>`).join('')}</div>
     ${who.length ? `<div class="hx-dl" style="margin:16px 2px 8px">Del grupo</div><div class="cd-g">${who.map(([n, t]) => row(n, t)).join('')}</div>` : ''}
@@ -2551,8 +2551,9 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act^="car-"], [data-car]'); if (!t || t.closest('.sheet')) return;
   const a = t.dataset.act;
   if (a === 'car-k') { S.cf.k = t.dataset.k; render(); return; }
-  if (a === 'car-reset') { S.cf = { k: '', pais: 'España', ciudad: '', mes: '', dist: '', marca: '' }; render(); return; }
+  if (a === 'car-reset') { S.cf = { k: '', pais: 'ES+AD', ciudad: '', mes: '', dist: '', marca: '' }; render(); return; }
   if (a === 'car-pend') { S.carPend = !S.carPend; render(); return; }
+  if (a === 'car-day') { e.stopPropagation(); openCarDay(t.dataset.d); return; }
   if (a === 'car-mark') { e.stopPropagation(); openMarkMenu(Number(t.dataset.id), t); return; }
   if (!a && t.dataset.car) openCarrera(Number(t.dataset.car));
 });
@@ -2640,4 +2641,12 @@ function openAddLaps(x) {
     const i = S.sessions.findIndex((z) => z.id === x.id); if (i >= 0) S.sessions[i] = ins.data; else S.sessions.unshift(ins.data);
     bg.remove(); toast(laps.length ? 'Parciales guardados' : 'Parciales quitados'); render(); if (laps.length) setTimeout(() => openLaps(ins.data), 120);
   };
+}
+
+function openCarDay(day) {
+  const L = (S.carreras || []).filter((c) => c.day && c.day <= day && (c.end_day || c.day) >= day);
+  const d = parseDay(day);
+  const bg = sheet(`<div class="sx-type">Ese día</div><h2 class="cdt" style="margin:2px 0 14px">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}</h2>
+    <p class="muted small" style="margin:-8px 2px 12px">${L.length} ${L.length === 1 ? 'evento' : 'eventos'} en todo el mundo ese día</p><div class="cdd">${L.map(carCard).join('')}</div>`);
+  bg.querySelectorAll('.cdd [data-car]').forEach((el) => el.addEventListener('click', (e) => { const m = e.target.closest('[data-act="car-mark"]'); bg.remove(); if (m) openMarkMenu(Number(m.dataset.id)); else openCarrera(Number(el.dataset.car)); }));
 }

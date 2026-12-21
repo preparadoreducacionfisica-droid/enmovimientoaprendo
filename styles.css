@@ -1455,3 +1455,6 @@ nav.tabs button.on .i3d, nav.tabs button.on svg, nav.tabs button.on img { animat
 .lp-phi { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(242,196,109,.15); color: #f2c46d; } .lp-phi svg { width: 22px; height: 22px; }
 .lp-ph b { display: block; font-size: 14.5px; } .lp-ph small { display: block; font-size: 12px; color: rgba(255,255,255,.55); font-weight: 600; margin-top: 2px; }
 .lp-pv { margin-top: 8px; font-size: 13px; font-weight: 700; color: #f6d58f; } .lp-pv span { color: rgba(255,255,255,.5); font-weight: 600; }
+.cd-tr.g2 { grid-template-columns: 54px 1fr auto; } .cd-tr.g2 span:last-child { text-align: right; color: #f6d58f; font-weight: 700; }
+.car-d[data-act] { cursor: pointer; } .car-d[data-act]:active { transform: scale(.94); }
+.cdd .car-d { pointer-events: none; }
