@@ -763,7 +763,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 112</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 113</p>`;
 }
 
 function openSessionForm() {
@@ -1000,9 +1000,9 @@ function openSummary(x, fresh) {
 const AI_PROMPT = `Eres mi asistente de entrenamiento. Cuando te mande un audio, un texto o una captura (Strava, reloj, resultados de una carrera, foto de la pizarra del box…) con lo que he entrenado o una marca, saca tú los datos y respóndeme SOLO con un bloque JSON (sin explicaciones) con este formato: una lista de objetos.
 
 Tipos posibles y campos:
-- Rodaje o tirada larga: {"tipo":"rodaje" o "larga","fecha":"AAAA-MM-DD","km":10,"tiempo":"45:30"}
+- Rodaje o tirada larga: {"tipo":"rodaje" o "larga","fecha":"AAAA-MM-DD","km":10,"tiempo":"45:30","parciales":[{"km":1,"tiempo":"4:26","fc":143}]}  ("parciales" SOLO si en la imagen o el texto aparecen los tiempos de cada km o vuelta: uno por fila, en orden, con su distancia en km (el último puede ser 0.01), el TIEMPO de ese tramo (no el ritmo) y "fc" si salen las pulsaciones. Copia TODAS las filas, no resumas ni hagas la media).
 - Series: {"tipo":"series","fecha":"AAAA-MM-DD","series":8,"metros":400,"tiempos":["1:22","1:21"],"recuperacion":"90 s"}
-- Fartlek: {"tipo":"fartlek","fecha":"AAAA-MM-DD","km":8,"tiempo":"40:00","cambios":8,"estructura":"1' fuerte / 1' suave"}
+- Fartlek: {"tipo":"fartlek","fecha":"AAAA-MM-DD","km":8,"tiempo":"40:00","cambios":8,"estructura":"1' fuerte / 1' suave","parciales":[...]}  (parciales igual que en rodaje, si salen)
 - Entreno híbrido o circuito (estilo Hyrox: carrera + estaciones): {"tipo":"hibrido","fecha":"AAAA-MM-DD","nombre":"Simulacro","rondas":2,"bloques":["1 km run","30 sentadillas","500 m remo"],"tiempo":"38:20","km_carrera":3}
 - EMOM: {"tipo":"emom","fecha":"AAAA-MM-DD","cada":1,"minutos":20,"rondas":20,"trabajo":"12 wall balls + 10 burpees"}  ("cada" = cada cuántos minutos empieza una ronda; "minutos" = duración total; "rondas" = minutos ÷ cada, salvo que diga que hizo menos)
 - AMRAP: {"tipo":"amrap","fecha":"AAAA-MM-DD","minutos":15,"rondas":6,"reps":12,"trabajo":"..."}
@@ -1031,16 +1031,17 @@ MUY IMPORTANTE: usa solo los datos que yo diga o que salgan en la imagen; no inv
 Ejemplo: «hoy 10 minutos de calentamiento y luego 6 por 1000 a 3:45, 3:43, 3:44, 3:40, 3:41 y 3:38 con 2 minutos de descanso, muy cansado» →
 [{"tipo":"series","series":6,"metros":1000,"tiempos":["3:45","3:43","3:44","3:40","3:41","3:38"],"recuperacion":"2 min","sensacion":8,"nota":"10 min de calentamiento, muy cansado"}]`;
 
+function aiLaps(o) { const P = Array.isArray(o.parciales) ? o.parciales : Array.isArray(o.laps) ? o.laps : []; const L = P.map((l) => { const km = Number(String(l.km ?? 1).replace(',', '.')) || 1; const tx = String(l.tiempo ?? l.secs ?? '').trim(), mm = tx.match(/^(?:(\d+):)?(\d+):(\d{1,2}(?:[.,]\d+)?)$/); let secs = typeof l.tiempo === 'number' ? l.tiempo : mm ? (Number(mm[1] || 0) * 3600 + Number(mm[2]) * 60 + Number(mm[3].replace(',', '.'))) : Number(tx.replace(',', '.')) || 0; if (!(secs > 0) && l.ritmo) secs = parseVal(String(l.ritmo).replace(/[’'´]/g, ':').replace(/["”]/g, ''), 'time') * km; const hr = Math.round(Number(l.fc || l.hr)) || null; return secs > 0 ? (hr ? { km, secs: Math.round(secs), hr } : { km, secs: Math.round(secs) }) : null; }).filter(Boolean); return L.length >= 2 ? L : null; }
 function aiToSession(o) {
   const t = String(o.tipo || '').toLowerCase();
   const day = o.fecha || iso(new Date());
   const base = { user_id: S.me.id, day, rpe: o.sensacion ? Math.min(10, Math.max(1, Number(o.sensacion))) : null, note: o.nota || null };
-  if (t === 'rodaje' || t === 'larga' || t === 'tirada larga') return { ...base, type: t === 'rodaje' ? 'rodaje' : 'larga', data: { km: Number(String(o.km).replace(',', '.')), secs: parseVal(o.tiempo, 'time') } };
+  if (t === 'rodaje' || t === 'larga' || t === 'tirada larga') { const lp = aiLaps(o); return { ...base, type: t === 'rodaje' ? 'rodaje' : 'larga', data: { km: Number(String(o.km).replace(',', '.')), secs: parseVal(o.tiempo, 'time'), ...(lp ? { laps: lp } : {}) } }; }
   if (t === 'series') {
     const reps = Number(o.series), times = (Array.isArray(o.tiempos) ? o.tiempos : [o.tiempos]).map((x) => parseVal(x, 'time')).filter((x) => x > 0);
     return { ...base, type: 'series', data: { reps, dist: Number(o.metros), times: times.length === 1 && reps > 1 ? Array(reps).fill(times[0]) : times, rest: o.recuperacion || null } };
   }
-  if (t === 'fartlek') return { ...base, type: 'fartlek', data: { km: Number(String(o.km || '').replace(',', '.')) || null, secs: parseVal(o.tiempo, 'time') || null, changes: Number(o.cambios) || null, detail: o.estructura || null } };
+  if (t === 'fartlek') { const lp = aiLaps(o); return { ...base, type: 'fartlek', data: { km: Number(String(o.km || '').replace(',', '.')) || null, secs: parseVal(o.tiempo, 'time') || null, changes: Number(o.cambios) || null, detail: o.estructura || null, ...(lp ? { laps: lp } : {}) } }; }
   if (t === 'hibrido' || t === 'híbrido' || t === 'circuito') { const blocks = (o.bloques || []).map(String); const rounds = Number(o.rondas) || 1;
     return { ...base, type: 'hibrido', data: { name: o.nombre || null, rounds, secs: parseVal(o.tiempo, 'time') || null, blocks, km: Number(o.km_carrera) || runKm(blocks) * rounds || null } }; }
   if (t === 'emom') { const every = Number(o.cada) || 1, min = Number(o.minutos) || every * (Number(o.rondas) || 0);
@@ -2586,7 +2587,7 @@ const LAPS_PROMPT = `Eres un lector de capturas de relojes deportivos y apps (Ap
 Extrae los PARCIALES de la carrera: cada kilómetro (o cada vuelta/lap si son vueltas) en orden.
 Devuelve SOLO un JSON válido, sin texto ni markdown: {"laps":[{"km":1,"secs":258,"hr":152}]}
 - km: distancia de ese tramo en kilómetros (1 para un km completo; el último puede ser parcial, p. ej. 0.01 o 0.21).
-- secs: duración de ese tramo en segundos. Si la captura solo da el ritmo (min/km), calcula secs = ritmo en segundos × km.
+- secs: duración de ese tramo en segundos (si pone 4:26.08, son 266). Copia TODAS las filas. Si la captura solo da el ritmo (min/km), calcula secs = ritmo en segundos × km.
 - hr: pulsaciones medias del tramo si aparecen; si no, omítelo.
 - No inventes tramos que no se vean. Si no hay parciales en la imagen, devuelve {"laps":[]}.`;
 function parseLapsText(t) {
