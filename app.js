@@ -254,7 +254,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
-          <circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/></svg>
+          <circle cx="64" cy="64" r="${R + 9}" class="tik"/><circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/>${pct > 0.02 ? `<circle cx="${(64 + R * Math.cos(2 * Math.PI * pct)).toFixed(1)}" cy="${(64 + R * Math.sin(2 * Math.PI * pct)).toFixed(1)}" r="7.5" class="dot"/>` : ''}</svg>
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
           ${kmPrevFull > 0 || kmPrev > 0 ? `<div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>` : `<div class="hx-delta up">${km > 0 ? '¡Semana en marcha!' : 'Semana por estrenar'}<small>la semana pasada no registraste km</small></div>`}
@@ -274,7 +274,8 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     ${newPlanBlock(today)}${todoBlock(today)}${stepsCard()}
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
-    ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
+    ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}
+    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>`;
 }
 
 function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
@@ -764,7 +765,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 119</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 120</p>`;
 }
 
 function openSessionForm() {
@@ -1894,8 +1895,8 @@ function viewRetos() {
 }
 // inclinación 3D al tocar la tarjeta principal
 document.addEventListener('pointermove', (e) => { const el = e.target.closest?.('[data-tilt]'); if (!el) return; const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
-  const k = el.dataset.tilt === 's' ? 0.35 : 1; el.style.transform = `perspective(900px) rotateX(${(-y * 8 * k).toFixed(2)}deg) rotateY(${(x * 10 * k).toFixed(2)}deg) translateZ(0)`; el.style.setProperty('--gx', `${(x + 0.5) * 100}%`); el.style.setProperty('--gy', `${(y + 0.5) * 100}%`); }, { passive: true });
-['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, (e) => { const el = e.target.closest?.('[data-tilt]'); if (el) el.style.transform = ''; }, { passive: true }));
+  const k = el.dataset.tilt === 's' ? 0.35 : 1; el.style.transform = `perspective(900px) rotateX(${(-y * 8 * k).toFixed(2)}deg) rotateY(${(x * 10 * k).toFixed(2)}deg) translateZ(0)`; el.style.setProperty('--gx', `${(x + 0.5) * 100}%`); el.style.setProperty('--tx', (x * 2).toFixed(3)); el.style.setProperty('--ty', (y * 2).toFixed(3)); el.style.setProperty('--gy', `${(y + 0.5) * 100}%`); }, { passive: true });
+['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, (e) => { const el = e.target.closest?.('[data-tilt]'); if (el) { el.style.transform = ''; el.style.setProperty('--tx', 0); el.style.setProperty('--ty', 0); } }, { passive: true }));
 function openRetoForm() {
   const bg = sheet(`<h3>Nuevo reto</h3>
     <label>Nombre</label><input id="rt-t" maxlength="80" placeholder="HYROX Madrid, 10K Roma…">
