@@ -1458,3 +1458,21 @@ nav.tabs button.on .i3d, nav.tabs button.on svg, nav.tabs button.on img { animat
 .cd-tr.g2 { grid-template-columns: 54px 1fr auto; } .cd-tr.g2 span:last-child { text-align: right; color: #f6d58f; font-weight: 700; }
 .car-d[data-act] { cursor: pointer; } .car-d[data-act]:active { transform: scale(.94); }
 .cdd .car-d { pointer-events: none; }
+/* ===== Navidad (hasta el 7 de enero) ===== */
+#xm-snow { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.sheet-bg { z-index: 60; }
+body.xmas::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(60% 38% at 0% 0%, rgba(178,34,52,.16), transparent 70%), radial-gradient(55% 34% at 100% 2%, rgba(30,140,90,.13), transparent 70%), radial-gradient(70% 30% at 50% 0%, rgba(242,196,109,.07), transparent 70%); }
+.xm-garland { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) - 4px); height: 30px; pointer-events: none; z-index: 30; }
+.xm-garland svg { position: absolute; inset: 0; width: 100%; height: 30px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.xm-garland i { position: absolute; width: 6px; height: 9px; margin-left: -3px; border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%; background: radial-gradient(circle at 35% 30%, #fff 0, var(--c) 40%, color-mix(in srgb, var(--c) 60%, #000) 100%); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--c) 70%, transparent), 0 0 22px 4px color-mix(in srgb, var(--c) 30%, transparent); animation: xmtw 2.4s ease-in-out infinite; animation-delay: var(--dl); transform-origin: top center; }
+.xm-garland i::before { content: ''; position: absolute; left: 1.5px; top: -3px; width: 4px; height: 4px; border-radius: 1px; background: #2c3326; }
+@keyframes xmtw { 0%, 100% { opacity: 1; filter: brightness(1.15); } 50% { opacity: .55; filter: brightness(.7); } }
+.hx-avw { position: relative; display: inline-grid; flex: none; overflow: visible !important; }
+.hx-hi > :not(.hx-av):not(.hx-avw) { overflow: hidden; text-overflow: ellipsis; }
+.xm-hat { position: absolute; width: 34px; height: 28px; left: 9px; top: -19px; transform: rotate(18deg); pointer-events: none; z-index: 2; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6));
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 56'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5a4e'/%3E%3Cstop offset='1' stop-color='%239e1424'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 44 C14 22 30 6 50 8 C58 9 62 16 60 22 C50 18 40 24 36 44 Z' fill='url(%23r)'/%3E%3Crect x='4' y='40' width='40' height='11' rx='5.5' fill='%23f6f1e7'/%3E%3Ccircle cx='60' cy='22' r='6' fill='%23f6f1e7'/%3E%3C/svg%3E"); }
+.hc.hc-xmas { background: linear-gradient(135deg, rgba(178,34,52,.22), rgba(30,140,90,.18)) !important; border-color: rgba(255,120,110,.35) !important; color: #ffe3d6 !important; }
+/* toque de escarcha en la tarjeta principal */
+body.xmas .hx { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 30px 60px -30px rgba(178,34,52,.35) !important; }
+body.xmas #app { padding-top: calc(34px + var(--safe-t)); }
+@media (prefers-reduced-motion: reduce) { .xm-garland i { animation: none; } }

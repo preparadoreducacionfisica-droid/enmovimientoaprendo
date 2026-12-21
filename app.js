@@ -1,6 +1,9 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
+function xmasNow(d = new Date()) { const m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 1) || (m === 1 && day <= 7); }
+const XMAS = (() => { try { const f = new URLSearchParams(location.search).get('xmas'); if (f === '1') return true; if (f === '0') return false; } catch {} return xmasNow(); })();
+const snowOn = () => { try { return localStorage.getItem('ema-snow') !== '0' && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } };
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $app = document.getElementById('app');
 // ---------- Iconos propios (SVG, sin emojis) ----------
@@ -247,7 +250,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
+      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -763,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 115</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 116</p>`;
 }
 
 function openSessionForm() {
@@ -1254,7 +1257,7 @@ function openSettings() {
     </div>
     <div id="st-err" class="err"></div>
     <button class="btn block big" id="st-save">Guardar cambios</button>
-    <div class="st-box" style="margin-top:14px"><button class="st-row" id="st-steps"><span style="color:#fff">Pasos del iPhone</span><span class="muted">${stepsLast() ? 'Conectado ›' : 'Conectar ›'}</span></button></div>
+    ${XMAS ? `<div class="st-box" style="margin-top:14px"><button class="st-row" id="st-snow"><span style="color:#fff">❄️ Nieve navideña</span><span class="muted">${snowOn() ? 'Activada' : 'Desactivada'}</span></button></div>` : ''}<div class="st-box" style="margin-top:14px"><button class="st-row" id="st-steps"><span style="color:#fff">Pasos del iPhone</span><span class="muted">${stepsLast() ? 'Conectado ›' : 'Conectar ›'}</span></button></div>
     ${me.is_admin ? `<div class="st-box" style="margin-top:14px"><button class="st-row" data-act-admin="1" id="st-admin"><span style="color:#fff">Cargar planes</span><span class="muted">›</span></button></div>` : ''}`);
   bg.classList.add('st-sheet'); document.body.classList.add('st-open');
   new MutationObserver((m, o) => { if (!bg.isConnected) { document.body.classList.remove('st-open'); o.disconnect(); } }).observe(document.body, { childList: true });
@@ -2085,7 +2088,7 @@ function amrapLadder(x) {
 
 // ---------- Celebraciones: confeti, mejor marca y tarjeta para compartir ----------
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-function confetti({ count = 140, power = 1, colors = ['#f8d58a', '#f2c46d', '#d9963f', '#fff3d6', '#ffffff', '#b9c6e4', '#8a5a22'], y = 0.35 } = {}) {
+function confetti({ count = 140, power = 1, colors = XMAS ? ['#f8d58a', '#f2c46d', '#e2483d', '#b8242f', '#2fa36b', '#ffffff', '#fff3d6'] : ['#f8d58a', '#f2c46d', '#d9963f', '#fff3d6', '#ffffff', '#b9c6e4', '#8a5a22'], y = 0.35 } = {}) {
   if (reduceMotion()) return;
   const cv = document.createElement('canvas'); cv.className = 'cfx'; const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; document.body.appendChild(cv);
@@ -2262,6 +2265,7 @@ function hoyChips() {
   if (st >= 2 && !/días seguidos/.test(warmLine())) out.push(`<span class="hc hc-fire">${li('fire')}<b>${st}</b> días seguidos</span>`);
   const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
   if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`; out.push(`<button class="hc hc-reto" data-tab="retos">${li('target')}${esc(r.title)} · <b data-cds="${at}">${cdShort(at)}</b></button>`); }
+  if (XMAS) { const xc = xmasCount(); if (xc) out.push(`<span class="hc hc-xmas">${esc(xc)}</span>`); }
   return out.length ? `<div class="hcs">${out.join('')}</div>` : '';
 }
 function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m).padStart(2, '0')}m`; }
@@ -2331,7 +2335,7 @@ function checkNewBadges() {
 
 
 // ---------- Calidez: saludo por la hora y frase según tu día ----------
-function greetWord() { const h = new Date().getHours(); return h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
+function greetWord() { const xg = xmasGreet(); if (xg) return xg; const h = new Date().getHours(); return h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
 function warmLine() {
   const today = iso(new Date()), done = (S.sessions || []).some((x) => x.day === today), st = streakDays();
   const plan = (S.plan || []).filter((i) => i.day === today && !i.done && i.kind !== 'descanso');
@@ -2650,3 +2654,54 @@ function openCarDay(day) {
     <p class="muted small" style="margin:-8px 2px 12px">${L.length} ${L.length === 1 ? 'evento' : 'eventos'} en todo el mundo ese día</p><div class="cdd">${L.map(carCard).join('')}</div>`);
   bg.querySelectorAll('.cdd [data-car]').forEach((el) => el.addEventListener('click', (e) => { const m = e.target.closest('[data-act="car-mark"]'); bg.remove(); if (m) openMarkMenu(Number(m.dataset.id)); else openCarrera(Number(el.dataset.car)); }));
 }
+
+// ---------- Navidad: nieve y ambiente hasta el 7 de enero ----------
+function xmasGreet() {
+  if (!XMAS) return null; const d = new Date(), m = d.getMonth() + 1, day = d.getDate(), h = d.getHours();
+  if (m === 12 && day === 24 && h >= 17) return 'Feliz Nochebuena'; if (m === 12 && day === 25) return 'Feliz Navidad';
+  if (m === 12 && day === 31 && h >= 17) return 'Feliz Nochevieja'; if (m === 1 && day === 1) return 'Feliz Año Nuevo';
+  if (m === 1 && day === 5 && h >= 17) return 'Feliz noche de Reyes'; if (m === 1 && day === 6) return 'Feliz Día de Reyes'; return null;
+}
+function xmasCount() {
+  const t = new Date(); t.setHours(0, 0, 0, 0); const y = t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear();
+  const L = [[new Date(y, 11, 24), 'Nochebuena'], [new Date(y, 11, 25), 'Navidad'], [new Date(y, 11, 31), 'Nochevieja'], [new Date(y + 1, 0, 6), 'Reyes']];
+  const n = L.find(([d]) => d >= t); if (!n) return null; const k = Math.round((n[0] - t) / 864e5);
+  return k === 0 ? `🎄 Hoy es ${n[1]}` : `🎄 ${k === 1 ? 'Mañana' : `Faltan ${k} días para`} ${k === 1 ? 'es ' + n[1] : n[1]}`;
+}
+function xmasGarland() {
+  if (document.querySelector('.xm-garland')) return; const g = document.createElement('div'); g.className = 'xm-garland'; g.setAttribute('aria-hidden', 'true');
+  const N = 15, W = 400, cols = ['#ff5a4e', '#f2c46d', '#3fd18a', '#fff4d6', '#ff5a4e', '#7fb6ff'];
+  const pts = Array.from({ length: N }, (_, i) => { const x = 6 + (i * (W - 12)) / (N - 1), seg = (i % 5) / 4, y = 6 + Math.sin(seg * Math.PI) * 14; return [x, y]; });
+  let path = `M0 4`; for (let i = 0; i < 3; i++) { const x0 = i * W / 3, x1 = (i + 1) * W / 3; path += ` Q ${(x0 + x1) / 2} 34 ${x1} 4`; }
+  g.innerHTML = `<svg viewBox="0 0 ${W} 40" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="rgba(30,40,30,.9)" stroke-width="1.6"/></svg>${Array.from({ length: 18 }, (_, i) => { const x = (i + 0.5) / 18, seg = (x * 3) % 1, y = (4 + 60 * seg * (1 - seg)) * 0.75; return `<i style="left:${(x * 100).toFixed(2)}%;top:${y.toFixed(1)}px;--c:${cols[i % cols.length]};--dl:${(i * 0.37 % 2.4).toFixed(2)}s"></i>`; }).join('')}`;
+  document.body.appendChild(g);
+}
+function startSnow() {
+  if (!XMAS || !snowOn() || document.getElementById('xm-snow')) return;
+  const c = document.createElement('canvas'); c.id = 'xm-snow'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
+  const ctx = c.getContext('2d'); let W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1), sy = scrollY, px = 0, tpx = 0;
+  const fit = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  fit(); addEventListener('resize', fit, { passive: true });
+  // tres capas de profundidad: lejos (pequeña, lenta), media y cerca (grande, desenfocada, rápida)
+  const layers = [{ n: 34, r: [0.6, 1.3], v: [12, 22], a: 0.35, par: 0.05, blur: 0 }, { n: 22, r: [1.4, 2.4], v: [22, 38], a: 0.6, par: 0.15, blur: 0 }, { n: 8, r: [2, 2.8], v: [38, 56], a: 0.32, par: 0.35, blur: 1 }];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const F = []; layers.forEach((L, li) => { for (let i = 0; i < L.n; i++) F.push({ li, x: Math.random() * W, y: Math.random() * H, r: rnd(...L.r), v: rnd(...L.v), ph: Math.random() * 6.28, sw: rnd(8, 22) }); });
+  const sprite = (r, blur) => { const s = document.createElement('canvas'), k = Math.ceil(r * 4); s.width = s.height = k * 2; const g = s.getContext('2d'), gr = g.createRadialGradient(k, k, 0, k, k, k); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(blur ? 0.25 : 0.4, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, k * 2, k * 2); return s; };
+  const SP = [sprite(1.3, 0), sprite(2.4, 0), sprite(2.8, 1)];
+  addEventListener('pointermove', (e) => { tpx = (e.clientX / (W || 1) - 0.5) * 2; }, { passive: true });
+  let last = performance.now(), on = true, t = 0;
+  const loop = (now) => {
+    if (!document.getElementById('xm-snow')) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    if (on && !document.hidden) {
+      const dy = scrollY - sy; sy = scrollY; px += (tpx - px) * 0.04; ctx.clearRect(0, 0, W, H);
+      for (const f of F) { const L = layers[f.li]; f.y += f.v * dt - dy * L.par; f.x += Math.sin(t * 0.8 + f.ph) * f.sw * dt * 0.6 + 6 * dt;
+        if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; } if (f.y < -12) f.y = H + 8; if (f.x > W + 10) f.x = -10;
+        const s = SP[f.li], k = f.r * 4 * (s.width / 2) / (layers[f.li].r[1] * 4); ctx.globalAlpha = L.a; ctx.drawImage(s, f.x + px * 10 * (f.li + 1) - k, f.y - k, k * 2, k * 2); }
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function stopSnow() { document.getElementById('xm-snow')?.remove(); }
+if (XMAS) { document.body.classList.add('xmas'); xmasGarland(); setTimeout(startSnow, 600); }
+document.addEventListener('click', (e) => { if (!e.target.closest('#st-snow')) return; const on = !snowOn(); try { localStorage.setItem('ema-snow', on ? '1' : '0'); } catch {} if (on) startSnow(); else stopSnow(); const m = e.target.closest('#st-snow').querySelector('.muted'); if (m) m.textContent = on ? 'Activada' : 'Desactivada'; toast(on ? 'Nieve activada ❄️' : 'Nieve desactivada'); });
