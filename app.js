@@ -766,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 117</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 118</p>`;
 }
 
 function openSessionForm() {
@@ -2688,12 +2688,12 @@ function startSnow() {
   fit(); addEventListener('resize', fit, { passive: true });
   // tres capas de profundidad: lejos (pequeña, lenta), media y cerca (grande, desenfocada, rápida)
   const slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.55 : 1;
-  const layers = [{ n: 46, r: [1, 1.8], v: [14, 24], a: 0.55, par: 0.05, blur: 0 }, { n: 30, r: [1.8, 3], v: [26, 42], a: 0.85, par: 0.15, blur: 0 }, { n: 12, r: [3, 4.2], v: [44, 64], a: 0.7, par: 0.35, blur: 1 }];
+  const layers = [{ n: 26, r: [0.8, 1.4], v: [12, 20], a: 0.45, par: 0.05, blur: 0 }, { n: 14, r: [1.4, 2.2], v: [20, 32], a: 0.6, par: 0.15, blur: 0 }, { n: 5, r: [2.6, 3.4], v: [30, 44], a: 0.5, par: 0.3, blur: 1 }];
   const rnd = (a, b) => a + Math.random() * (b - a);
   const F = []; layers.forEach((L, li) => { for (let i = 0; i < L.n; i++) F.push({ li, x: Math.random() * W, y: Math.random() * H, r: rnd(...L.r), v: rnd(...L.v), ph: Math.random() * 6.28, sw: rnd(8, 22) }); });
   const crystal = (r) => { const s = document.createElement('canvas'), k = Math.ceil(r * 4); s.width = s.height = k * 2; const g = s.getContext('2d'); g.translate(k, k); g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = k * 0.35; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineCap = 'round'; g.lineWidth = Math.max(1, k * 0.09); const R = k * 0.62; for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.moveTo(0, -R * 0.55); g.lineTo(R * 0.22, -R * 0.75); g.moveTo(0, -R * 0.55); g.lineTo(-R * 0.22, -R * 0.75); g.stroke(); } return s; };
   const sprite = (r, blur) => { const s = document.createElement('canvas'), k = Math.ceil(r * 4); s.width = s.height = k * 2; const g = s.getContext('2d'), gr = g.createRadialGradient(k, k, 0, k, k, k); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(blur ? 0.25 : 0.4, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, k * 2, k * 2); return s; };
-  const SP = [sprite(1.8, 0), sprite(3, 0), crystal(4.2)];
+  const SP = [sprite(1.4, 0), sprite(2.2, 0), crystal(3.4)];
   addEventListener('pointermove', (e) => { tpx = (e.clientX / (W || 1) - 0.5) * 2; }, { passive: true });
   let last = performance.now(), on = true, t = 0;
   const loop = (now) => {

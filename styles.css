@@ -1459,7 +1459,8 @@ nav.tabs button.on .i3d, nav.tabs button.on svg, nav.tabs button.on img { animat
 .car-d[data-act] { cursor: pointer; } .car-d[data-act]:active { transform: scale(.94); }
 .cdd .car-d { pointer-events: none; }
 /* ===== Navidad (hasta el 7 de enero) ===== */
-#xm-snow { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+#xm-snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+body.xmas #app { position: relative; z-index: 1; }
 .sheet-bg { z-index: 60; }
 body.xmas::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(60% 38% at 0% 0%, rgba(178,34,52,.16), transparent 70%), radial-gradient(55% 34% at 100% 2%, rgba(30,140,90,.13), transparent 70%), radial-gradient(70% 30% at 50% 0%, rgba(242,196,109,.07), transparent 70%); }
 .xm-garland { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) - 4px); height: 30px; pointer-events: none; z-index: 30; }
@@ -1491,4 +1492,4 @@ body.xmas #app { padding-top: calc(34px + var(--safe-t)); }
 .xmb i::after { content: ''; position: absolute; left: 5px; top: 4px; width: 7px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.7); filter: blur(.6px); transform: rotate(-30deg); }
 @keyframes xmswing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
 /* manto de nieve al pie de la pantalla */
-body.xmas::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; z-index: 1; background: radial-gradient(80% 60% at 20% 110%, rgba(235,242,255,.16), transparent 70%), radial-gradient(70% 55% at 80% 115%, rgba(235,242,255,.13), transparent 70%); }
+body.xmas::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; z-index: 0; background: radial-gradient(80% 60% at 20% 110%, rgba(235,242,255,.16), transparent 70%), radial-gradient(70% 55% at 80% 115%, rgba(235,242,255,.13), transparent 70%); }
