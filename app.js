@@ -1,10 +1,10 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 function xmasNow(d = new Date()) { const m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 1) || (m === 1 && day <= 7); }
 const XMAS = (() => { try { const f = new URLSearchParams(location.search).get('xmas'); if (f === '1') return true; if (f === '0') return false; } catch {} return xmasNow(); })();
-const snowOn = () => { try { return localStorage.getItem('ema-snow') !== '0' && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } };
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const snowOn = () => { try { return localStorage.getItem('ema-snow') !== '0'; } catch { return true; } };
+let sb = null; // se carga en segundo plano para pintar antes
+const sbReady = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(({ createClient }) => (sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } })));
 const $app = document.getElementById('app');
 // ---------- Iconos propios (SVG, sin emojis) ----------
 const sv = (d, w = 2) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -250,7 +250,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
+      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>${XMAS ? xmasCard() : ''}
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -766,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 116</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 117</p>`;
 }
 
 function openSessionForm() {
@@ -1736,8 +1736,12 @@ async function start(session) {
   if (!document.querySelector('.sheet-bg')) render();
   setTimeout(showQuestion, 350);
 }
-sb.auth.getSession().then(({ data }) => start(data.session));
-sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); else if (session) S.session = session; if (ev === 'SIGNED_OUT') start(null); });
+// Pintado instantáneo con la última copia guardada, antes de que cargue la conexión
+(() => { try { const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)); const raw = k && JSON.parse(localStorage.getItem(k)); const u = raw?.user; if (!u) return;
+  const snap = JSON.parse(localStorage.getItem('ema-snap-' + u.id) || 'null'); if (!snap) return;
+  Object.assign(S, snap); S.session = { user: u, access_token: raw.access_token }; S.me = S.profiles.find((x) => x.id === u.id) || { id: u.id, name: '', is_admin: false }; render(); } catch {} })();
+sbReady.then(() => { sb.auth.getSession().then(({ data }) => start(data.session));
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); else if (session) S.session = session; if (ev === 'SIGNED_OUT') start(null); }); });
 
 // Actualizaciones automáticas: al volver a la app busca versión nueva y recarga sola
 // Bloquear zoom con dos dedos (iOS ignora user-scalable)
@@ -2683,25 +2687,39 @@ function startSnow() {
   const fit = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   fit(); addEventListener('resize', fit, { passive: true });
   // tres capas de profundidad: lejos (pequeña, lenta), media y cerca (grande, desenfocada, rápida)
-  const layers = [{ n: 34, r: [0.6, 1.3], v: [12, 22], a: 0.35, par: 0.05, blur: 0 }, { n: 22, r: [1.4, 2.4], v: [22, 38], a: 0.6, par: 0.15, blur: 0 }, { n: 8, r: [2, 2.8], v: [38, 56], a: 0.32, par: 0.35, blur: 1 }];
+  const slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.55 : 1;
+  const layers = [{ n: 46, r: [1, 1.8], v: [14, 24], a: 0.55, par: 0.05, blur: 0 }, { n: 30, r: [1.8, 3], v: [26, 42], a: 0.85, par: 0.15, blur: 0 }, { n: 12, r: [3, 4.2], v: [44, 64], a: 0.7, par: 0.35, blur: 1 }];
   const rnd = (a, b) => a + Math.random() * (b - a);
   const F = []; layers.forEach((L, li) => { for (let i = 0; i < L.n; i++) F.push({ li, x: Math.random() * W, y: Math.random() * H, r: rnd(...L.r), v: rnd(...L.v), ph: Math.random() * 6.28, sw: rnd(8, 22) }); });
+  const crystal = (r) => { const s = document.createElement('canvas'), k = Math.ceil(r * 4); s.width = s.height = k * 2; const g = s.getContext('2d'); g.translate(k, k); g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = k * 0.35; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineCap = 'round'; g.lineWidth = Math.max(1, k * 0.09); const R = k * 0.62; for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.moveTo(0, -R * 0.55); g.lineTo(R * 0.22, -R * 0.75); g.moveTo(0, -R * 0.55); g.lineTo(-R * 0.22, -R * 0.75); g.stroke(); } return s; };
   const sprite = (r, blur) => { const s = document.createElement('canvas'), k = Math.ceil(r * 4); s.width = s.height = k * 2; const g = s.getContext('2d'), gr = g.createRadialGradient(k, k, 0, k, k, k); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(blur ? 0.25 : 0.4, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, k * 2, k * 2); return s; };
-  const SP = [sprite(1.3, 0), sprite(2.4, 0), sprite(2.8, 1)];
+  const SP = [sprite(1.8, 0), sprite(3, 0), crystal(4.2)];
   addEventListener('pointermove', (e) => { tpx = (e.clientX / (W || 1) - 0.5) * 2; }, { passive: true });
   let last = performance.now(), on = true, t = 0;
   const loop = (now) => {
     if (!document.getElementById('xm-snow')) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (on && !document.hidden) {
       const dy = scrollY - sy; sy = scrollY; px += (tpx - px) * 0.04; ctx.clearRect(0, 0, W, H);
-      for (const f of F) { const L = layers[f.li]; f.y += f.v * dt - dy * L.par; f.x += Math.sin(t * 0.8 + f.ph) * f.sw * dt * 0.6 + 6 * dt;
+      for (const f of F) { const L = layers[f.li]; f.y += f.v * slow * dt - dy * L.par; if (f.li === 2) f.rot = (f.rot || 0) + dt * 0.6; f.x += Math.sin(t * 0.8 + f.ph) * f.sw * dt * 0.6 + 6 * dt;
         if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; } if (f.y < -12) f.y = H + 8; if (f.x > W + 10) f.x = -10;
-        const s = SP[f.li], k = f.r * 4 * (s.width / 2) / (layers[f.li].r[1] * 4); ctx.globalAlpha = L.a; ctx.drawImage(s, f.x + px * 10 * (f.li + 1) - k, f.y - k, k * 2, k * 2); }
+        const s = SP[f.li], k = f.r * 4 * (s.width / 2) / (layers[f.li].r[1] * 4); ctx.globalAlpha = L.a; const X = f.x + px * 10 * (f.li + 1); if (f.li === 2) { ctx.save(); ctx.translate(X, f.y); ctx.rotate(f.rot); ctx.drawImage(s, -k, -k, k * 2, k * 2); ctx.restore(); } else ctx.drawImage(s, X - k, f.y - k, k * 2, k * 2); }
     }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
 function stopSnow() { document.getElementById('xm-snow')?.remove(); }
-if (XMAS) { document.body.classList.add('xmas'); xmasGarland(); setTimeout(startSnow, 600); }
+if (XMAS) { document.body.classList.add('xmas'); xmasGarland(); startSnow(); }
 document.addEventListener('click', (e) => { if (!e.target.closest('#st-snow')) return; const on = !snowOn(); try { localStorage.setItem('ema-snow', on ? '1' : '0'); } catch {} if (on) startSnow(); else stopSnow(); const m = e.target.closest('#st-snow').querySelector('.muted'); if (m) m.textContent = on ? 'Activada' : 'Desactivada'; toast(on ? 'Nieve activada ❄️' : 'Nieve desactivada'); });
+
+function xmasCard() {
+  if (!S.me) return ''; const t = new Date(), y = t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear(), from = `${y}-12-01`, to = `${y + 1}-01-07`;
+  const L = (S.sessions || []).filter((x) => x.user_id === S.me.id && x.day >= from && x.day <= to);
+  const km = L.reduce((a, x) => a + (sesKm(x) || 0), 0), n = L.length;
+  const reyes = Math.max(0, Math.round((new Date(y + 1, 0, 6) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5));
+  const balls = [['#e2483d', '#7d0f1c', 18, '-1.6s'], ['#f2c46d', '#8a5a12', 50, '-0.4s'], ['#2fa36b', '#0d4a2c', 82, '-2.3s']];
+  return `<div class="xmc" data-tilt="s"><div class="xmc-bg"></div>
+    ${balls.map(([c1, c2, l, dl], i) => `<span class="xmb" style="--c1:${c1};--c2:${c2};left:${l}%;--len:${[26, 40, 20][i]}px;animation-delay:${dl}"><i></i></span>`).join('')}
+    <div class="xmc-in"><div class="xmc-k">✨ Reto de fiestas</div><div class="xmc-t">${km ? `<b data-cu>${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b> km` : 'Empieza tu reto'}</div>
+      <div class="xmc-s">${n ? `${n} ${n === 1 ? 'entreno' : 'entrenos'} desde el 1 de diciembre` : 'Cada entreno de estas fiestas suma aquí'}${reyes ? ` · ${reyes} ${reyes === 1 ? 'día' : 'días'} para Reyes` : ' · ¡Hoy es Reyes!'}</div></div></div>`;
+}
