@@ -765,7 +765,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 120</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 121</p>`;
 }
 
 function openSessionForm() {
@@ -2670,7 +2670,7 @@ function xmasCount() {
   const t = new Date(); t.setHours(0, 0, 0, 0); const y = t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear();
   const L = [[new Date(y, 11, 24), 'Nochebuena'], [new Date(y, 11, 25), 'Navidad'], [new Date(y, 11, 31), 'Nochevieja'], [new Date(y + 1, 0, 6), 'Reyes']];
   const n = L.find(([d]) => d >= t); if (!n) return null; const k = Math.round((n[0] - t) / 864e5);
-  return k === 0 ? `🎄 Hoy es ${n[1]}` : `🎄 ${k === 1 ? 'Mañana' : `Faltan ${k} días para`} ${k === 1 ? 'es ' + n[1] : n[1]}`;
+  return k === 0 ? `🎄 Hoy es ${n[1]}` : k === 1 ? `🎄 Mañana, ${n[1]}` : `🎄 ${n[1]} en ${k} días`;
 }
 function xmasGarland() {
   if (document.querySelector('.xm-garland')) return; const g = document.createElement('div'); g.className = 'xm-garland'; g.setAttribute('aria-hidden', 'true');
