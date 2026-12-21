@@ -750,7 +750,7 @@ function viewSes() {
     const title = x.type === 'fuerza' && !supersets(d.title) && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
     return `<div class="s3d" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}">
       <div class="s3d-ic">${t.icon}</div>
-      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(typeLabel(x, t))}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
+      <div class="grow" style="min-width:0"><div class="s3d-type">${esc(typeLabel(x, t))}${runLaps(x) ? '<span class="lp-dot">· por km</span>' : ''}</div><div class="s3d-title">${esc(runTitle(x) || title)}</div>${runStats(x)}${chips ? `<div class="bks">${chips}</div>` : ''}</div>
       <div class="s3d-side">${sesKm(x) ? `<b>${sesKm(x).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b><span>km</span>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}</b><span>min</span>` : ''}${x.rpe ? `<em>${rpeBadge(x.rpe)}</em>` : ''}</div></div>`; };
   return `<h1>Entrenos</h1>
     <div class="wk3d">
@@ -763,7 +763,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 111</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 112</p>`;
 }
 
 function openSessionForm() {
@@ -941,7 +941,9 @@ function openSummary(x, fresh) {
   const vol = pb.filter((b) => b.qty && (b.unit === 'm' || b.unit === 'km')).reduce((a, b) => a + (b.unit === 'km' ? b.qty * 1000 : b.qty) * rounds, 0);
   const reps = pb.filter((b) => b.qty && !b.unit).reduce((a, b) => a + b.qty * rounds, 0);
   const kmS = sesKm(x) || 0, motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión exigente y bien resuelta.' : ['rodaje', 'larga'].includes(x.type) && kmS >= 15 ? 'Tirada seria. Las piernas lo agradecerán en carrera.' : ['rodaje', 'larga'].includes(x.type) ? 'Kilómetros de base. Así se construye la forma.' : x.type === 'series' ? 'Calidad hecha. Esto es lo que te hace más rápido.' : vol || reps ? 'Trabajo hecho. Constancia por encima de intensidad.' : 'Un día más sumando. Sigue así.';
-  const bg = sheet(`<div class="sx-hero" style="--c:${t.color}">
+  const LP = runLaps(x), isRun = ['rodaje', 'larga', 'fartlek'].includes(x.type);
+  const lapStrip = LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<div class="sx-laps"><div class="sx-lstrip">${LP.map((l, i) => `<i class="${P[i] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[i] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></div>`; })() : '';
+  const bg = sheet(`<div class="sx-hero ${LP ? 'tap' : ''}" style="--c:${t.color}" ${LP ? 'role="button" tabindex="0"' : ''}>
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
         ${x.rpe ? `<div class="sx-rpe" title="Esfuerzo percibido"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" style="stroke-dasharray:${(x.rpe / 10 * 94.2).toFixed(1)} 94.2"/></svg><b>${x.rpe}</b><span>Esfuerzo</span></div>` : ''}</div>
       <div class="sx-title">${esc(head)}</div>
@@ -949,7 +951,9 @@ function openSummary(x, fresh) {
       ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
       <div class="sx-motiv">${motiv}</div>
+      ${lapStrip}
     </div>
+    ${isRun && !LP && x.user_id === S.me.id ? '<button class="sx-addlaps" id="sum-laps">+ Añadir ritmos por km <small>foto del reloj, Strava o a mano</small></button>' : ''}
     ${!x.rpe && x.user_id === S.me.id ? `<div class="sx-sec sx-rate"><div class="sx-h">¿Cómo te sentiste? <span>1 suave · 10 al límite</span></div><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<button data-r="${n}">${n}</button>`).join('')}</div></div>` : ''}
     ${blocksHtml}${bars}
     ${x.note ? `<div class="sx-sec"><div class="sx-h">Notas</div><div class="sx-note">${esc(x.note)}</div></div>` : ''}
@@ -959,6 +963,8 @@ function openSummary(x, fresh) {
   bg.querySelector('#sum-edit').onclick = () => { const f = bg.querySelector('.sx-fix'); f.hidden = !f.hidden; if (!f.hidden) { bg.querySelector('#sum-fixtxt').value = x.type === 'fuerza' ? d.title || '' : ''; bg.querySelector('#sum-fixtxt').focus(); } };
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
   bg.querySelector('#sum-share').onclick = () => shareFromSummary(bg, x);
+  if (LP) { const h = bg.querySelector('.sx-hero'); const go = (e) => { if (e.target.closest('button, .sx-rpe')) return; openLaps(x); }; h.addEventListener('click', go); h.addEventListener('keydown', (e) => { if (e.key === 'Enter') openLaps(x); }); }
+  bg.querySelector('#sum-laps')?.addEventListener('click', () => { bg.remove(); openAddLaps(x); });
   if (fresh) { bg.querySelector('.sx-hero')?.classList.add('pop'); setTimeout(() => confetti({ count: 110, power: .9 }), 250); haptic(20); }
   bg.querySelector('#sum-man').onclick = () => { bg.remove(); setTimeout(() => openEditSession(x), 60); };
   bg.querySelectorAll('.rate [data-r]').forEach((b) => b.onclick = async () => {
@@ -2550,3 +2556,87 @@ document.addEventListener('click', (e) => {
   if (!a && t.dataset.car) openCarrera(Number(t.dataset.car));
 });
 document.addEventListener('change', (e) => { const s = e.target.closest('select[data-cf]'); if (!s) return; S.cf[s.dataset.cf] = s.value; if (s.dataset.cf === 'pais') S.cf.ciudad = ''; render(); });
+
+// ---------- Ritmo por kilómetro (parciales de una sesión) ----------
+function runLaps(x) { const L = x?.data?.laps; return Array.isArray(L) && L.filter((l) => l.km > 0 && l.secs > 0).length >= 2 ? L.filter((l) => l.km > 0 && l.secs > 0) : null; }
+const paceTxt = (s) => fmtVal(Math.round(s), 'time');
+function openLaps(x) {
+  const L = runLaps(x); if (!L) return; const d = x.data || {};
+  const P = L.map((l) => l.secs / l.km), full = L.map((l, i) => [l, P[i], i]).filter(([l]) => l.km >= 0.5);
+  const ref = full.length ? full : L.map((l, i) => [l, P[i], i]);
+  const best = ref.reduce((a, b) => (b[1] < a[1] ? b : a)), worst = ref.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const tot = L.reduce((a, l) => a + l.secs, 0), km = L.reduce((a, l) => a + l.km, 0), avg = tot / km;
+  let acc = 0, h1 = 0, k1 = 0, h2 = 0, k2 = 0; L.forEach((l) => { const mid = acc + l.km / 2; if (mid <= km / 2) { h1 += l.secs; k1 += l.km; } else { h2 += l.secs; k2 += l.km; } acc += l.km; });
+  const p1 = k1 ? h1 / k1 : 0, p2 = k2 ? h2 / k2 : 0, diff = p2 - p1;
+  const sd = Math.sqrt(ref.reduce((a, [, p]) => a + (p - avg) ** 2, 0) / ref.length);
+  const reg = sd < 4 ? ['Muy regular', 'ok'] : sd < 9 ? ['Regular', 'mid'] : ['Irregular', 'bad'];
+  const lo = Math.min(...ref.map((r) => r[1])), hi = Math.max(...ref.map((r) => r[1]));
+  const hasHr = L.some((l) => l.hr);
+  let cum = 0;
+  sheet(`<div class="lp">
+    <div class="lp-h"><div class="sx-type">Ritmo por kilómetro</div><h2 class="cdt">${(d.km || km).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${fmtVal(d.secs || tot, 'time')}</h2><div class="muted">${esc(niceDate(x.day))} · media ${paceTxt(avg)}/km</div></div>
+    <div class="lp-k"><div><b>${paceTxt(best[1])}</b><span>Mejor · km ${best[2] + 1}</span></div><div><b>${paceTxt(worst[1])}</b><span>Más lento · km ${worst[2] + 1}</span></div><div><b class="${reg[1]}">${reg[0]}</b><span>±${Math.round(sd)} s/km</span></div></div>
+    <div class="lp-l">${L.map((l, i) => { cum += l.km; const p = P[i], w = l.km >= 0.5 ? 30 + 70 * (1 - (p - lo) / ((hi - lo) || 1)) : 18; const cls = i === best[2] ? 'best' : i === worst[2] && ref.length > 2 ? 'slow' : '';
+      return `<div class="lp-r ${cls}" style="--d:${i * 0.05}s"><span class="lp-n">${l.km >= 0.995 && l.km <= 1.005 ? Math.round(cum) : `${l.km.toLocaleString('es-ES', { maximumFractionDigits: 2 })} km`}</span><div class="lp-bar"><i style="width:${w.toFixed(0)}%"></i></div><b>${l.km >= 0.5 ? paceTxt(p) : fmtVal(l.secs, 'time')}</b>${hasHr ? `<em>${l.hr ? l.hr + ' ♥' : ''}</em>` : ''}</div>`; }).join('')}</div>
+    <div class="lp-sp ${diff < -1 ? 'lp-neg' : diff > 1 ? 'lp-pos' : ''}"><div><span>1.ª mitad</span><b>${paceTxt(p1)}</b></div><div class="lp-arr">${diff < -1 ? '↘' : diff > 1 ? '↗' : '→'}</div><div><span>2.ª mitad</span><b>${paceTxt(p2)}</b></div>
+      <p>${diff < -1 ? `Split negativo: la segunda mitad fue ${Math.round(-diff)} s/km más rápida.` : diff > 1 ? `La segunda mitad fue ${Math.round(diff)} s/km más lenta.` : 'Ritmo muy parejo en las dos mitades.'}</p></div>
+    ${x.user_id === S.me.id ? '<button class="cd-ed" id="lp-ed">Cambiar parciales</button>' : ''}</div>`).querySelector('#lp-ed')?.addEventListener('click', (e) => { e.target.closest('.sheet-bg').remove(); openAddLaps(x); });
+}
+const LAPS_PROMPT = `Eres un lector de capturas de relojes deportivos y apps (Apple Fitness/Salud, Strava, Garmin Connect, Coros, Polar, Suunto, Nike Run Club).
+Extrae los PARCIALES de la carrera: cada kilómetro (o cada vuelta/lap si son vueltas) en orden.
+Devuelve SOLO un JSON válido, sin texto ni markdown: {"laps":[{"km":1,"secs":258,"hr":152}]}
+- km: distancia de ese tramo en kilómetros (1 para un km completo; el último puede ser parcial, p. ej. 0.01 o 0.21).
+- secs: duración de ese tramo en segundos. Si la captura solo da el ritmo (min/km), calcula secs = ritmo en segundos × km.
+- hr: pulsaciones medias del tramo si aparecen; si no, omítelo.
+- No inventes tramos que no se vean. Si no hay parciales en la imagen, devuelve {"laps":[]}.`;
+function parseLapsText(t) {
+  const out = [];
+  String(t).split(/\n|;/).map((z) => z.trim()).filter(Boolean).forEach((ln) => {
+    const tok = ln.replace(/km\s*\d+\s*[:·-]?/i, '').match(/\d+(?:[.,]\d+)?(?::\d{1,2}){0,2}/g) || [];
+    let km = 1, tm = null, hr = null;
+    for (const k of tok) { if (k.includes(':')) { if (tm == null) tm = parseVal(k, 'time'); } else if (/[.,]/.test(k) && Number(k.replace(',', '.')) < 5 && tm == null) km = Number(k.replace(',', '.')); else if (tm != null && Number(k) >= 60 && Number(k) <= 230) hr = Number(k); }
+    if (tm > 0) out.push(hr ? { km, secs: tm, hr } : { km, secs: tm });
+  });
+  return out;
+}
+function openAddLaps(x) {
+  const d = x.data || {}, cur = (d.laps || []).map((l) => `${l.km !== 1 ? String(l.km).replace('.', ',') + ' ' : ''}${fmtVal(l.secs, 'time')}${l.hr ? ' ' + l.hr : ''}`).join('\n');
+  let laps = null;
+  const bg = sheet(`<h2 class="cdt" style="margin-bottom:4px">Ritmo por kilómetro</h2><p class="muted small" style="margin:0 0 14px">${(d.km || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${d.secs ? fmtVal(d.secs, 'time') : ''}</p>
+    <label class="lp-ph"><input type="file" accept="image/*" id="lp-file" hidden><span class="lp-phi">${G.camera || '📷'}</span><span><b>Subir captura de los parciales</b><small>Del reloj, Strava, Fitness o Garmin. La IA los lee.</small></span></label>
+    <div id="lp-st" class="muted small" style="min-height:18px;margin:8px 2px"></div>
+    <label>O escríbelos (uno por línea: tiempo de cada km; el último puede ser «0,01 0:04»)</label>
+    <textarea id="lp-txt" rows="6" placeholder="4:21&#10;4:24&#10;4:19&#10;4:27&#10;4:22&#10;0,01 0:04">${esc(cur)}</textarea>
+    <div id="lp-prev"></div><div id="lp-err" class="err"></div>
+    <button class="btn block big" id="lp-save" style="margin-top:12px">Guardar parciales</button>`);
+  const $t = bg.querySelector('#lp-txt'), $p = bg.querySelector('#lp-prev'), $e = bg.querySelector('#lp-err'), $st = bg.querySelector('#lp-st');
+  const prev = () => { laps = parseLapsText($t.value); const km = laps.reduce((a, l) => a + l.km, 0), tot = laps.reduce((a, l) => a + l.secs, 0);
+    $p.innerHTML = laps.length ? `<div class="lp-pv">${laps.length} tramos · ${km.toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${fmtVal(tot, 'time')}${d.secs && Math.abs(tot - d.secs) > 20 ? ` <span>(la sesión dice ${fmtVal(d.secs, 'time')})</span>` : ''}</div>` : ''; };
+  $t.addEventListener('input', prev); prev();
+  bg.querySelector('#lp-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return; $e.textContent = ''; const t0 = Date.now(); const tick = setInterval(() => { $st.textContent = `Leyendo la captura… ${Math.round((Date.now() - t0) / 1000)} s`; }, 400);
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+      const sc = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * sc; c.height = img.height * sc; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const media = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+      const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.session.access_token}` }, body: JSON.stringify({ prompt: LAPS_PROMPT, media, mime: 'image/jpeg' }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se pudo leer la captura');
+      const m = String(j.result || '').match(/\{[\s\S]*\}/); const L = m ? JSON.parse(m[0]).laps || [] : [];
+      if (!L.length) throw new Error('No he encontrado parciales en esa imagen. Prueba con la pantalla de «Parciales» o «Splits».');
+      $t.value = L.map((l) => `${Number(l.km) !== 1 ? String(Number(l.km)).replace('.', ',') + ' ' : ''}${fmtVal(Math.round(Number(l.secs)), 'time')}${l.hr ? ' ' + Math.round(l.hr) : ''}`).join('\n'); prev();
+      clearInterval(tick); $st.textContent = 'Listo: revisa los tiempos y guarda.';
+    } catch (er) { clearInterval(tick); $st.textContent = ''; $e.textContent = er.message || 'No se pudo leer la captura'; }
+    e.target.value = '';
+  };
+  bg.querySelector('#lp-save').onclick = async () => {
+    prev(); if (laps.length < 2 && $t.value.trim()) return ($e.textContent = 'Pon al menos dos tramos.');
+    const b = bg.querySelector('#lp-save'); b.disabled = true;
+    const nd = { ...d }; if (laps.length) nd.laps = laps; else delete nd.laps;
+    const { id, created_at, ...rest } = x;
+    const ins = await sb.from('sessions').insert({ ...rest, data: nd }).select().single();
+    if (ins.error) { b.disabled = false; return ($e.textContent = 'No se pudo guardar.'); }
+    await sb.from('sessions').delete().eq('id', x.id);
+    const i = S.sessions.findIndex((z) => z.id === x.id); if (i >= 0) S.sessions[i] = ins.data; else S.sessions.unshift(ins.data);
+    bg.remove(); toast(laps.length ? 'Parciales guardados' : 'Parciales quitados'); render(); if (laps.length) setTimeout(() => openLaps(ins.data), 120);
+  };
+}
