@@ -248,7 +248,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
       <h1 class="hx-hi"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
-    <div class="hx">
+    <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
           <circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/></svg>
@@ -260,7 +260,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
         </div>
       </div>
       <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
-        return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? '' : has ? 'gym' : ''}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
+        return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? 'km' : has ? 'gym' : 'z'}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
       <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
         ${selS.length ? selS.map(sCard).join('') : sel === today ? `<button class="hx-empty hx-go" data-act="ai-paste">Aún no has entrenado hoy · <b>Registrar</b></button>` : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
     </div>
@@ -516,7 +516,7 @@ function viewRank() {
   return `<h1>Ranking</h1><p class="sub">La mejor marca de cada uno. Que empiece el pique.</p>
     ${rankCats.length > 1 ? `<div class="dd"><button class="dd-b" data-act="rank-open">${esc(cat)}<span class="dd-c">▾</span></button>${S.rankOpen ? `<div class="dd-bg" data-act="rank-open"></div><div class="dd-m">${rankCats.map((c) => `<button class="dd-o ${c === cat ? 'on' : ''}" data-act="rank-cat" data-c="${c}">${c}<small>${used.filter((x) => recCatT(x) === c).length}</small></button>`).join('')}</div>` : ''}</div>` : ''}
     <div class="chips">${used.filter((x) => recCatT(x) === cat).map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    <div class="podium">${podium}</div>
+    <div class="podium" data-tilt="s">${podium}</div>${rows.length > 1 && rows.length <= 3 ? `<div class="pod-gap">${rows.slice(1).map((r) => `<div><span>${esc(nameOf(r.user_id).split(' ')[0])}</span><b>${gap(r)}</b><small>del primero</small></div>`).join('')}</div>` : ''}
     ${rows.length > 3 ? `<div class="card">${rows.slice(3).map((r, i) => `
       <div class="rank-row" data-act="rec-sp" data-id="${r.id}"><div class="pos">${i + 4}</div><div class="rav">${avatarOf(r.user_id)}</div>
         <div class="grow ${r.user_id === S.me.id ? 'me' : ''}">${esc(nameOf(r.user_id))}${r.user_id === S.me.id ? ' (tú)' : ''}<div class="muted small">${shortDate(r.day)}${r.splits ? ' <span class="sp-tag">⏱ Parciales</span>' : ''}</div></div>
@@ -756,14 +756,14 @@ function viewSes() {
     <div class="wk3d">
       <div class="wk-top"><div><div class="sv">${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })}<small> km</small></div><div class="sl">Esta semana</div></div>
         <div><div class="sv">${wk.length}</div><div class="sl">Sesiones</div></div><div><div class="sv sv-t">${(() => { const m = Math.round(mins || 0), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}min` : `${m}min`; })()}</div><div class="sl">Tiempo</div></div></div>
-      <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
+      <div class="wk-bars">${days.map((d, i) => `<div class="wb ${d === today ? 'today' : ''}"><i class="${perDay[i] ? '' : 'z'}" style="height:${perDay[i] ? Math.max(12, (perDay[i] / max) * 100) : 4}%"></i><span>${DOW[i]}</span></div>`).join('')}</div>
     </div>
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 110</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 111</p>`;
 }
 
 function openSessionForm() {
@@ -1882,7 +1882,7 @@ function viewRetos() {
 }
 // inclinación 3D al tocar la tarjeta principal
 document.addEventListener('pointermove', (e) => { const el = e.target.closest?.('[data-tilt]'); if (!el) return; const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
-  el.style.transform = `perspective(900px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg) translateZ(0)`; el.style.setProperty('--gx', `${(x + 0.5) * 100}%`); el.style.setProperty('--gy', `${(y + 0.5) * 100}%`); }, { passive: true });
+  const k = el.dataset.tilt === 's' ? 0.35 : 1; el.style.transform = `perspective(900px) rotateX(${(-y * 8 * k).toFixed(2)}deg) rotateY(${(x * 10 * k).toFixed(2)}deg) translateZ(0)`; el.style.setProperty('--gx', `${(x + 0.5) * 100}%`); el.style.setProperty('--gy', `${(y + 0.5) * 100}%`); }, { passive: true });
 ['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, (e) => { const el = e.target.closest?.('[data-tilt]'); if (el) el.style.transform = ''; }, { passive: true }));
 function openRetoForm() {
   const bg = sheet(`<h3>Nuevo reto</h3>

@@ -1386,3 +1386,35 @@ nav.tabs button.on .i3d, nav.tabs button.on svg, nav.tabs button.on img { animat
 .cd-f .fld { margin: 0; } .cd-f .fld span { display: block; margin: 12px 0 6px; } .cd-f .btn { margin-top: 16px; }
 @media (max-width: 380px) { .cd-mk button { font-size: 10px; } .cd-tr { grid-template-columns: 52px 1fr 1fr; font-size: 12px; } }
 .cd-h h2, .sheet h2.cdt { text-transform: none !important; letter-spacing: -.01em !important; color: #fff !important; -webkit-text-fill-color: #fff; background: none !important; font-size: 21px; }
+/* ===== Capa 3D ===== */
+/* Avatar del primero: monograma oscuro con aro dorado (antes dorado sobre dorado) */
+.pod.p1 .av:not(:has(img)) { background: radial-gradient(circle at 30% 25%, #3a3220, #14110a) !important; }
+/* Podio con volumen */
+.podium { perspective: 700px; transform-style: preserve-3d; transition: transform .25s ease; padding-top: 6px; }
+.pod .block { position: relative; overflow: visible !important; transform-origin: bottom; animation: podup .7s cubic-bezier(.2,.9,.25,1.15) both; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 10px 0 18px -12px rgba(255,255,255,.12), inset -12px 0 18px -10px rgba(0,0,0,.55), 0 22px 30px -16px rgba(0,0,0,.9) !important; }
+.pod .block::before { content: ''; position: absolute; left: 7%; right: 7%; top: -11px; height: 11px; border-radius: 10px 10px 2px 2px; background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06)); clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
+.pod.p1 .block::before { background: linear-gradient(180deg, rgba(255,226,160,.75), rgba(245,199,107,.25)); }
+.pod.p2 .block { animation-delay: .12s; } .pod.p1 .block { animation-delay: 0s; } .pod.p3 .block { animation-delay: .22s; }
+@keyframes podup { from { transform: scaleY(.05); opacity: 0; } to { transform: none; opacity: 1; } }
+.pod .av { position: relative; animation: podfloat 4s ease-in-out infinite; }
+.pod.p2 .av { animation-delay: -1.3s; } .pod.p3 .av { animation-delay: -2.6s; }
+@keyframes podfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.pod .block .md { box-shadow: 0 6px 14px -4px rgba(0,0,0,.8), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -3px 5px rgba(0,0,0,.35); }
+.pod-gap { display: flex; gap: 8px; margin: 4px 0 16px; }
+.pod-gap div { flex: 1; padding: 12px; border-radius: 16px; border: 1px solid var(--edge, rgba(255,255,255,.08)); background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); text-align: center; }
+.pod-gap span { display: block; font-size: 12px; color: rgba(255,255,255,.55); font-weight: 700; } .pod-gap b { display: block; font-size: 19px; margin: 2px 0; color: #fff; } .pod-gap small { font-size: 11px; color: rgba(255,255,255,.4); }
+/* Barras con volumen: tapa superior y brillo lateral */
+.hb i, .wb i { position: relative; box-shadow: inset 4px 0 6px -3px rgba(255,255,255,.35), inset -5px 0 7px -3px rgba(0,0,0,.45), 0 8px 14px -8px rgba(0,0,0,.8); }
+.hb i::before, .wb i::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 7px; border-radius: 9px 9px 50% 50% / 9px 9px 7px 7px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); pointer-events: none; }
+.hb i::after, .wb i::after { content: ''; position: absolute; left: 22%; width: 18%; top: 8px; bottom: 6px; border-radius: 4px; background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0)); pointer-events: none; }
+.hb i.z::before, .hb i.z::after, .wb i.z::before, .wb i.z::after { display: none; } .hb i.z, .wb i.z { box-shadow: none; }
+.hb.sel i:not(.z) { transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 6px 10px rgba(242,196,109,.35)); }
+/* Tarjeta principal de Hoy: brillo que sigue al dedo */
+.hx[data-tilt] { transition: transform .3s ease; transform-style: preserve-3d; }
+.hx[data-tilt]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255,255,255,.07), transparent 45%); }
+/* Carreras: bloque de fecha como taco de calendario */
+.car-d { position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 14px -8px rgba(0,0,0,.9); overflow: hidden; }
+.car-d::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: color-mix(in srgb, var(--c1) 70%, transparent); }
+.car-m { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 12px -6px rgba(0,0,0,.8); transition: transform .15s; } .car-m:active { transform: scale(.88); }
+@media (prefers-reduced-motion: reduce) { .pod .av, .pod .block { animation: none !important; } }
+.pod .block { margin-top: 14px; }
