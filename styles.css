@@ -1493,3 +1493,11 @@ body.xmas #app { padding-top: calc(34px + var(--safe-t)); }
 @keyframes xmswing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
 /* manto de nieve al pie de la pantalla */
 body.xmas::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; z-index: 0; background: radial-gradient(80% 60% at 20% 110%, rgba(235,242,255,.16), transparent 70%), radial-gradient(70% 55% at 80% 115%, rgba(235,242,255,.13), transparent 70%); }
+/* Inicio minimalista */
+.hcs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; } .hcs::-webkit-scrollbar { display: none; } .hcs .hc { flex: none; }
+.hx-acts.mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hx-acts.mini button { flex-direction: row !important; align-items: center !important; justify-content: center; gap: 8px; min-height: 0 !important; height: 54px; padding: 0 10px !important; border-radius: 18px !important; }
+.hx-acts.mini .tile3d { width: 28px !important; height: 28px !important; margin: 0 !important; flex: none; }
+.hx-acts.mini .tile3d img, .hx-acts.mini .tile3d .i3d { width: 28px !important; height: 28px !important; }
+.hx-acts.mini b { font-size: 14px !important; margin: 0 !important; }
+.hx-bars { height: 92px !important; margin-top: 12px !important; }

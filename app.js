@@ -250,7 +250,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>${XMAS ? xmasCard() : ''}
+      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -259,7 +259,6 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
         <div class="hx-side">
           ${kmPrevFull > 0 || kmPrev > 0 ? `<div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>` : `<div class="hx-delta up">${km > 0 ? '¡Semana en marcha!' : 'Semana por estrenar'}<small>la semana pasada no registraste km</small></div>`}
           <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${rpe ? `<div class="hx-rpe"><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
-          ${kmPrevFull > 0 ? `<div class="hx-goal">${Math.round((km / kmPrevFull) * 100)}% de tus ${fmt1(kmPrevFull)} km de la semana pasada</div>` : ''}
         </div>
       </div>
       <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
@@ -267,15 +266,14 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
       <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
         ${selS.length ? selS.map(sCard).join('') : sel === today ? `<button class="hx-empty hx-go" data-act="ai-paste">Aún no has entrenado hoy · <b>Registrar</b></button>` : `<div class="hx-empty">${sel > today ? 'Día por venir.' : 'Sin sesiones este día.'}</div>`}</div>
     </div>
-    <div class="hx-acts">
-      <button data-act="ai-paste"><span class="tile3d">${i3('mic')}</span><b>Registrar</b><small>voz, foto o texto</small></button>
-      <button data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear</b><small>entreno con IA</small></button>
-      <button data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>benchmarks</small></button>
+    <div class="hx-acts mini">
+      <button data-act="ai-paste"><span class="tile3d">${i3('mic')}</span><b>Registrar</b></button>
+      <button data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear</b></button>
+      <button data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b></button>
     </div>
     ${newPlanBlock(today)}${todoBlock(today)}${stepsCard()}
     <h2>Te toca hoy</h2>
     ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
-    <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}`;
 }
 
@@ -766,7 +764,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 118</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 119</p>`;
 }
 
 function openSessionForm() {
@@ -2215,7 +2213,8 @@ function deleteTodo(id) {
     clearTimeout(pressT); if (!row) return; const r = row; row = null; r.classList.remove('pressing');
     if (fired) { r._sup = true; return; }
     if (mode !== 'h') return; r._sup = true;
-    if (dx < -80) { haptic(15); r.style.transition = 'transform .2s ease-in, opacity .2s'; r.style.transform = 'translateX(-110%)'; r.style.opacity = '0';
+    if (dx < -80 && r.dataset.sw === 'ses') { reset(r); haptic(10); const id = Number(r.dataset.id), x = S.sessions.find((z) => z.id === id); toastAction(`¿Borrar ${x ? sessionTitle(x) : 'este entreno'}?`, 'Borrar', () => deleteSession(id)); }
+    else if (dx < -80) { haptic(15); r.style.transition = 'transform .2s ease-in, opacity .2s'; r.style.transform = 'translateX(-110%)'; r.style.opacity = '0';
       setTimeout(() => { const id = Number(r.dataset.id); r.dataset.sw === 'ses' ? deleteSession(id) : deleteTodo(id); }, 190); }
     else if (dx > 80 && r.dataset.sw === 'todo') { reset(r); r.querySelector('[data-act="todo-t"]')?.click(); if (!r.querySelector('[data-act="todo-t"]')) { const t = S.todos.find((z) => z.id === Number(r.dataset.id)); if (t) { t.day = iso(new Date()); t.done = true; sb.from('todos').update({ done: true, day: t.day }).eq('id', t.id); render(); toast('Hecha ✓'); } } }
     else reset(r);
