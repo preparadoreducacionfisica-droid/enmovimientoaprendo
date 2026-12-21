@@ -763,7 +763,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 113</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 114</p>`;
 }
 
 function openSessionForm() {
@@ -1155,7 +1155,7 @@ function openAIPaste() {
         }
         const ses = aiToSession(o); if (!ses) return null;
         if (ses.day > iso(new Date())) { const txt = `Entreno: ${sessionTitle(ses)}`; return { kind: 'tarea', day: ses.day, text: txt.slice(0, 120), icon: '✓', label: `Tarea · ${txt} · ${niceDate(ses.day)}` }; }
-        return { kind: 'ses', ses, icon: (STYPES[ses.type] || {}).icon || '', label: `${sessionTitle(ses)} · ${niceDate(ses.day)}` };
+        return { kind: 'ses', ses, icon: (STYPES[ses.type] || {}).icon || '', label: `${sessionTitle(ses)} · ${niceDate(ses.day)}${ses.data?.laps?.length ? ` · ${ses.data.laps.length} parciales por km` : ''}` };
       }).filter(Boolean);
       if (!items.length) return (err.textContent = 'No he encontrado entrenos, marcas ni tareas.');
       bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${i.icon ? `<span class="rl-i" style="width:28px;height:28px;margin-right:8px">${i.icon}</span>` : ''}${esc(i.label)}</div>`).join('')}</div>`;
