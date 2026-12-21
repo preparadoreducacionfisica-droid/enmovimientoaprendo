@@ -763,7 +763,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 107</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 108</p>`;
 }
 
 function openSessionForm() {
@@ -1682,6 +1682,9 @@ $app.addEventListener('click', async (e) => {
   if (a === 'todo-d') deleteTodo(Number(el.dataset.id));
   if (a === 'perf') { S.perf = el.dataset.k; S.statTab = ''; render(); window.scrollTo(0, 0); }
   if (a === 'reto-new') openRetoForm();
+  if (a === 'reto-seg') { S.retoSeg = el.dataset.k; render(); if (S.retoSeg === 'car' && !S.carreras) loadCarreras().then(render); return; }
+  if (a === 'car-join') { joinCarrera(Number(el.dataset.id), el); return; }
+  if (a === 'car-web') { const c = (S.carreras || []).find((z) => z.id === Number(el.dataset.id)); if (c?.url) window.open(c.url, '_blank', 'noopener'); return; }
   if (a === 'badge') { const b = badges().find((z) => z.id === el.dataset.b); if (b) showBadge(b, false); return; }
   if (a === 'reto-focus') { S.retoFocus = el.dataset.k; S.retoFocusUser = true; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
   if (a === 'split-add') openSplitForm();
@@ -1850,6 +1853,8 @@ function retoGroups() {
 const RETO_C = { Running: ['#a9bde2', '#2a3a63', li('run')], Hyrox: ['#f5c76b', '#d9893a', li('kettle')], DEKA: ['#ff9c8a', '#c2412d', li('bolt')], 'Hybrid Day': ['#d3b4ff', '#7c5cd6', li('hybrid')], Otros: ['#9fe3c0', '#2f9e74', li('star')] };
 function retoCat(r) { const t = `${r.title} ${r.note || ''}`; return /hybrid|champions/i.test(t) ? 'Hybrid Day' : /hyrox/i.test(t) ? 'Hyrox' : /deka/i.test(t) ? 'DEKA' : /\d\s*k\b|km|marat|media|carrera|run|trail|san silvestre|cursa|volta/i.test(t) ? 'Running' : 'Otros'; }
 function viewRetos() {
+  const seg = `<div class="seg rt-seg"><button class="${S.retoSeg !== 'car' ? 'on' : ''}" data-act="reto-seg" data-k="mis">Mis retos</button><button class="${S.retoSeg === 'car' ? 'on' : ''}" data-act="reto-seg" data-k="car">Próximas carreras</button></div>`;
+  if (S.retoSeg === 'car') return seg + viewCarreras();
   const G2 = retoGroups(), today = iso(new Date());
   const days = (d) => Math.round((parseDay(d) - parseDay(today)) / 864e5);
   const cd = (d) => { const n = days(d); return n === 0 ? '¡Hoy!' : n === 1 ? 'Mañana' : `En ${n} días`; };
@@ -1871,7 +1876,7 @@ function viewRetos() {
       <div class="rtc-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span></div>
       <div class="rtc-b"><b>${c.e} ${esc(r0.title)}</b><span>${r0.note ? esc(r0.note) + ' · ' : ''}${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div>
       ${join ? `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>` : `<div class="rtc-n"><b>${n}</b><span>${n === 1 ? 'día' : 'días'}</span></div>`}</div>`; };
-  return `${heroH}
+  return `${seg}${heroH}
     ${restMine.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Después</div><div class="rtc-l">${restMine.map((g) => mini(g)).join('')}</div>` : ''}
     ${others.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Del grupo</div><div class="rtc-l">${others.map((g) => mini(g, true)).join('')}</div>` : ''}
     <button class="btn block big" data-act="reto-new" style="margin-top:16px">+ Añadir reto</button>`;
@@ -2402,3 +2407,32 @@ function openSteps() {
     <button class="btn block ghost" id="st-steps" style="margin-top:16px">Ajustes del atajo</button>`);
 }
 document.addEventListener('click', (e) => { if (e.target.closest('#stp-open')) openSteps(); });
+
+// ---------- Próximas carreras (catálogo) ----------
+async function loadCarreras() { try { const r = await sb.from('carreras').select('*').gte('day', iso(new Date())).order('day').order('id'); S.carreras = r.data || []; } catch { S.carreras = []; } }
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function carJoined(c) { return (S.retos || []).some((r) => r.user_id === S.me?.id && r.day === c.day && r.title.toLowerCase().replace(/\s+\d{4}$/, '') === c.title.toLowerCase()); }
+function viewCarreras() {
+  if (!S.carreras) { loadCarreras().then(() => { if (S.retoSeg === 'car') render(); }); return '<div class="muted" style="padding:30px 0;text-align:center">Cargando carreras…</div>'; }
+  const L = S.carreras; if (!L.length) return '<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>No hay carreras a la vista</b><span>Pronto se añadirán nuevas.</span></div>';
+  const F = S.carF || 'Todas', cats = ['Todas', ...new Set(L.map((c) => c.kind))];
+  const list = L.filter((c) => F === 'Todas' || c.kind === F);
+  const byM = {}; list.forEach((c) => { const k = c.day.slice(0, 7); (byM[k] = byM[k] || []).push(c); });
+  const card = (c) => { const C = RETO_C[c.kind] || RETO_C.Otros, d = parseDay(c.day), joined = carJoined(c);
+    const dEnd = c.end_day ? parseDay(c.end_day) : null, dd = dEnd && dEnd.getMonth() === d.getMonth() ? `${d.getDate()}–${dEnd.getDate()}` : d.getDate();
+    const n = Math.round((d - parseDay(iso(new Date()))) / 864e5);
+    return `<div class="car" style="--c1:${C[0]};--c2:${C[1]}"><div class="car-d"><b>${dd}</b><span>${MES[d.getMonth()].slice(0, 3)}</span></div>
+      <div class="car-b"><div class="car-k">${C[2]}${esc(c.kind)}${c.distance ? ` · ${esc(c.distance)}` : ''}</div><b>${esc(c.title)}</b><span>${esc(c.city || '')}${c.hora ? ` · ${esc(c.hora)}` : ''} · ${n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</div>
+      <div class="car-a">${joined ? '<span class="car-in">En tus retos</span>' : `<button class="car-j" data-act="car-join" data-id="${c.id}">Apuntarme</button>`}${c.url ? `<button class="car-w" data-act="car-web" data-id="${c.id}" aria-label="Web oficial">Web ›</button>` : ''}</div></div>`; };
+  return `<p class="muted" style="margin:2px 0 12px;font-size:13.5px">Carreras a las que podríais ir. Si te apuntas, pasa a tus retos con su cuenta atrás.</p>
+    <div class="chips car-f">${cats.map((k) => `<button class="chip ${k === F ? 'on' : ''}" data-act="car-f" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+    ${Object.keys(byM).map((k) => `<div class="hx-dl" style="margin:16px 2px 8px">${MES[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}</div>${byM[k].map(card).join('')}`).join('')}
+    <p class="muted small" style="text-align:center;margin-top:16px">Fechas tomadas de las webs oficiales y calendarios. Confirma siempre en la web antes de inscribirte.</p>`;
+}
+async function joinCarrera(id, el) {
+  const c = (S.carreras || []).find((z) => z.id === id); if (!c) return; el.disabled = true;
+  const { data, error } = await sb.from('retos').insert({ user_id: S.me.id, day: c.day, hora: c.hora || null, title: c.title, note: [c.distance, c.city].filter(Boolean).join(' · ') || null }).select().single();
+  if (error) { el.disabled = false; return toast('No se pudo añadir'); }
+  S.retos.push(data); S.retos.sort((a, b) => a.day.localeCompare(b.day)); haptic(20); confetti({ count: 70, power: .8 }); toast(`${c.title} añadido a tus retos`); render();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="car-f"]'); if (b) { S.carF = b.dataset.k; render(); } });
