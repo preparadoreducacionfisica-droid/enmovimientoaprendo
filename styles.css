@@ -1594,3 +1594,35 @@ nav.tabs .in { backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filt
 /* Hojas: borde superior de luz y fondo con profundidad */
 .sheet { background: radial-gradient(120% 40% at 50% 0%, rgba(242,196,109,.06), transparent 60%), linear-gradient(180deg, #14161f, #0d0e14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 -30px 60px -20px rgba(0,0,0,.8) !important; }
 .eyebrow { max-width: calc(100% - 200px); white-space: nowrap; overflow: hidden; }
+/* ===================== Ronda premium 2 (referencias: Whoop, Oura, Apple Fitness, Gentler Streak) ===================== */
+/* Grano fino sobre el fondo (acabado mate, como Oura) */
+html::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* Saludo que nunca se corta */
+.hx-gw { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hx-hi { font-size: clamp(23px, 7vw, 32px) !important; }
+/* Número protagonista gigante en el resumen (Whoop: el tamaño marca la prioridad) */
+.sx-title { font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; font-size: clamp(44px, 13vw, 58px) !important; font-weight: 800 !important; letter-spacing: -.045em !important; background: linear-gradient(180deg, #fff 35%, #c8ccd8); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.sx-kpis b { font-size: 26px !important; }
+.sx-kpis span { letter-spacing: .1em; opacity: .7; }
+/* Disciplina de color: gráficas en grafito y la mejor en oro (sin rosas ni azules sueltos) */
+.b i { background: linear-gradient(180deg, #4b4f5c, #2a2d36) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.b.best i { background: linear-gradient(180deg, #ffe2a3, #d9963f) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 24px -4px rgba(242,196,109,.55); }
+.b.best .bt { color: #f2c46d !important; }
+.bars { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)) !important; border: 1px solid rgba(255,255,255,.06); }
+.b i { transform-origin: bottom; animation: hbup .7s cubic-bezier(.2,.9,.2,1) both; }
+.b:nth-child(2) i { animation-delay: .05s } .b:nth-child(3) i { animation-delay: .1s } .b:nth-child(4) i { animation-delay: .15s } .b:nth-child(5) i { animation-delay: .2s } .b:nth-child(6) i { animation-delay: .25s } .b:nth-child(n+7) i { animation-delay: .3s }
+/* Transición entre pestañas en cascada (cada bloque entra un instante después) */
+#app.slide-l > :not(.tabs):not(.modebar):not(.gear):not(.fab), #app.slide-r > :not(.tabs):not(.modebar):not(.gear):not(.fab) { animation: tabin .5s cubic-bezier(.2,.85,.25,1) both; }
+#app.slide-r > * { --dx: -18px; }
+@keyframes tabin { from { opacity: 0; transform: translate(var(--dx, 18px), 10px); } to { opacity: 1; transform: none; } }
+#app.slide-l > :nth-child(3), #app.slide-r > :nth-child(3) { animation-delay: .03s !important }
+#app.slide-l > :nth-child(4), #app.slide-r > :nth-child(4) { animation-delay: .06s !important }
+#app.slide-l > :nth-child(5), #app.slide-r > :nth-child(5) { animation-delay: .09s !important }
+#app.slide-l > :nth-child(6), #app.slide-r > :nth-child(6) { animation-delay: .12s !important }
+#app.slide-l > :nth-child(7), #app.slide-r > :nth-child(7) { animation-delay: .15s !important }
+#app.slide-l > :nth-child(n+8), #app.slide-r > :nth-child(n+8) { animation-delay: .18s !important }
+/* Hojas que suben con muelle */
+.sheet { animation: sheetup .46s cubic-bezier(.16,1.12,.3,1) both !important; }
+@keyframes sheetup { from { transform: translateY(70%); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #app > *, .sheet, .b i { animation: none !important; } }

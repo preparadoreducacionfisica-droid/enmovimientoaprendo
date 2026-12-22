@@ -252,7 +252,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
+      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span><span class="hx-gw">${greetWord()}${first ? ', ' + esc(first) : ''}</span></h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -767,7 +767,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 126</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 127</p>`;
 }
 
 function openSessionForm() {
@@ -953,7 +953,7 @@ function openSummary(x, fresh) {
   const LP = runLaps(x), isRun = ['rodaje', 'larga', 'fartlek'].includes(x.type);
   const lapStrip = LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<div class="sx-laps"><div class="sx-lstrip">${LP.map((l, i) => `<i class="${P[i] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[i] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></div>`; })() : '';
   const bg = sheet(`<div class="sx-hero ${LP ? 'tap' : ''}" style="--c:${t.color}" ${LP ? 'role="button" tabindex="0"' : ''}>
-      <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day))}</div></div>
+      <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day).replace(/^(\w{3})\w*,/, '$1,').replace(/ de (\w{3})\w+/, ' $1'))}</div></div>
         ${x.rpe ? `<div class="sx-rpe" title="Esfuerzo percibido"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" style="stroke-dasharray:${(x.rpe / 10 * 94.2).toFixed(1)} 94.2"/></svg><b>${x.rpe}</b><span>Esfuerzo</span></div>` : ''}</div>
       <div class="sx-title">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
