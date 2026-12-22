@@ -119,6 +119,7 @@ async function loadAll() {
   ]);
   S.sessions = ses.data || []; S.retos = rt?.data || []; S.todos = td?.data || [];
   loadSteps().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); });
+  loadFriends().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); });
   try { Promise.resolve(sb.from('retos').select('id,user_id,day,title').lt('day', today)).then((r) => { S.retosPast = r?.data || []; }).catch(() => {}); } catch {}
   await applySeeds();
   try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan, retos: S.retos, todos: S.todos, steps: S.steps })); } catch {}
@@ -250,7 +251,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
+      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}${friendDots(today)}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -765,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 121</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 122</p>`;
 }
 
 function openSessionForm() {
@@ -995,6 +996,7 @@ function openSummary(x, fresh) {
     } catch (e) { $ai.disabled = false; $ai.innerHTML = G.spark + ' Corregir con IA'; toast(e.message || 'No se pudo'); }
   };
   bg.querySelector('#sum-del').onclick = () => { bg.remove(); deleteSession(x.id); };
+  if (x.user_id !== S.me.id) { bg.querySelector('.sheet')?.classList.add('sx-ro'); bg.querySelectorAll('#sum-man, #sum-edit, #sum-del, .sx-fix, .rate, .sx-addlaps').forEach((e) => e.remove()); const nm = (S.profiles.find((p) => p.id === x.user_id)?.name || '').split(' ')[0]; bg.querySelector('.sx-date')?.insertAdjacentHTML('afterbegin', `<b class="sx-who">${esc(nm)} · </b>`); }
   return bg;
 }
 
@@ -2723,3 +2725,22 @@ function xmasCard() {
     <div class="xmc-in"><div class="xmc-k">✨ Reto de fiestas</div><div class="xmc-t">${km ? `<b data-cu>${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b> km` : 'Empieza tu reto'}</div>
       <div class="xmc-s">${n ? `${n} ${n === 1 ? 'entreno' : 'entrenos'} desde el 1 de diciembre` : 'Cada entreno de estas fiestas suma aquí'}${reyes ? ` · ${reyes} ${reyes === 1 ? 'día' : 'días'} para Reyes` : ' · ¡Hoy es Reyes!'}</div></div></div>`;
 }
+
+// ---------- Entrenos de hoy de los compañeros ----------
+async function loadFriends() {
+  try { const from = addDays(iso(new Date()), -1); const r = await sb.from('sessions').select('*').neq('user_id', S.me.id).gte('day', from).order('id', { ascending: false }).limit(200); S.fses = r.data || []; } catch { S.fses = []; }
+}
+function friendDots(today) {
+  const L = (S.fses || []).filter((x) => x.day === today); if (!L.length) return '';
+  const ids = [...new Set(L.map((x) => x.user_id))].filter((id) => S.profiles.some((p) => p.id === id)).slice(0, 4);
+  return `<span class="fr-dots">${ids.map((id) => { const p = S.profiles.find((z) => z.id === id); return `<button class="fr-dot" data-act="friend-day" data-u="${id}" aria-label="Ver entreno de ${esc(p.name || '')}">${esc(((p.nick && !/^el |^la /i.test(p.nick) ? p.nick : p.name) || '?').trim()[0].toUpperCase())}</button>`; }).join('')}</span>`;
+}
+function openFriendDay(uid) {
+  const today = iso(new Date()), p = S.profiles.find((z) => z.id === uid) || {}, L = (S.fses || []).filter((x) => x.user_id === uid && x.day === today);
+  const km = L.reduce((a, x) => a + (sesKm(x) || 0), 0), min = L.reduce((a, x) => a + (sesMin(x) || 0), 0);
+  const bg = sheet(`<div class="fd-h"><span class="fd-av">${avatarOf(uid)}</span><div><div class="sx-type">Hoy ha entrenado</div><h2 class="cdt" style="margin:2px 0 0">${esc(p.name || '')}</h2>
+    <div class="muted small">${L.length} ${L.length === 1 ? 'entreno' : 'entrenos'}${km ? ` · ${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km` : ''}${min ? ` · ${hm(min)}` : ''}</div></div></div>
+    <div class="fd-l">${L.map((x) => sesMini(x).replace('data-sw="ses"', '')).join('')}</div><p class="muted small" style="text-align:center;margin-top:12px">Toca un entreno para ver el detalle</p>`);
+  bg.querySelectorAll('.fd-l [data-act="open-session"]').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); const x = L.find((z) => z.id === Number(el.dataset.id)); if (x) openSummary(x); }));
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="friend-day"]'); if (!b) return; e.stopPropagation(); haptic(10); openFriendDay(b.dataset.u); }, true);
