@@ -766,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 122</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 123</p>`;
 }
 
 function openSessionForm() {
@@ -914,6 +914,10 @@ function openSummary(x, fresh) {
     rounds = d.rounds || 1; head = `AMRAP · ${d.min}'`;
     kpis = [[d.rounds || 0, 'rondas'], [d.reps ? '+' + d.reps : '—', 'reps extra'], [`${d.min}'`, 'total']];
     blocks = splitBlocks(d.work || '').blocks;
+  } else if (x.type === 'hibrido' && Array.isArray(d.parts) && d.parts.length) {
+    head = 'Sesión completa'; blocks = [];
+    kpis = [[d.parts.length, 'bloques'], [d.secs ? fmtVal(d.secs, 'time') : d.min ? d.min + "'" : '—', 'tiempo'], [d.km ? nf(d.km) : '—', 'km carrera']];
+    extra = `<div class="pts">${d.parts.map((pp, i) => partHtml(pp, i)).join('')}</div>`;
   } else if (x.type === 'hibrido') {
     rounds = d.rounds || 1; blocks = d.blocks || [];
     head = d.name || `${rounds > 1 ? rounds + ' rondas' : 'Híbrido'}`;
@@ -1163,9 +1167,13 @@ function openAIPaste() {
       }).filter(Boolean);
       if (!items.length) return (err.textContent = 'No he encontrado entrenos, marcas ni tareas.');
       bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${i.icon ? `<span class="rl-i" style="width:28px;height:28px;margin-right:8px">${i.icon}</span>` : ''}${esc(i.label)}</div>`).join('')}</div>`;
-      bg.querySelector('#ai-go').textContent = `Guardar ${items.length}`; return;
+      const SI = items.filter((i) => i.kind === 'ses'); const canJoin = SI.length >= 2 && SI.every((i) => i.ses.day === SI[0].ses.day);
+      if (canJoin) bg.querySelector('#ai-prev').insertAdjacentHTML('beforeend', `<label class="ai-join"><input type="checkbox" id="ai-join" checked><span><b>Juntar en una sola sesión</b><small>${SI.length} bloques en un mismo entreno: cuenta como 1 sesión</small></span></label>`);
+      const lab = () => { const j = canJoin && bg.querySelector('#ai-join')?.checked; bg.querySelector('#ai-go').textContent = j ? `Guardar 1 sesión${items.length > SI.length ? ` y ${items.length - SI.length} más` : ''}` : `Guardar ${items.length}`; };
+      bg.querySelector('#ai-join')?.addEventListener('change', lab); lab(); return;
     }
     let ok = 0, lastSes = null;
+    if (bg.querySelector('#ai-join')?.checked) { const SI = items.filter((i) => i.kind === 'ses'); items = [...items.filter((i) => i.kind !== 'ses'), { kind: 'ses', ses: joinSessions(SI.map((i) => i.ses)) }]; }
     for (const i of items) {
       if (i.kind === 'tarea') { const { data, error } = await sb.from('todos').insert({ user_id: S.me.id, day: i.day, text: i.text }).select().single(); if (!error && data) { (S.todos = S.todos || []).push(data); ok++; } continue; }
       if (i.kind === 'ses') { const { data, error } = await sb.from('sessions').insert(i.ses).select().single(); if (!error) { S.sessions.unshift(data); lastSes = data; ok++; } }
@@ -2744,3 +2752,24 @@ function openFriendDay(uid) {
   bg.querySelectorAll('.fd-l [data-act="open-session"]').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); const x = L.find((z) => z.id === Number(el.dataset.id)); if (x) openSummary(x); }));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="friend-day"]'); if (!b) return; e.stopPropagation(); haptic(10); openFriendDay(b.dataset.u); }, true);
+
+// ---------- Una sesión con varios bloques (fuerza + híbrido + AMRAP…) ----------
+function joinSessions(L) {
+  const parts = L.map((x) => ({ type: x.type, data: x.data })), labels = L.map((x) => typeLabel(x, STYPES[x.type] || STYPES.fuerza));
+  const secs = L.reduce((a, x) => a + (x.data?.secs || (x.data?.min ? x.data.min * 60 : 0)), 0);
+  const km = L.reduce((a, x) => a + (sesKm(x) || 0), 0), rpe = Math.max(0, ...L.map((x) => x.rpe || 0)) || null;
+  const notes = L.map((x) => x.note).filter(Boolean).join(' · ') || null;
+  return { ...L[0], type: 'hibrido', rpe, note: notes, data: { name: [...new Set(labels)].join(' + '), rounds: 1, blocks: [], secs: secs || null, km: km ? Math.round(km * 100) / 100 : null, parts } };
+}
+const nf1 = (n) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+function partHtml(pp, i) {
+  const x = { type: pp.type, data: pp.data || {} }, d = x.data, t = STYPES[pp.type] || STYPES.fuerza;
+  let body = '', meta = '';
+  const rows = (bl) => bl.map(parseBlock).map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit && b.unit !== 'x' ? `<small> ${b.unit}</small>` : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('');
+  if (pp.type === 'fuerza' && supersets(d.title)) body = `<div class="ssx">${supersets(d.title).map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
+  else if (pp.type === 'hibrido') { body = `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`; meta = [d.secs ? fmtVal(d.secs, 'time') : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
+  else if (pp.type === 'amrap' || pp.type === 'emom') { const sb2 = splitBlocks(d.work || ''); body = rows(sb2.blocks.length ? sb2.blocks : [d.work || '']); meta = pp.type === 'amrap' ? `AMRAP ${d.min || ''}'${d.rounds ? ` · ${d.rounds} rondas` : ''}` : `EMOM ${d.min || ''}'`; }
+  else if (['rodaje', 'larga', 'fartlek', 'series'].includes(pp.type)) body = `<div class="pt-s">${esc(sessionTitle(x))}</div>`;
+  else { const fb = splitBlocks(d.title || ''); body = fb.blocks.length > 1 ? rows(fb.blocks) : `<div class="pt-s">${esc(d.title || '')}</div>`; meta = d.min ? `${d.min}'` : ''; }
+  return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><span class="pt-t">${esc(typeLabel(x, t))}</span>${meta ? `<span class="pt-m">${esc(meta)}</span>` : ''}</div><div class="pt-b">${body}</div></div>`;
+}
