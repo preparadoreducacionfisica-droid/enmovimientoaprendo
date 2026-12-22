@@ -1563,3 +1563,34 @@ body.xmas::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; h
 .hx-hi .hx-avw { margin-right: 0; }
 .frc-av i { position: relative; } .frc-av i:nth-child(1) { z-index: 4; } .frc-av i:nth-child(2) { z-index: 3; } .frc-av i:nth-child(3) { z-index: 2; }
 .frc-av i + i { margin-left: -6px; }
+/* ===================== Acabado premium ===================== */
+/* Ambiente: luz cenital cálida y viñeta, para que nada se vea plano */
+html { background: #06070b; }
+body { background: radial-gradient(120% 55% at 50% -8%, rgba(242,196,109,.085), transparent 60%), radial-gradient(90% 50% at 100% 110%, rgba(120,140,220,.06), transparent 60%), #07080c; background-attachment: fixed; }
+/* Números con la tipografía redondeada de iOS (como Apple Fitness) */
+.hx-km b, .hx-mini b, .hx-rpe b, .sx-kpis b, .sx-t, .pod .t, .pod-gap b, .rt-cd b, .rth-cd b, .s3d-n, .s3d .big, .car-d b, .lp-k b, .lp-r b, .xmc-t b, .wk-k b, .cd-dt, .stp-n, [data-cu], [data-count] {
+  font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+/* Cabecera de página editorial: fecha pequeña + título con degradado */
+.eyebrow { margin: 6px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(242,196,109,.75); }
+h1.pt1 { margin-top: 2px !important; font-size: 34px; font-weight: 850; letter-spacing: -.035em; background: linear-gradient(180deg, #ffffff 30%, #c9cedb); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#app > .sub { display: none; }
+/* Cabeceras de sección con línea fina, estilo revista */
+#app h2 { display: flex; align-items: center; gap: 10px; }
+#app h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.12), transparent); }
+/* Leyenda de la agenda en una sola fila, discreta */
+.legend { display: flex !important; flex-wrap: nowrap !important; gap: 12px !important; overflow-x: auto; scrollbar-width: none; font-size: 11.5px !important; opacity: .8; }
+.legend::-webkit-scrollbar { display: none; } .legend span { flex: none; white-space: nowrap; }
+/* Elevación coherente en tarjetas: filo de luz arriba y sombra suave */
+.card, .s3d, .rtc, .car, .pt, .frl-r, .np, .td-box, .stp-row, .pg { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 34px -24px rgba(0,0,0,.95) !important; }
+.s3d, .car, .rtc, .frl-r, .hx-ses { transition: transform .16s cubic-bezier(.2,.8,.2,1), box-shadow .16s; -webkit-tap-highlight-color: transparent; }
+.s3d:active, .rtc:active, .frl-r:active, .hx-ses:active { transform: scale(.985); }
+/* Botón principal dorado: brillo metálico y destello al pulsar */
+.btn.block:not(.ghost), .btn.big:not(.ghost) { position: relative; overflow: hidden; }
+.btn:not(.ghost) { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.18), 0 14px 26px -14px rgba(217,150,63,.75) !important; }
+.btn.block:not(.ghost)::after, .btn.big:not(.ghost)::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); transition: left .6s ease; pointer-events: none; }
+.btn.block:not(.ghost):active::after, .btn.big:not(.ghost):active::after { left: 130%; transition: left .45s ease; }
+/* Barra de pestañas: cristal más denso y pestaña activa con halo */
+nav.tabs .in { backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); background: rgba(14,15,21,.72) !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 40px -12px rgba(0,0,0,.9) !important; }
+/* Hojas: borde superior de luz y fondo con profundidad */
+.sheet { background: radial-gradient(120% 40% at 50% 0%, rgba(242,196,109,.06), transparent 60%), linear-gradient(180deg, #14161f, #0d0e14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 -30px 60px -20px rgba(0,0,0,.8) !important; }
+.eyebrow { max-width: calc(100% - 200px); white-space: nowrap; overflow: hidden; }

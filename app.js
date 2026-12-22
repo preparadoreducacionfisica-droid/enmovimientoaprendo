@@ -177,6 +177,7 @@ function render() {
   if (S.tab === 'retos') body = `<h1>Retos</h1><p class="sub">Hacia dónde vas. Cada día cuenta.</p>${viewRetos()}`;
   if (S.tab === 'rank' && S.perf === 'retos') S.perf = 'grupo';
   if (S.tab === 'admin') body = viewAdmin();
+  if (S.tab !== 'hoy' && S.tab !== 'admin') { const t0 = new Date(), eb = `${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][t0.getDay()]} ${t0.getDate()} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][t0.getMonth()]}`; body = body.replace('<h1>', `<div class="eyebrow">${eb}</div><h1 class="pt1">`); }
   const modeBar = `<div class="modebar"><button data-act="set-mode" data-r="0" class="${S.run ? '' : 'on'}">Todo</button><button data-act="set-mode" data-r="1" class="${S.run ? 'on' : ''}">${G.run}Run</button></div><button class="gear" data-act="settings" aria-label="Ajustes">${G.gear}</button>`;
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
@@ -766,7 +767,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 125</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 126</p>`;
 }
 
 function openSessionForm() {
