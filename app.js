@@ -251,7 +251,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const last = all[0];
   const sCard = sesMini;
   return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
-      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}${friendDots(today)}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
+      <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span>${greetWord()}${first ? ', ' + esc(first) : ''}</h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
         <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
@@ -766,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 123</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 124</p>`;
 }
 
 function openSessionForm() {
@@ -2279,6 +2279,7 @@ function hoyChips() {
   if (st >= 2 && !/días seguidos/.test(warmLine())) out.push(`<span class="hc hc-fire">${li('fire')}<b>${st}</b> días seguidos</span>`);
   const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
   if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`; out.push(`<button class="hc hc-reto" data-tab="retos">${li('target')}${esc(r.title)} · <b data-cds="${at}">${cdShort(at)}</b></button>`); }
+  { const fc = friendChip(); if (fc) out.unshift(fc); }
   if (XMAS) { const xc = xmasCount(); if (xc) out.push(`<span class="hc hc-xmas">${esc(xc)}</span>`); }
   return out.length ? `<div class="hcs">${out.join('')}</div>` : '';
 }
@@ -2773,3 +2774,18 @@ function partHtml(pp, i) {
   else { const fb = splitBlocks(d.title || ''); body = fb.blocks.length > 1 ? rows(fb.blocks) : `<div class="pt-s">${esc(d.title || '')}</div>`; meta = d.min ? `${d.min}'` : ''; }
   return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><span class="pt-t">${esc(typeLabel(x, t))}</span>${meta ? `<span class="pt-m">${esc(meta)}</span>` : ''}</div><div class="pt-b">${body}</div></div>`;
 }
+
+function friendChip() {
+  const today = iso(new Date()), L = (S.fses || []).filter((x) => x.day === today); if (!L.length) return '';
+  const ids = [...new Set(L.map((x) => x.user_id))].filter((id) => S.profiles.some((p) => p.id === id)).slice(0, 4);
+  if (!ids.length) return ''; const names = ids.map((id) => (S.profiles.find((p) => p.id === id).name || '').split(' ')[0]);
+  const txt = names.length === 1 ? `${names[0]} ha entrenado` : names.length === 2 ? `${names[0]} y ${names[1]}` : `${names[0]} y ${names.length - 1} más`;
+  return `<button class="hc frc" data-act="${ids.length === 1 ? 'friend-day' : 'friend-list'}" data-u="${ids[0]}"><span class="frc-av">${ids.map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span>${esc(txt)}</button>`;
+}
+function openFriendList() {
+  const today = iso(new Date()), L = (S.fses || []).filter((x) => x.day === today), ids = [...new Set(L.map((x) => x.user_id))];
+  const bg = sheet(`<div class="sx-type">Hoy han entrenado</div><h2 class="cdt" style="margin:2px 0 14px">Tu grupo</h2><div class="frl">${ids.map((id) => { const p = S.profiles.find((z) => z.id === id) || {}, M = L.filter((x) => x.user_id === id), km = M.reduce((a, x) => a + (sesKm(x) || 0), 0);
+    return `<button class="frl-r" data-u="${id}"><span class="fd-av sm">${avatarOf(id)}</span><span class="grow"><b>${esc(p.name || '')}</b><small>${M.length} ${M.length === 1 ? 'entreno' : 'entrenos'}${km ? ` · ${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km` : ''}</small></span><em>›</em></button>`; }).join('')}</div>`);
+  bg.querySelectorAll('.frl-r').forEach((b) => (b.onclick = () => { bg.remove(); openFriendDay(b.dataset.u); }));
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="friend-list"]'); if (!b) return; e.stopPropagation(); haptic(10); openFriendList(); }, true);

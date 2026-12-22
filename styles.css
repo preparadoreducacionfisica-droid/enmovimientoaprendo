@@ -1549,3 +1549,17 @@ body.xmas::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; h
 .pt-m { font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,.6); }
 .pt-b { padding: 8px 12px 10px; } .pt-b .ssx { margin: 0; } .pt-b .lad-t { margin: 2px 0 6px; }
 .pt-s { font-size: 14px; font-weight: 700; }
+/* Chip de compañeros que han entrenado hoy (sustituye a las bolitas del avatar) */
+.hc.frc { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px !important; border: 1px solid rgba(63,209,138,.4) !important; background: linear-gradient(135deg, rgba(63,209,138,.14), rgba(63,209,138,.04)) !important; color: #d7f7e5 !important; font: inherit; font-weight: 700; cursor: pointer; }
+.frc-av { display: inline-flex; }
+.frc-av i { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-style: normal; font-size: 11px; box-shadow: 0 0 0 2px #0b0c11, 0 0 0 3.5px #3fd18a; background: #1a1c24; }
+.frc-av i + i { margin-left: -8px; }
+.frc-av i > * { width: 100%; height: 100%; object-fit: cover; font-size: 11px !important; }
+.fd-av.sm { width: 42px; height: 42px; }
+.fd-av img, .frc-av img { object-fit: cover; }
+.frl { display: grid; gap: 8px; }
+.frl-r { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.frl-r b { display: block; font-size: 15px; } .frl-r small { display: block; font-size: 12.5px; color: rgba(255,255,255,.55); margin-top: 2px; } .frl-r em { font-style: normal; font-size: 20px; color: rgba(255,255,255,.4); }
+.hx-hi .hx-avw { margin-right: 0; }
+.frc-av i { position: relative; } .frc-av i:nth-child(1) { z-index: 4; } .frc-av i:nth-child(2) { z-index: 3; } .frc-av i:nth-child(3) { z-index: 2; }
+.frc-av i + i { margin-left: -6px; }
