@@ -766,7 +766,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 124</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 125</p>`;
 }
 
 function openSessionForm() {
@@ -828,7 +828,8 @@ function openSessionForm() {
   const $r = bg.querySelector('#s-rpe');
   $r.addEventListener('input', () => { bg.querySelector('#s-rpev').textContent = $r.value; bg.querySelector('#s-rpee').innerHTML = rpeBadge($r.value); });
   paint();
-  bg.querySelector('#s-save').addEventListener('click', async () => {
+  bg.querySelector('#s-save').addEventListener('click', async (ev) => {
+    const sbtn = ev.currentTarget; if (sbtn.dataset.busy) return; sbtn.dataset.busy = '1'; setTimeout(() => { delete sbtn.dataset.busy; }, 2500);
     const err = bg.querySelector('#s-err'); err.textContent = '';
     const d = read();
     if ((type === 'rodaje' || type === 'larga') && !(d.km > 0 && d.secs > 0)) return (err.textContent = 'Pon distancia y tiempo.');
@@ -976,8 +977,9 @@ function openSummary(x, fresh) {
   bg.querySelector('#sum-man').onclick = () => { bg.remove(); setTimeout(() => openEditSession(x), 60); };
   bg.querySelectorAll('.rate [data-r]').forEach((b) => b.onclick = async () => {
     const r = Number(b.dataset.r); bg.querySelectorAll('.rate button').forEach((z) => z.classList.toggle('on', Number(z.dataset.r) <= r)); if (navigator.vibrate) navigator.vibrate(15);
+    if (bg._busy) return; bg._busy = true;
     const { id, created_at, ...rest } = x; const ins = await sb.from('sessions').insert({ ...rest, rpe: r }).select().single();
-    if (ins.error) return toast('No se pudo guardar');
+    if (ins.error) { bg._busy = false; return toast('No se pudo guardar'); }
     await sb.from('sessions').delete().eq('id', x.id);
     S.sessions = S.sessions.map((z) => (z.id === x.id ? ins.data : z)); toast(`Esfuerzo ${r}/10 guardado`); bg.remove(); render(); openSummary(ins.data);
   });
@@ -1172,6 +1174,7 @@ function openAIPaste() {
       const lab = () => { const j = canJoin && bg.querySelector('#ai-join')?.checked; bg.querySelector('#ai-go').textContent = j ? `Guardar 1 sesión${items.length > SI.length ? ` y ${items.length - SI.length} más` : ''}` : `Guardar ${items.length}`; };
       bg.querySelector('#ai-join')?.addEventListener('change', lab); lab(); return;
     }
+    const goBtn = bg.querySelector('#ai-go'); if (goBtn.dataset.busy) return; goBtn.dataset.busy = '1'; goBtn.disabled = true; goBtn.textContent = 'Guardando…';
     let ok = 0, lastSes = null;
     if (bg.querySelector('#ai-join')?.checked) { const SI = items.filter((i) => i.kind === 'ses'); items = [...items.filter((i) => i.kind !== 'ses'), { kind: 'ses', ses: joinSessions(SI.map((i) => i.ses)) }]; }
     for (const i of items) {
@@ -1584,7 +1587,8 @@ function openGenerator() {
       if (f.includes('AMRAP')) return { ...base, type: 'amrap', data: { min: Number(main.minutos) || mins, rounds: 0, reps: 0, work: ex.join(', ') } };
       return { ...base, type: 'hibrido', data: { name: w.titulo || null, rounds: Number(main.rondas) || 1, blocks: ex, secs: mins * 60, km: runKm(ex) * (Number(main.rondas) || 1) || null } };
     };
-    bg.querySelector('#g-done').onclick = async () => {
+    bg.querySelector('#g-done').onclick = async (ev) => {
+      const gb = ev.currentTarget; if (gb.dataset.busy) return; gb.dataset.busy = '1'; gb.disabled = true;
       const ses = toSession(); if (ses.type === 'emom' && !ses.data.rounds) ses.data.rounds = Math.floor(ses.data.min / ses.data.every);
       const { data, error } = await sb.from('sessions').insert(ses).select().single(); if (error) return toast('No se pudo guardar');
       S.sessions.unshift(data); bg.remove(); S.tab = 'ses'; render(); openSummary(data, true);
