@@ -799,7 +799,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 138</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 139</p>`;
 }
 
 function openSessionForm() {
@@ -1515,13 +1515,42 @@ const WODS = [
     refs: [['9 min', 'Buen nivel'], ['7 min', 'Muy bueno'], ['< 5 min', 'Excepcional']] },
   { cat: 'CrossFit', name: 'Annie', kind: 'time', format: '50-40-30-20-10 por tiempo', mide: 'Coordinación y resistencia abdominal', items: ['Dobles de comba', 'Abdominales sit-ups'],
     refs: [['9 min', 'Buen nivel'], ['7 min', 'Muy bueno'], ['< 5 min', 'Excepcional']] },
+  { cat: 'CrossFit', name: 'Angie', kind: 'time', format: 'Por tiempo · en orden', mide: 'Resistencia gimnástica', items: ['100 dominadas', '100 flexiones', '100 abdominales sit-ups', '100 sentadillas'] },
+  { cat: 'CrossFit', name: 'Barbara', kind: 'time', format: '5 rondas por tiempo · 3 min de descanso entre rondas', mide: 'Resistencia gimnástica con pausas', items: ['20 dominadas', '30 flexiones', '40 abdominales sit-ups', '50 sentadillas'] },
+  { cat: 'CrossFit', name: 'Chelsea', kind: 'reps', unit: 'rondas', format: 'EMOM 30 min · rondas completadas', mide: 'Resistencia bajo reloj', items: ['5 dominadas', '10 flexiones', '15 sentadillas'], tip: 'Si fallas un minuto, el test acaba ahí: apunta las rondas hechas.' },
+  { cat: 'CrossFit', name: 'Diane', kind: 'time', format: '21-15-9 por tiempo', mide: 'Fuerza de cadena posterior y empuje', items: ['Peso muerto 102/70 kg', 'Flexiones en pino (HSPU)'] },
+  { cat: 'CrossFit', name: 'Elizabeth', kind: 'time', format: '21-15-9 por tiempo', mide: 'Potencia y empuje', items: ['Cargadas 61/43 kg', 'Fondos en anillas'] },
+  { cat: 'CrossFit', name: 'Isabel', kind: 'time', format: 'Por tiempo', mide: 'Potencia olímpica', items: ['30 arrancadas 61/43 kg'] },
+  { cat: 'CrossFit', name: 'Jackie', kind: 'time', format: 'Por tiempo', mide: 'Motor y transición remo-pesas', items: ['1.000 m remo', '50 thrusters 20/15 kg', '30 dominadas'] },
+  { cat: 'CrossFit', name: 'Kelly', kind: 'time', format: '5 rondas por tiempo', mide: 'Capacidad aeróbica con piernas', items: ['400 m carrera', '30 box jumps 60/50 cm', '30 wall balls 9/6 kg'] },
+  { cat: 'CrossFit', name: 'Linda', kind: 'time', format: '10-9-8-7-6-5-4-3-2-1 por tiempo', mide: 'Fuerza relativa con volumen', items: ['Peso muerto 1,5 × tu peso', 'Press banca 1 × tu peso', 'Cargada 0,75 × tu peso'], tip: 'También se conoce como «3 Bars of Death».' },
+  { cat: 'CrossFit', name: 'Mary', kind: 'reps', unit: 'rondas', format: 'AMRAP 20 min · rondas', mide: 'Gimnásticos avanzados', items: ['5 flexiones en pino (HSPU)', '10 pistols alternas', '15 dominadas'] },
+  { cat: 'CrossFit', name: 'Nancy', kind: 'time', format: '5 rondas por tiempo', mide: 'Carrera y estabilidad overhead', items: ['400 m carrera', '15 sentadillas overhead 43/29 kg'] },
+  { cat: 'CrossFit', name: 'Nicole', kind: 'reps', unit: 'dominadas', format: 'AMRAP 20 min · dominadas totales', mide: 'Carrera y resistencia de agarre', items: ['400 m carrera', 'Máximas dominadas seguidas'] },
+  { cat: 'CrossFit', name: 'Amanda', kind: 'time', format: '9-7-5 por tiempo', mide: 'Técnica y potencia avanzada', items: ['Muscle-ups en anillas', 'Arrancadas 61/43 kg'] },
+  { cat: 'CrossFit', name: 'Eva', kind: 'time', format: '5 rondas por tiempo', mide: 'Resistencia larga', items: ['800 m carrera', '30 KB swings 32/24 kg', '30 dominadas'] },
+  { cat: 'CrossFit', name: 'Lynne', kind: 'reps', unit: 'reps', format: '5 rondas · máximas repeticiones (reps totales)', mide: 'Fuerza relativa de tren superior', items: ['Máx. press banca con tu peso', 'Máx. dominadas'] },
+  { cat: 'CrossFit', name: 'Fight Gone Bad', short: 'FGB', kind: 'reps', unit: 'reps', format: '3 rondas · 1 min por estación · 1 min de descanso', mide: 'Potencia y recuperación', items: ['Wall balls 9/6 kg', 'Sumo deadlift high pull 34/25 kg', 'Box jumps 50 cm', 'Push press 34/25 kg', 'Remo (calorías)'] },
+  { cat: 'CrossFit', name: 'Filthy Fifty', short: 'Filthy 50', kind: 'time', format: 'Por tiempo · 50 de cada', mide: 'Resistencia muscular general', items: ['50 box jumps 60 cm', '50 dominadas con salto', '50 KB swings 16 kg', '50 zancadas', '50 knees to elbows', '50 push press 20 kg', '50 extensiones de espalda', '50 wall balls 9 kg', '50 burpees', '50 dobles de comba'] },
+  { cat: 'CrossFit', name: 'The Chief', short: 'Chief', kind: 'reps', unit: 'rondas', format: '5 × AMRAP 3 min · 1 min de descanso · rondas totales', mide: 'Potencia repetida', items: ['3 power cleans 61/43 kg', '6 flexiones', '9 sentadillas'] },
+  { cat: 'CrossFit', name: 'Death by Pull-ups', short: 'Death by PU', kind: 'reps', unit: 'minutos', format: 'Cada minuto, 1 dominada más que el anterior', mide: 'Resistencia de tracción', items: ['Minuto 1: 1 dominada', 'Minuto 2: 2 dominadas', 'Sigue hasta que no completes el minuto'] },
+  { cat: 'CrossFit', name: 'Tabata Something Else', short: 'Tabata SE', kind: 'reps', unit: 'reps', format: 'Tabata 20 s / 10 s · 8 rondas por ejercicio', mide: 'Capacidad anaeróbica', items: ['Dominadas', 'Flexiones', 'Abdominales sit-ups', 'Sentadillas'] },
+  { cat: 'Héroes', name: 'DT', kind: 'time', format: '5 rondas por tiempo', mide: 'Resistencia con barra', items: ['12 peso muerto 70/47 kg', '9 hang power cleans', '6 push jerks'] },
+  { cat: 'Héroes', name: 'Randy', kind: 'time', format: 'Por tiempo', mide: 'Potencia sostenida', items: ['75 power snatch 34/25 kg'] },
+  { cat: 'Héroes', name: 'Nate', kind: 'reps', unit: 'rondas', format: 'AMRAP 20 min · rondas', mide: 'Gimnásticos y kettlebell', items: ['2 muscle-ups', '4 flexiones en pino (HSPU)', '8 KB swings 32/24 kg'] },
+  { cat: 'Héroes', name: 'Michael', kind: 'time', format: '3 rondas por tiempo', mide: 'Carrera y core', items: ['800 m carrera', '50 extensiones de espalda', '50 abdominales sit-ups'] },
+  { cat: 'Héroes', name: 'JT', kind: 'time', format: '21-15-9 por tiempo', mide: 'Empuje gimnástico', items: ['Flexiones en pino (HSPU)', 'Fondos en anillas', 'Flexiones'] },
+  { cat: 'Héroes', name: 'Kalsu', kind: 'time', format: 'Por tiempo · cada minuto empieza con 5 burpees', mide: 'Tolerancia extrema', items: ['100 thrusters 61/43 kg', '5 burpees al inicio de cada minuto'] },
+  { cat: 'Héroes', name: 'Badger', kind: 'time', format: '3 rondas por tiempo', mide: 'Resistencia mixta', items: ['30 squat cleans 43/29 kg', '30 dominadas', '800 m carrera'] },
+  { cat: 'Héroes', name: 'The Seven', short: 'Seven', kind: 'time', format: '7 rondas por tiempo', mide: 'Volumen completo', items: ['7 flexiones en pino (HSPU)', '7 thrusters 61/43 kg', '7 knees to elbows', '7 peso muerto 111/75 kg', '7 burpees', '7 KB swings 32/24 kg', '7 dominadas'] },
+  { cat: 'Héroes', name: 'Chad', kind: 'time', format: 'Por tiempo · con chaleco 20/10 kg', mide: 'Resistencia mental y de piernas', items: ['1.000 step-ups a cajón 50 cm'] },
   // Complementarios
   { cat: 'Hyrox', name: 'SkiErg 1000 m', short: 'SkiErg 1K', kind: 'time', format: '1.000 m a tope', mide: 'Potencia en SkiErg', items: ['1.000 m SkiErg a tope'] },
   { cat: 'Hyrox', name: 'Remo 2000 m', short: 'Remo 2K', kind: 'time', format: '2.000 m a tope', mide: 'Motor y técnica en remo', items: ['2.000 m remo a tope'] },
   { cat: 'Running', name: '1 km', short: '1 km a tope', kind: 'time', format: '1.000 m a tope', mide: 'Velocidad', items: ['Calentamiento 15 min', '1.000 m a tope'] },
 ];
 const wodFmt = (w, v) => (w.unit ? (w.unit === 'periodo' ? `Periodo ${v}` : `${v} ${w.unit}`) : fmtVal(v, w.kind));
-const WCOL = { CrossFit: '#d9963f', Hyrox: '#f2c46d', Running: '#3a3f52' };
+const WCOL = { CrossFit: '#d9963f', 'Héroes': '#8a5a24', Hyrox: '#f2c46d', Running: '#3a3f52' };
 
 const voiceOn = () => { try { return localStorage.getItem('ema-voice') !== '0'; } catch { return true; } };
 let esVoice = null;
@@ -1583,9 +1612,10 @@ function timerFor(text, fallbackMin) {
 }
 function openRoulette() {
   let cat = 'Todo', angle = 0, spinning = false;
-  const list = () => (cat === 'Todo' ? WODS : WODS.filter((w) => w.cat === cat));
+  let pool = null;
+  const list = () => { if (!pool) { const all = cat === 'Todo' ? WODS : WODS.filter((w) => w.cat === cat); pool = all.length > 16 ? [...all].sort(() => Math.random() - 0.5).slice(0, 16) : all; } return pool; };
   const bg = sheet(`<h3>Ruleta de benchmarks</h3>
-    <div class="chips" id="rl-cats">${['Todo', 'CrossFit', 'Hyrox', 'Running'].map((c) => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+    <div class="chips" id="rl-cats">${['Todo', 'CrossFit', 'Héroes', 'Hyrox', 'Running'].map((c) => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
     <div class="wheel-wrap"><div class="wheel-pin"></div><div class="wheel" id="rl-wheel"></div><button class="wheel-btn" id="rl-spin">GIRAR</button></div>
     <div id="rl-res"></div>`);
   const $w = bg.querySelector('#rl-wheel');
@@ -1598,7 +1628,7 @@ function openRoulette() {
       return `<span class="wl ${w.cat === 'Running' ? 'lt' : ''}" style="transform:rotate(${a - 90}deg);font-size:${f}px"><b class="${flip ? 'fl' : ''}">${esc(t)}</b></span>`; }).join('');
   };
   paint();
-  bg.querySelector('#rl-cats').onclick = (e) => { const c = e.target.closest('[data-c]'); if (!c || spinning) return; cat = c.dataset.c;
+  bg.querySelector('#rl-cats').onclick = (e) => { const c = e.target.closest('[data-c]'); if (!c || spinning) return; cat = c.dataset.c; pool = null;
     bg.querySelectorAll('#rl-cats .chip').forEach((x) => x.classList.toggle('on', x.dataset.c === cat)); angle = 0; $w.style.transition = 'none'; $w.style.transform = 'rotate(0)'; paint(); bg.querySelector('#rl-res').innerHTML = ''; };
   bg.querySelector('#rl-spin').onclick = () => {
     if (spinning) return; spinning = true; bg.querySelector('#rl-res').innerHTML = '';
@@ -1646,7 +1676,7 @@ function openRoulette() {
 }
 
 // ---------- Generador de entrenos con IA ----------
-const GEN_PROMPT = `Eres un entrenador élite de Hyrox, CrossFit y running. Diseña UN entreno serio y exigente para un atleta híbrido con el nivel que te indico. Reglas:
+const GEN_PROMPT = `Si el objetivo es «WOD CrossFit», diseña un WOD de estilo CrossFit (gimnásticos, halterofilia y metcon) en formato For time, AMRAP o EMOM, con pesos RX hombre/mujer; puede inspirarse en un benchmark clásico (Fran, Cindy, DT…) adaptado al tiempo. Eres un entrenador élite de Hyrox, CrossFit y running. Diseña UN entreno serio y exigente para un atleta híbrido con el nivel que te indico. Reglas:
 - La suma de calentamiento + bloques + vuelta a la calma = EXACTAMENTE el tiempo indicado. El bloque principal ocupa al menos el 65 % del tiempo (en 20 min: calentamiento 4', principal 14', calma 2').
 - Volúmenes reales de competición para ese nivel (p. ej. por ronda: 500–1000 m SkiErg/remo, 15–25 wall balls, 400–1000 m carrera, 20–40 m sled, 10–20 burpee broad jumps), nada de cantidades simbólicas.
 - Pesos Hyrox: wall ball 6 kg hombre / 4 kg mujer; sled push 152/102 kg (Pro 202/152); farmer 2×24 / 2×16 kg; saco zancadas 20/10 kg. Si es CrossFit usa sus estándares.
@@ -1659,13 +1689,14 @@ function openGenerator() {
   const opt = (id, arr, cur) => `<div class="chips" id="${id}">${arr.map((v) => `<button class="chip ${v === cur ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
   const bg = sheet(`<h3>Crear entreno</h3>
     <label>Tiempo</label>${opt('g-min', ['15', '20', '25', '30', '45'], String(mins))}
-    <label>Objetivo</label>${opt('g-goal', ['Hyrox general', 'Carrera', 'Estaciones', 'Fuerza', 'Sorpréndeme'], goal)}
+    <label>Objetivo</label>${opt('g-goal', ['Hyrox general', 'WOD CrossFit', 'Carrera', 'Estaciones', 'Fuerza', 'Test', 'Sorpréndeme'], goal)}
     <label>Material</label>${opt('g-gear', ['Box completo', 'Gimnasio básico', 'Sin material'], gear)}
     <button class="btn block big" id="g-go" style="margin-top:16px">${G.spark} Crear mi entreno</button>
     <div id="g-st" class="live"></div><div id="g-res"></div>`);
   const pick = (id, set) => bg.querySelector('#' + id).onclick = (e) => { const c = e.target.closest('[data-v]'); if (!c) return; set(c.dataset.v); bg.querySelectorAll(`#${id} .chip`).forEach((x) => x.classList.toggle('on', x === c)); };
   pick('g-min', (v) => (mins = Number(v))); pick('g-goal', (v) => (goal = v)); pick('g-gear', (v) => (gear = v));
   bg.querySelector('#g-go').onclick = async () => {
+    if (goal === 'Test') { bg.remove(); setTimeout(() => openRoulette(), 60); return; }
     const $st = bg.querySelector('#g-st'), $b = bg.querySelector('#g-go'); $b.disabled = true; $st.innerHTML = 'Diseñando tu entreno…'; bg.querySelector('#g-res').innerHTML = '';
     const level = [...bests(S.me.id).values()].map((r) => { const t = testById(r.test_id); return t ? `${t.name} ${fmtVal(r.value, t.kind)}` : ''; }).filter(Boolean).slice(0, 8).join(', ');
     const recent = S.sessions.slice(0, 4).map((x) => `${x.day}: ${STYPES[x.type]?.label || x.type} ${sessionTitle(x)}`).join('; ');
