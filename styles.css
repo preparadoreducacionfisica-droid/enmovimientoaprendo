@@ -1700,3 +1700,11 @@ body:has(.sheet-bg) #cbar { opacity: 0; }
 .sheet > :nth-child(2) { animation-delay: .04s } .sheet > :nth-child(3) { animation-delay: .08s } .sheet > :nth-child(4) { animation-delay: .12s } .sheet > :nth-child(n+5) { animation-delay: .16s }
 @keyframes shin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } .sheet > * { animation: none; } }
+/* Esfuerzo (RPE) como medidor de barras, color por zona: suave verde · moderado ámbar · duro naranja · máximo rojo */
+.rpe-m { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+.rpe-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.rpe-bars i { width: 3px; border-radius: 1.5px; background: rgba(255,255,255,.16); }
+.rpe-bars i:nth-child(1) { height: 3px } .rpe-bars i:nth-child(2) { height: 5px } .rpe-bars i:nth-child(3) { height: 7px } .rpe-bars i:nth-child(4) { height: 9px } .rpe-bars i:nth-child(5) { height: 11px }
+.rpe-bars i.on { background: var(--c); box-shadow: 0 0 6px -1px var(--c); }
+.rpe-m b { font-size: 12px !important; font-weight: 800; color: var(--c); line-height: 1; font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.s3d-side em { margin-top: 8px !important; }

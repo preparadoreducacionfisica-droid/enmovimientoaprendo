@@ -38,7 +38,7 @@ const I3 = { run: '01', shoe: '01', road: '01', row: '02', ski: '03', sled: '04'
 const i3 = (k) => `<img class="i3d" src="icons/ema/i${I3[k] || '14'}.webp" alt="" decoding="async" draggable="false">`;
 const hm = (m, big) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60, sm = (t) => (big ? `<small>${t}</small>` : `<small class="u">${t}</small>`);
   return h ? `${h}${sm('h')} ${r}${sm('min')}` : `${r}${sm('min')}`; };
-const rpeBadge = (n) => (n ? `<span class="rpe-b" style="--p:${n * 10}%;--h:${130 - n * 13}">${n}</span>` : '');
+const rpeBadge = (n) => (n ? `<span class="rpe-m" style="--c:${n <= 3 ? '#6bdb9a' : n <= 6 ? '#ffc95c' : n <= 8 ? '#ff9f4a' : '#ff6b6b'}" title="Esfuerzo ${n}/10" aria-label="Esfuerzo ${n} de 10"><span class="rpe-bars">${[2, 4, 6, 8, 10].map((t) => `<i class="${n >= t - 1 ? 'on' : ''}"></i>`).join('')}</span><b>${n}</b></span>` : '');
 const medalB = (n) => `<span class="md md${n <= 3 ? n : 0}">${n}</span>`;
 
 
@@ -784,7 +784,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 131</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 132</p>`;
 }
 
 function openSessionForm() {
