@@ -185,6 +185,18 @@ function render() {
     + (S.tab === 'rank' && S.perf === 'ind' && S.statTab === 'mt' ? `<button class="btn fab" data-act="new-record">+ Marca</button>` : '');
   if (S.tab === 'hoy' && S._anim !== S.tab + S.run) { document.querySelector('.hx')?.classList.add('anim'); countUp(); }
   S._anim = S.tab + S.run;
+  navFx();
+}
+const TAB_T = { hoy: 'Hoy', cal: 'Agenda', ses: 'Entrenos', rank: 'Rendimiento', retos: 'Retos', admin: 'Admin' };
+function navFx() {
+  const inn = document.querySelector('nav.tabs .in'), on = inn?.querySelector('button.on');
+  if (inn && on) { const ind = document.createElement('i'); ind.className = 'tab-ind'; inn.prepend(ind);
+    const go = () => { ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.style.width = on.offsetWidth + 'px'; };
+    if (navFx.x != null) { ind.style.transition = 'none'; ind.style.transform = `translateX(${navFx.x}px)`; ind.style.width = navFx.w + 'px'; requestAnimationFrame(() => requestAnimationFrame(() => { ind.style.transition = ''; go(); })); } else go();
+    navFx.x = on.offsetLeft; navFx.w = on.offsetWidth; }
+  if (!navFx.on) { navFx.on = 1; addEventListener('scroll', () => document.body.classList.toggle('scr', window.scrollY > 64), { passive: true }); }
+  const cb = document.createElement('div'); cb.id = 'cbar'; cb.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' }); $app.appendChild(cb);
+  cb.textContent = S.tab === 'hoy' ? (S.me?.name || '').split(' ')[0] || 'Hoy' : TAB_T[S.tab] || ''; document.body.classList.toggle('scr', window.scrollY > 64);
 }
 
 function itemCard(it) {
@@ -281,7 +293,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
 }
 
 function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-  return `<div class="hx-ses" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small>'</small></b>` : ''}</div>`; }
+  return `<div class="hx-ses" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small> min</small></b>` : ''}</div>`; }
 
 function newPlanBlock(today) {
   let seen = 0; try { seen = Number(localStorage.getItem('ema-seen-plan-' + S.me.id) || 0); } catch {}
@@ -658,14 +670,14 @@ function openItemForm(day) {
 // ---------- Sesiones de entrenamiento (running, series, EMOM, AMRAP…) ----------
 const CARDIO = { bici: 'Bicicleta', remo: 'Remo', ski: 'SkiErg', eliptica: 'Elíptica', caminata: 'Caminata' };
 const STYPES = {
-  rodaje: { label: 'Rodaje', icon: i3('run'), color: '#9db4e6' },
-  series: { label: 'Series', icon: i3('sprint'), color: '#e8a06a' },
-  larga: { label: 'Tirada larga', icon: i3('road'), color: '#b7a6e8' },
-  fartlek: { label: 'Fartlek', icon: i3('wave'), color: '#8fd3d1' },
-  hibrido: { label: 'Híbrido', icon: i3('hybrid'), color: '#9fd8b4' },
-  emom: { label: 'EMOM', icon: i3('timer'), color: '#f2c46d' },
-  amrap: { label: 'AMRAP', icon: i3('flame'), color: '#e48a5c' },
-  fuerza: { label: 'Fuerza / Otro', icon: i3('barbell'), color: '#c9ced9' },
+  rodaje: { label: 'Rodaje', icon: i3('run'), color: '#7eaeff' },
+  series: { label: 'Series', icon: i3('sprint'), color: '#ff7a70' },
+  larga: { label: 'Tirada larga', icon: i3('road'), color: '#a08cff' },
+  fartlek: { label: 'Fartlek', icon: i3('wave'), color: '#4fd1d9' },
+  hibrido: { label: 'Híbrido', icon: i3('hybrid'), color: '#6bdb9a' },
+  emom: { label: 'EMOM', icon: i3('timer'), color: '#c9e264' },
+  amrap: { label: 'AMRAP', icon: i3('flame'), color: '#ff9f4a' },
+  fuerza: { label: 'Fuerza / Otro', icon: i3('barbell'), color: '#c7cbd6' },
 };
 
 const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
@@ -769,7 +781,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 129</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 130</p>`;
 }
 
 function openSessionForm() {
@@ -1744,6 +1756,7 @@ $app.addEventListener('submit', async (e) => {
 });
 $app.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-tab],[data-act]'); if (!el) return;
+  if (el.dataset.tab && el.dataset.tab === S.tab && el.closest('nav.tabs')) { window.scrollTo({ top: 0, behavior: 'smooth' }); haptic(6); return; }
   if (el.dataset.tab) { const from = TAB_ORDER.indexOf(S.tab), to = TAB_ORDER.indexOf(el.dataset.tab); if (el.dataset.tab === 'rank') S.statTab = ''; S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); if (from >= 0 && to >= 0 && from !== to) { $app.classList.remove('slide-l', 'slide-r'); void $app.offsetWidth; $app.classList.add(to > from ? 'slide-l' : 'slide-r'); } haptic(6); return; }
   const a = el.dataset.act;
   if (a === 'toggle') {

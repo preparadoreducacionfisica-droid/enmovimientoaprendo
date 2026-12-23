@@ -1668,3 +1668,27 @@ html::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-in
 .pt-kv span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.5); font-weight: 700; }
 .pt-f { font-size: 13px; color: rgba(255,255,255,.72); margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
 .pt-no { margin-top: 8px; font-size: 12.5px; color: rgba(255,255,255,.55); }
+/* ===================== Paleta con sentido + navegación ===================== */
+/* Familias: frías = carrera aeróbica (rodaje azul, larga violeta, fartlek cian) · cálidas = intensidad (series coral, AMRAP naranja)
+   · lima = trabajo a reloj (EMOM) · verde = híbrido · plata = fuerza. El oro queda SOLO para marca, récords y lo mejor. */
+:root { --c-rodaje: #7eaeff; --c-larga: #a08cff; --c-fartlek: #4fd1d9; --c-series: #ff7a70; --c-amrap: #ff9f4a; --c-emom: #c9e264; --c-hibrido: #6bdb9a; --c-fuerza: #c7cbd6;
+  --ok: #5fe3a1; --warn: #ffc95c; --bad: #ff6b6b; --ink-1: #f5f6fa; --ink-2: rgba(235,238,248,.68); --ink-3: rgba(235,238,248,.45); }
+.cp-hero.up b, .cp-d.up, .cp-sum .up, .lp-sp.lp-neg .lp-arr, .lp-k b.ok, .car-in, .cd-st.ok { color: var(--ok) !important; }
+.cp-hero.dn b, .cp-d.dn, .cp-sum .dn { color: var(--bad) !important; }
+.muted, .sub, small { color: var(--ink-2); }
+/* Indicador de pestaña que se desliza */
+nav.tabs .in { position: relative; }
+.tab-ind { position: absolute; left: 0; top: 6px; bottom: 6px; border-radius: 18px; pointer-events: none; z-index: 0;
+  background: radial-gradient(80% 90% at 50% 0%, rgba(245,199,107,.22), rgba(245,199,107,.06) 70%); border: 1px solid rgba(245,199,107,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 18px -10px rgba(245,199,107,.5);
+  transition: transform .42s cubic-bezier(.2,1.25,.3,1), width .42s cubic-bezier(.2,1.25,.3,1); }
+.run-mode .tab-ind { background: radial-gradient(80% 90% at 50% 0%, rgba(198,255,61,.2), rgba(198,255,61,.05) 70%); border-color: rgba(198,255,61,.25); }
+nav.tabs button { position: relative; z-index: 1; transition: color .2s, transform .15s; }
+nav.tabs button:active { transform: scale(.92); }
+nav.tabs button.on { color: #fff !important; }
+/* Cabecera compacta al hacer scroll (como los títulos grandes de iOS) */
+#cbar { position: fixed; left: 0; right: 0; top: 0; z-index: 11; padding: calc(var(--safe-t) + 17px) 20px 15px; text-align: left; font-weight: 850; font-size: 19px; letter-spacing: -.01em; color: #fff;
+  background: rgba(10,11,16,.82); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border-bottom: 1px solid rgba(255,255,255,.07);
+  transform: translateY(-100%); opacity: 0; transition: transform .3s cubic-bezier(.2,.9,.2,1), opacity .25s; pointer-events: none; }
+body.scr #cbar { transform: none; opacity: 1; pointer-events: auto; }
+body:has(.sheet-bg) #cbar { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .tab-ind, #cbar { transition: none; } }
