@@ -186,6 +186,12 @@ function render() {
   S._anim = S.tab + S.run;
   navFx();
 }
+function speedFx() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.spd-fx')?.remove(); const fx = document.createElement('div'); fx.className = 'spd-fx';
+  fx.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="top:${(i * 4.6 + Math.random() * 3).toFixed(1)}%;width:${(18 + Math.random() * 42).toFixed(0)}%;animation-delay:${(Math.random() * 0.22).toFixed(2)}s;opacity:${(0.35 + Math.random() * 0.6).toFixed(2)}"></i>`).join('');
+  document.body.appendChild(fx); document.body.classList.add('spd-in'); setTimeout(() => document.body.classList.remove('spd-in'), 650); setTimeout(() => fx.remove(), 900);
+}
 const TAB_T = { hoy: 'Hoy', cal: 'Agenda', ses: 'Entrenos', rank: 'Rendimiento', retos: 'Retos', admin: 'Admin' };
 function navFx() {
   const inn = document.querySelector('nav.tabs .in'), on = inn?.querySelector('button.on');
@@ -270,7 +276,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
       <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span><span class="hx-gw">${greetWord()}${first ? ', ' + esc(first) : ''}</span></h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
-        <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#eaff9e"/><stop offset=".55" stop-color="#c6ff3d"/><stop offset="1" stop-color="#7fb800"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
+        <div class="hx-ring"><svg viewBox="0 0 128 128"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1">${S.run ? '<stop offset="0" stop-color="#d4f1ff"/><stop offset=".55" stop-color="#5cc8ff"/><stop offset="1" stop-color="#2f6bff"/>' : '<stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#f5c76b"/><stop offset="1" stop-color="#d9893a"/>'}</linearGradient></defs>
           <circle cx="64" cy="64" r="${R + 9}" class="tik"/><circle cx="64" cy="64" r="${R}" class="trk"/><circle cx="64" cy="64" r="${R}" class="arc" stroke="url(#hxg)" style="stroke-dasharray:${C};--off:${C * (1 - pct)};--c0:${C}"/>${pct > 0.02 ? `<circle cx="${(64 + R * Math.cos(2 * Math.PI * pct)).toFixed(1)}" cy="${(64 + R * Math.sin(2 * Math.PI * pct)).toFixed(1)}" r="7.5" class="dot"/>` : ''}</svg>
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
@@ -784,7 +790,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 132</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 133</p>`;
 }
 
 function openSessionForm() {
@@ -1772,7 +1778,7 @@ $app.addEventListener('click', async (e) => {
     const { error } = await sb.from('plan_items').update({ done: it.done, done_at: it.done ? new Date().toISOString() : null }).eq('id', it.id);
     if (error) { it.done = !it.done; render(); toast('No se pudo guardar'); } else if (it.done) toast('¡Entreno hecho!');
   }
-  if (a === 'set-mode') { S.run = el.dataset.r === '1'; try { localStorage.setItem('ema-run', S.run ? '1' : '0'); } catch {} render(); window.scrollTo(0, 0); return; }
+  if (a === 'set-mode') { const was = S.run; S.run = el.dataset.r === '1'; try { localStorage.setItem('ema-run', S.run ? '1' : '0'); } catch {} if (S.run && !was) speedFx(); render(); window.scrollTo(0, 0); haptic(12); return; }
   if (a === 'gen') openGenerator();
   if (a === 'roulette') openRoulette();
   if (a === 'new-session') openSessionForm();
