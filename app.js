@@ -656,6 +656,7 @@ function openItemForm(day) {
 }
 
 // ---------- Sesiones de entrenamiento (running, series, EMOM, AMRAP…) ----------
+const CARDIO = { bici: 'Bicicleta', remo: 'Remo', ski: 'SkiErg', eliptica: 'Elíptica', caminata: 'Caminata' };
 const STYPES = {
   rodaje: { label: 'Rodaje', icon: i3('run'), color: '#9db4e6' },
   series: { label: 'Series', icon: i3('sprint'), color: '#e8a06a' },
@@ -694,7 +695,7 @@ function splitBlocks(text) {
   const blocks = t.split(/\s*(?:,|;|\n|\+)\s*|\s+y\s+(?=\d)/).map((b) => b.trim()).filter(Boolean);
   return { rounds, blocks };
 }
-function typeLabel(x, t) { return x.type === 'fuerza' && supersets(x.data?.title) ? 'Fuerza' : t.label; }
+function typeLabel(x, t) { return x.type === 'fuerza' && x.data?.sport ? (CARDIO[x.data.sport] || 'Cardio') : x.type === 'fuerza' && supersets(x.data?.title) ? 'Fuerza' : t.label; }
 function supersets(title) {
   const t = String(title || ''), out = [], re = /(\d+)\s*[x×]\s*\(([^)]+)\)/gi; let m;
   while ((m = re.exec(t))) out.push({ sets: Number(m[1]), items: m[2].split(/\s*\+\s*/).map((q) => q.trim()).filter(Boolean).map(parseBlock) });
@@ -709,6 +710,7 @@ function sessionTitle(x) {
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') { const L = amrapLadder(x); return L?.end ? `AMRAP ${d.min}' · ${L.end}` : `AMRAP ${d.min}' · ${d.rounds || 0} rondas`; }
+  if (x.type === 'fuerza' && d.sport) return [d.ckm ? nf1(d.ckm) + ' km' : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? d.hr + ' ppm' : ''].filter(Boolean).join(' · ') || CARDIO[d.sport] || 'Cardio';
   const SS = x.type === 'fuerza' && supersets(d.title); if (SS) return `${SS.length === 1 ? 'Superserie' : SS.length + ' superseries'} · ${SS.reduce((a, g) => a + g.sets, 0)} series`;
   const fb = splitBlocks(d.title);
   if (fb.blocks.length > 2) return `${fb.rounds > 1 ? fb.rounds + ' rondas · ' : ''}${fb.blocks.length} bloques`;
@@ -767,7 +769,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 128</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 129</p>`;
 }
 
 function openSessionForm() {
@@ -856,16 +858,16 @@ function emomEvery(d) {
   return ev;
 }
 function parseBlock(b) {
-  const raw = String(b).trim(); const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|kilogramos?)\b/i);
+  const raw = String(b).trim(); const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|kilogramos?|lbs?|libras?)\b/i);
   const m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros?|metros?|m|cal(?:or[ií]as)?|reps?|repeticiones|x)?\b\s*(?:de\s+)?(.*)$/i);
   let qty = null, unit = '', name = raw;
   if (m) { qty = Number(m[1].replace(',', '.')); unit = (m[2] || '').toLowerCase(); name = m[3] || raw; if (unit === 'x' || unit.startsWith('rep')) unit = ''; if (/^kil/.test(unit)) unit = 'km'; else if (/^metro/.test(unit)) unit = 'm'; else if (/^cal/.test(unit)) unit = 'cal'; }
-  name = name.replace(/\s*(con\s+)?(dos|2)?\s*(\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|kilos?|kilogramos?)\b.*$/i, '').replace(/\s+de$/i, '').trim();
+  name = name.replace(/\s*(con\s+)?(dos|2)?\s*(\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|kilos?|kilogramos?|lbs?|libras?)\b.*$/i, '').replace(/\s+de$/i, '').trim();
   { const nm = name.replace(/\s+con\s+(dos|2|una|1)?\s*(kettlebells?|kbs?|mancuernas?|discos?|pesas?|balón|pelota)?\s*$/i, '').trim(); if (nm.includes(' ') || nm === name) name = nm; }
   if (m && !m[3] && (unit === 'km' || unit === 'm')) name = unit === 'km' ? 'Carrera' : 'Distancia';
   if (/^(run|running|correr)$/i.test(name.trim())) name = 'Carrera';
   name = name.charAt(0).toUpperCase() + name.slice(1);
-  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/dos|2 kettle|2x/i.test(raw) ? '2×' : '')) + w[2] + ' kg' : '';
+  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/dos|2 kettle|2x/i.test(raw) ? '2×' : '')) + w[2] + (/^(lb|libra)/i.test(w[3]) ? ' lb' : ' kg') : '';
   return { raw, qty, unit, name: name || raw, weight };
 }
 function blockIcon(name) {
@@ -919,7 +921,7 @@ function openSummary(x, fresh) {
   } else if (x.type === 'hibrido' && Array.isArray(d.parts) && d.parts.length) {
     head = d.title || 'Sesión completa'; blocks = [];
     const PT = partTotals(d.parts), big = PT.filter((q) => q.unit === 'm').sort((a2, b2) => b2.q - a2.q)[0];
-    kpis = [[d.parts.length, 'bloques'], [d.secs ? fmtVal(d.secs, 'time') : d.min ? d.min + "'" : '—', 'tiempo'], d.km ? [nf(d.km), 'km carrera'] : big ? [big.q, `m ${big.name.toLowerCase()}`] : [PT.reduce((a2, q) => a2 + (q.unit ? 0 : q.q), 0) || '—', 'reps']];
+    kpis = [[d.parts.length, 'bloques'], [d.secs ? fmtVal(d.secs, 'time') : d.min ? d.min + "'" : '—', 'tiempo'], d.km ? [nf2(d.km), 'km carrera'] : big ? [big.q, `m ${big.name.toLowerCase()}`] : [PT.reduce((a2, q) => a2 + (q.unit ? 0 : q.q), 0) || '—', 'reps']];
     extra = `<div class="pts">${d.parts.map((pp, i) => partHtml(pp, i)).join('')}</div>${PT.length > 1 ? `<div class="ptt"><div class="ptt-h">Total de la sesión</div><div class="ptt-g">${PT.map((q) => `<div><b>${q.q.toLocaleString('es-ES')}${q.unit ? `<small> ${q.unit}</small>` : ''}</b><span>${esc(q.name)}</span></div>`).join('')}</div></div>` : ''}`;
   } else if (x.type === 'hibrido') {
     rounds = d.rounds || 1; blocks = d.blocks || [];
@@ -969,6 +971,7 @@ function openSummary(x, fresh) {
     ${x.note ? `<div class="sx-sec"><div class="sx-h">Notas</div><div class="sx-note">${esc(x.note)}</div></div>` : ''}
     <div class="sx-fix" hidden><textarea id="sum-fixtxt" rows="3" placeholder="Cuéntalo bien: «E4MOM 32 minutos, 8 rondas: 500 m SkiErg, 12 wall balls 12 kg, 40 m farmer 2×32 kg»"></textarea>
       <button class="btn block big" id="sum-ai" style="margin-top:8px">${G.spark} Corregir con IA</button></div>
+    ${x.user_id === S.me.id && S.sessions.some((z) => z.user_id === S.me.id && z.day === x.day && z.id !== x.id) ? `<button class="sx-join" id="sum-join">${li('loop')}<span><b>Juntar con otros entrenos de este día</b><small>Para que cuenten como una sola sesión</small></span></button>` : ''}
     <div class="sx-actions"><button class="btn ghost" id="sum-man">Editar</button><button class="btn ghost" id="sum-edit">${G.spark} IA</button><button class="btn ghost" id="sum-share" aria-label="Compartir">${G.share}<span>Compartir</span></button><button class="btn ghost" id="sum-ok" hidden>Cerrar</button><button class="btn ghost sx-del" id="sum-del" aria-label="Borrar">${G.x}</button></div>`);
   bg.querySelector('#sum-edit').onclick = () => { const f = bg.querySelector('.sx-fix'); f.hidden = !f.hidden; if (!f.hidden) { bg.querySelector('#sum-fixtxt').value = x.type === 'fuerza' ? d.title || '' : ''; bg.querySelector('#sum-fixtxt').focus(); } };
   bg.querySelector('#sum-ok').onclick = () => bg.remove();
@@ -976,7 +979,8 @@ function openSummary(x, fresh) {
   if (LP) { const h = bg.querySelector('.sx-hero'); const go = (e) => { if (e.target.closest('button, .sx-rpe')) return; openLaps(x); }; h.addEventListener('click', go); h.addEventListener('keydown', (e) => { if (e.key === 'Enter') openLaps(x); }); }
   bg.querySelector('#sum-laps')?.addEventListener('click', () => { bg.remove(); openAddLaps(x); });
   if (fresh) { bg.querySelector('.sx-hero')?.classList.add('pop'); setTimeout(() => confetti({ count: 110, power: .9 }), 250); haptic(20); }
-  bg.querySelector('#sum-man').onclick = () => { bg.remove(); setTimeout(() => openEditSession(x), 60); };
+  bg.querySelector('#sum-man').onclick = () => { bg.remove(); setTimeout(() => (x.type === 'hibrido' && Array.isArray(d.parts) ? openEditParts(x) : openEditSession(x)), 60); };
+  bg.querySelector('#sum-join')?.addEventListener('click', () => { bg.remove(); setTimeout(() => openJoinDay(x), 60); });
   bg.querySelectorAll('.rate [data-r]').forEach((b) => b.onclick = async () => {
     const r = Number(b.dataset.r); bg.querySelectorAll('.rate button').forEach((z) => z.classList.toggle('on', Number(z.dataset.r) <= r)); if (navigator.vibrate) navigator.vibrate(15);
     if (bg._busy) return; bg._busy = true;
@@ -1009,20 +1013,21 @@ function openSummary(x, fresh) {
 }
 
 // ---------- Pegar desde IA ----------
-const AI_PROMPT = `REGLA: metros de remo, ski o bici NUNCA son carrera ni rodaje (no cuentes km). Un finisher de remo/ski va como type "hibrido" con data {"label":"Finisher","rounds":1,"blocks":["1000 m remo"]}. En un AMRAP en escalera usa data.start, data.inc y data.end. Eres mi asistente de entrenamiento. Cuando te mande un audio, un texto o una captura (Strava, reloj, resultados de una carrera, foto de la pizarra del box…) con lo que he entrenado o una marca, saca tú los datos y respóndeme SOLO con un bloque JSON (sin explicaciones) con este formato: una lista de objetos.
+const AI_PROMPT = `Eres mi asistente de entrenamiento. Cuando te mande un audio, un texto o una captura (Strava, reloj, resultados de una carrera, foto de la pizarra del box…) con lo que he entrenado o una marca, saca tú los datos y respóndeme SOLO con un bloque JSON (sin explicaciones) con este formato: una lista de objetos.
 
 Tipos posibles y campos:
 - Rodaje o tirada larga: {"tipo":"rodaje" o "larga","fecha":"AAAA-MM-DD","km":10,"tiempo":"45:30","parciales":[{"km":1,"tiempo":"4:26","fc":143}]}  ("parciales" SOLO si en la imagen o el texto aparecen los tiempos de cada km o vuelta: uno por fila, en orden, con su distancia en km (el último puede ser 0.01), el TIEMPO de ese tramo (no el ritmo) y "fc" si salen las pulsaciones. Copia TODAS las filas, no resumas ni hagas la media).
 - Series: {"tipo":"series","fecha":"AAAA-MM-DD","series":8,"metros":400,"tiempos":["1:22","1:21"],"recuperacion":"90 s"}
 - Fartlek: {"tipo":"fartlek","fecha":"AAAA-MM-DD","km":8,"tiempo":"40:00","cambios":8,"estructura":"1' fuerte / 1' suave","parciales":[...]}  (parciales igual que en rodaje, si salen)
-- Entreno híbrido o circuito (estilo Hyrox: carrera + estaciones): {"tipo":"hibrido","fecha":"AAAA-MM-DD","nombre":"Simulacro","rondas":2,"bloques":["1 km run","30 sentadillas","500 m remo"],"tiempo":"38:20","km_carrera":3}
+- Entreno híbrido o circuito (estilo Hyrox: carrera + estaciones): {"tipo":"hibrido","fecha":"AAAA-MM-DD","nombre":"Simulacro","rondas":2,"bloques":["1 km run","30 sentadillas","500 m remo"],"tiempo":"38:20","km_carrera":3,"formato":"1 min de máximas reps por ejercicio, 15 s entre ejercicios y 1 min entre rondas","fc":154}  (cada ejercicio como bloque con su carga: «Wall balls 14 lb», «Goblet squat 17,5 kg»; "formato" solo si sale)
 - EMOM: {"tipo":"emom","fecha":"AAAA-MM-DD","cada":1,"minutos":20,"rondas":20,"trabajo":"12 wall balls + 10 burpees"}  ("cada" = cada cuántos minutos empieza una ronda; "minutos" = duración total; "rondas" = minutos ÷ cada, salvo que diga que hizo menos)
 - AMRAP: {"tipo":"amrap","fecha":"AAAA-MM-DD","minutos":15,"rondas":6,"reps":12,"trabajo":"..."}
+- Bici, remo, ski, elíptica o caminata (cardio que NO es correr; sus km NUNCA cuentan como carrera): {"tipo":"cardio","deporte":"bici","fecha":"AAAA-MM-DD","km":4,"tiempo":"11:18","fc":128}  (deporte: bici, remo, ski, eliptica o caminata; un finisher de remo/ski también es cardio)
 - Fuerza u otro: {"tipo":"fuerza","fecha":"AAAA-MM-DD","titulo":"Sentadilla 5x5 a 100 kg","minutos":60}
 - Marca o récord: {"tipo":"marca","fecha":"AAAA-MM-DD","prueba":"5K","resultado":"18:13"}
 - Tarea o cosa que tengo que hacer (NO es un entreno: grabar, reunión, entrevista, llamada, recado, «tengo que…», «apúntame…»): {"tipo":"tarea","fecha":"AAAA-MM-DD","texto":"Grabación de anuncios de 10:00 a 13:00"}  (una tarea por cosa; incluye la hora en el texto si la digo)
 
-Opcional en todos: "sensacion" (1 a 10) y "nota". Si no digo la fecha, usa la de hoy. Respeta las fechas relativas: «mañana» = hoy + 1 día, «pasado mañana» = hoy + 2, «el lunes/martes…» = el próximo día con ese nombre, «ayer» = hoy − 1. Si hablo de algo que voy a hacer en el futuro y no es un entreno, es una tarea. Un entreno que todavía no he hecho («mañana voy a hacer…») también va como tarea con texto «Entreno: …». Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
+Opcional en todos: "sensacion" (1 a 10), "nota" y "fc" (frecuencia cardiaca media en ppm, si sale). Si una captura o un audio tiene varios bloques seguidos del mismo entreno (circuito + carrera + bici…), devuelve un objeto por bloque EN EL ORDEN en que se hicieron y no repitas datos de un bloque en otro. Si no digo la fecha, usa la de hoy. Respeta las fechas relativas: «mañana» = hoy + 1 día, «pasado mañana» = hoy + 2, «el lunes/martes…» = el próximo día con ese nombre, «ayer» = hoy − 1. Si hablo de algo que voy a hacer en el futuro y no es un entreno, es una tarea. Un entreno que todavía no he hecho («mañana voy a hacer…») también va como tarea con texto «Entreno: …». Tiempos siempre como "mm:ss" o "h:mm:ss". Si solo digo la media de las series, pon un único tiempo.
 
 JERGA (el audio puede venir mal transcrito, interprétalo):
 - «EMOM», «emon», «e-mom», «em-om», «cada minuto» → tipo emom con cada=1. «E2MOM», «E3MOM», «cada 2/3/4 minutos» → emom con cada=2/3/4. Ej.: «EMOM cada 4 minutos durante 32 minutos» → cada 4, minutos 32, rondas 8. «8 rondas cada 4 minutos» → cada 4, rondas 8, minutos 32.
@@ -1044,10 +1049,14 @@ Ejemplo: «hoy 10 minutos de calentamiento y luego 6 por 1000 a 3:45, 3:43, 3:44
 [{"tipo":"series","series":6,"metros":1000,"tiempos":["3:45","3:43","3:44","3:40","3:41","3:38"],"recuperacion":"2 min","sensacion":8,"nota":"10 min de calentamiento, muy cansado"}]`;
 
 function aiLaps(o) { const P = Array.isArray(o.parciales) ? o.parciales : Array.isArray(o.laps) ? o.laps : []; const L = P.map((l) => { const km = Number(String(l.km ?? 1).replace(',', '.')) || 1; const tx = String(l.tiempo ?? l.secs ?? '').trim(), mm = tx.match(/^(?:(\d+):)?(\d+):(\d{1,2}(?:[.,]\d+)?)$/); let secs = typeof l.tiempo === 'number' ? l.tiempo : mm ? (Number(mm[1] || 0) * 3600 + Number(mm[2]) * 60 + Number(mm[3].replace(',', '.'))) : Number(tx.replace(',', '.')) || 0; if (!(secs > 0) && l.ritmo) secs = parseVal(String(l.ritmo).replace(/[’'´]/g, ':').replace(/["”]/g, ''), 'time') * km; const hr = Math.round(Number(l.fc || l.hr)) || null; return secs > 0 ? (hr ? { km, secs: Math.round(secs), hr } : { km, secs: Math.round(secs) }) : null; }).filter(Boolean); return L.length >= 2 ? L : null; }
-function aiToSession(o) {
+function aiToSession(o) { const r = aiToSession0(o); if (r && Number(o.fc) > 30 && r.data && !r.data.hr) r.data.hr = Math.round(Number(o.fc)); if (r && r.type === 'hibrido' && o.formato) r.data.format = String(o.formato); return r; }
+function aiToSession0(o) {
   const t = String(o.tipo || '').toLowerCase();
   const day = o.fecha || iso(new Date());
   const base = { user_id: S.me.id, day, rpe: o.sensacion ? Math.min(10, Math.max(1, Number(o.sensacion))) : null, note: o.nota || null };
+  const hr = Number(o.fc) > 30 ? Math.round(Number(o.fc)) : null;
+  if (t === 'cardio' || t === 'bici' || t === 'remo' || t === 'ski' || t === 'eliptica' || t === 'caminata') { const sp = CARDIO[String(o.deporte || t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] ? String(o.deporte || t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : 'bici'; const ckm = Number(String(o.km || '').replace(',', '.')) || null, secs = parseVal(o.tiempo, 'time') || null;
+    return { ...base, type: 'fuerza', data: { title: `${CARDIO[sp]}${ckm ? ' ' + nf1(ckm) + ' km' : ''}`, sport: sp, ckm, secs, min: secs ? Math.round(secs / 60) : null, ...(hr ? { hr } : {}) } }; }
   if (t === 'rodaje' || t === 'larga' || t === 'tirada larga') { const lp = aiLaps(o); return { ...base, type: t === 'rodaje' ? 'rodaje' : 'larga', data: { km: Number(String(o.km).replace(',', '.')), secs: parseVal(o.tiempo, 'time'), ...(lp ? { laps: lp } : {}) } }; }
   if (t === 'series') {
     const reps = Number(o.series), times = (Array.isArray(o.tiempos) ? o.tiempos : [o.tiempos]).map((x) => parseVal(x, 'time')).filter((x) => x > 0);
@@ -1063,6 +1072,38 @@ function aiToSession(o) {
   return null;
 }
 
+async function replaceSessions(row, oldIds) {
+  const ins = await sb.from('sessions').insert(row).select().single(); if (ins.error) return null;
+  const del = await sb.from('sessions').delete().in('id', oldIds).eq('user_id', S.me.id);
+  S.sessions = S.sessions.filter((z) => del.error ? true : !oldIds.includes(z.id)); S.sessions.unshift(ins.data); S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id); return ins.data;
+}
+function openJoinDay(x) {
+  const L = S.sessions.filter((z) => z.user_id === S.me.id && z.day === x.day).sort((a, b) => a.id - b.id);
+  const bg = sheet(`<div class="sx-type">${esc(niceDate(x.day))}</div><h3 style="margin:2px 0 4px">Juntar en una sola sesión</h3><p class="muted small">Marca los bloques que hiciste seguidos. Se guardan en este orden y los originales se sustituyen (no se duplican).</p>
+    <div class="aib-l">${L.map((z) => `<label class="aib aib-x"><input type="checkbox" class="aib-in" value="${z.id}" ${z.id === x.id ? 'checked' : ''}><span class="rl-i">${(STYPES[z.type] || {}).icon || ''}</span><span class="aib-t"><b>${esc(partName({ type: z.type, data: z.data || {} }, false))}</b><small>${esc(sessionTitle(z))}</small></span></label>`).join('')}</div>
+    <div id="j-err" class="err"></div><button class="btn block big" id="j-go" style="margin-top:12px">Juntar</button>`);
+  const lab = () => { const k = [...bg.querySelectorAll('.aib-in')].filter((c) => c.checked).length; const b = bg.querySelector('#j-go'); b.disabled = k < 2; b.textContent = k < 2 ? 'Marca al menos 2' : `Juntar ${k} en 1 sesión`; };
+  bg.querySelectorAll('.aib-in').forEach((c) => c.addEventListener('change', lab)); lab();
+  bg.querySelector('#j-go').onclick = async () => { const b = bg.querySelector('#j-go'); if (b.dataset.busy) return; b.dataset.busy = '1'; b.disabled = true; b.textContent = 'Juntando…';
+    const ids = [...bg.querySelectorAll('.aib-in')].filter((c) => c.checked).map((c) => Number(c.value)), sel = L.filter((z) => ids.includes(z.id));
+    const row = joinSessions(sel); row.user_id = S.me.id; const r = await replaceSessions(row, ids);
+    if (!r) { delete b.dataset.busy; b.disabled = false; lab(); return (bg.querySelector('#j-err').textContent = 'No se pudo juntar.'); }
+    bg.remove(); render(); toast('Juntado en 1 sesión'); openSummary(r); };
+}
+function openEditParts(x) {
+  const d = x.data || {}, P = d.parts.map((pp) => ({ type: pp.type, data: { ...(pp.data || {}) }, rpe: pp.rpe || null, note: pp.note || null }));
+  const bg = sheet(`<h3>Editar sesión</h3><label>Título</label><input id="ep-t" value="${esc(d.title || d.name || '')}">
+    <div class="aib-l">${P.map((pp, n) => `<details class="aib" data-n="${n}"><summary><span class="aib-no">${n + 1}</span><span class="rl-i">${(STYPES[pp.type] || {}).icon || ''}</span><span class="aib-t"><b>${esc(partName(pp, n === 0))}</b><small>${esc(sessionTitle(pp))}</small></span><i class="aib-c">Editar</i></summary><div class="aib-e">${blkEditor(pp)}</div></details>`).join('')}</div>
+    <div class="row2"><div><label>Fecha</label><input id="ep-day" type="date" value="${x.day}"></div><div><label>Esfuerzo (1-10)</label><input id="ep-rpe" inputmode="numeric" value="${x.rpe ?? ''}"></div></div>
+    <div id="ep-err" class="err"></div><button class="btn block big" id="ep-save" style="margin-top:12px">Guardar cambios</button>`);
+  bg.querySelector('#ep-save').onclick = async () => { const b = bg.querySelector('#ep-save'); if (b.dataset.busy) return; b.dataset.busy = '1'; b.disabled = true;
+    bg.querySelectorAll('details.aib').forEach((dd) => blkRead(P[Number(dd.dataset.n)], dd));
+    const parts = P.map((pp) => ({ type: pp.type, data: pp.data, ...(pp.note ? { note: pp.note } : {}), ...(pp.rpe ? { rpe: pp.rpe } : {}) }));
+    const row = joinSessions([{ user_id: S.me.id, day: bg.querySelector('#ep-day').value || x.day, type: 'hibrido', rpe: Number(bg.querySelector('#ep-rpe').value) || x.rpe, data: { parts } }]);
+    const t = bg.querySelector('#ep-t').value.trim(); if (t) { row.data.title = t; row.data.name = t; } row.day = bg.querySelector('#ep-day').value || x.day; const rp = Number(bg.querySelector('#ep-rpe').value); row.rpe = rp >= 1 && rp <= 10 ? rp : null;
+    const r = await replaceSessions(row, [x.id]); if (!r) { delete b.dataset.busy; b.disabled = false; return (bg.querySelector('#ep-err').textContent = 'No se pudo guardar.'); }
+    bg.remove(); render(); toast('Sesión actualizada'); openSummary(r); };
+}
 function openEditSession(x) {
   const d = x.data || {}, run = ['rodaje', 'larga', 'fartlek'].includes(x.type);
   const bg = sheet(`<h3>Editar sesión</h3>
@@ -1087,6 +1128,35 @@ function openEditSession(x) {
     bg.remove(); render(); toast('Sesión actualizada');
   };
 }
+function blkEditor(ses) {
+  const d = ses.data || {}, t = ses.type, f = (k, lab, v, im = 'text', ph = '') => `<label class="ae-l"><span>${lab}</span><input data-k="${k}" inputmode="${im}" value="${esc(v ?? '')}" placeholder="${esc(ph)}"></label>`;
+  const run = ['rodaje', 'larga', 'fartlek'].includes(t), cardio = t === 'fuerza' && d.sport;
+  let h = f('label', 'Nombre del bloque', d.label || (t === 'hibrido' ? partName({ type: t, data: d }, false) : '') || '', 'text', partName({ type: t, data: d }, false));
+  if (run) h += `<div class="row2">${f('km', 'Distancia (km)', d.km, 'decimal')}${f('secs', 'Tiempo', d.secs ? fmtVal(d.secs, 'time') : '', 'numeric', 'mm:ss')}</div>`;
+  if (cardio) h += `<div class="row2">${f('ckm', 'Distancia (km)', d.ckm, 'decimal')}${f('secs', 'Tiempo', d.secs ? fmtVal(d.secs, 'time') : '', 'numeric', 'mm:ss')}</div>`;
+  if (t === 'hibrido') h += `<div class="row2">${f('rounds', 'Rondas', d.rounds, 'numeric')}${f('secs', 'Tiempo', d.secs ? fmtVal(d.secs, 'time') : '', 'numeric', 'mm:ss')}</div><label class="ae-l"><span>Ejercicios y cargas (uno por línea)</span><textarea data-k="blocks" rows="${Math.max(3, (d.blocks || []).length)}">${esc((d.blocks || []).join('\n'))}</textarea></label>${f('format', 'Formato y descansos', d.format, 'text', '1 min máx. reps · 15 s entre ejercicios · 1 min entre rondas')}`;
+  if (t === 'amrap' || t === 'emom') h += `<div class="row2">${f('min', 'Minutos', d.min, 'numeric')}${f('rounds', 'Rondas', d.rounds, 'numeric')}</div>`;
+  if (t === 'fuerza' && !cardio) h += `<label class="ae-l"><span>Qué hiciste</span><textarea data-k="title" rows="2">${esc(d.title || '')}</textarea></label>${f('min', 'Minutos', d.min, 'numeric')}`;
+  h += `<div class="row2">${f('hr', 'FC media (ppm)', d.hr, 'numeric')}${f('rpe', 'Esfuerzo (1-10)', ses.rpe, 'numeric')}</div>${f('note', 'Nota', ses.note)}`;
+  return h;
+}
+function blkRead(ses, el) {
+  const d = { ...(ses.data || {}) }, g = (k) => el.querySelector(`[data-k="${k}"]`)?.value.trim();
+  const num = (v) => { const n = Number(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
+  if (g('label') !== undefined) { if (g('label')) d.label = g('label'); else delete d.label; if (ses.type === 'hibrido' && g('label')) d.name = g('label'); }
+  if (g('km') !== undefined) d.km = num(g('km'));
+  if (g('ckm') !== undefined) { d.ckm = num(g('ckm')); if (d.sport) d.title = `${CARDIO[d.sport]}${d.ckm ? ' ' + nf1(d.ckm) + ' km' : ''}`; }
+  if (g('secs') !== undefined) { const v = parseVal(g('secs'), 'time'); d.secs = v > 0 ? v : null; if (d.secs && ses.type !== 'hibrido') d.min = Math.round(d.secs / 60); }
+  if (g('rounds') !== undefined) d.rounds = num(g('rounds')) || (ses.type === 'hibrido' ? 1 : 0);
+  if (g('min') !== undefined) d.min = num(g('min'));
+  if (g('blocks') !== undefined) d.blocks = g('blocks').split('\n').map((q) => q.trim()).filter(Boolean);
+  if (g('format') !== undefined) { if (g('format')) d.format = g('format'); else delete d.format; }
+  if (g('title') !== undefined) d.title = g('title') || 'Sesión';
+  if (g('hr') !== undefined) { const h = num(g('hr')); if (h) d.hr = Math.round(h); else delete d.hr; }
+  const rpe = num(g('rpe')); ses.rpe = rpe && rpe <= 10 ? Math.round(rpe) : null; ses.note = g('note') || null; ses.data = d;
+  if (ses.type === 'hibrido' && !d.parts) d.km = d.km || runKm(d.blocks || []) * (d.rounds || 1) || null;
+}
+const sameSes = (a, b) => a.day === b.day && a.type === b.type && (((a.data?.secs || 0) && Math.abs((a.data.secs || 0) - (b.data?.secs || 0)) <= 3) || ((a.data?.km || 0) && Number(a.data.km) === Number(b.data?.km)) || (a.type === 'fuerza' && String(a.data?.title || '') === String(b.data?.title || '')));
 function openAIPaste() {
   const bg = sheet(`<h3>Registrar con IA</h3>
     <p class="muted small">Graba un audio contando lo que has hecho o sube una captura (Strava, reloj, resultados, pizarra del box…).</p>
@@ -1170,15 +1240,22 @@ function openAIPaste() {
         return { kind: 'ses', ses, icon: (STYPES[ses.type] || {}).icon || '', label: `${sessionTitle(ses)} · ${niceDate(ses.day)}${ses.data?.laps?.length ? ` · ${ses.data.laps.length} parciales por km` : ''}` };
       }).filter(Boolean);
       if (!items.length) return (err.textContent = 'No he encontrado entrenos, marcas ni tareas.');
-      bg.querySelector('#ai-prev').innerHTML = `<div class="card" style="margin-top:12px">${items.map((i) => `<div class="rank-row">${i.icon ? `<span class="rl-i" style="width:28px;height:28px;margin-right:8px">${i.icon}</span>` : ''}${esc(i.label)}</div>`).join('')}</div>`;
       const SI = items.filter((i) => i.kind === 'ses'); const canJoin = SI.length >= 2 && SI.every((i) => i.ses.day === SI[0].ses.day);
-      if (canJoin) bg.querySelector('#ai-prev').insertAdjacentHTML('beforeend', `<label class="ai-join"><input type="checkbox" id="ai-join" checked><span><b>Juntar en una sola sesión</b><small>${SI.length} bloques en un mismo entreno: cuenta como 1 sesión</small></span></label>`);
-      const lab = () => { const j = canJoin && bg.querySelector('#ai-join')?.checked; bg.querySelector('#ai-go').textContent = j ? `Guardar 1 sesión${items.length > SI.length ? ` y ${items.length - SI.length} más` : ''}` : `Guardar ${items.length}`; };
+      bg.querySelector('#ai-prev').innerHTML = `${canJoin ? `<label class="ai-join"><input type="checkbox" id="ai-join" checked><span><b>Juntar en una sola sesión</b><small>Los bloques marcados se guardan como 1 entreno, en este orden</small></span></label>` : ''}<div class="aib-l">${items.map((i, n) => i.kind === 'ses' ? `<details class="aib" data-n="${n}"><summary>${canJoin ? `<input type="checkbox" class="aib-in" data-n="${n}" checked aria-label="Incluir en la sesión">` : ''}<span class="aib-no">${SI.indexOf(i) + 1}</span><span class="rl-i">${i.icon || ''}</span><span class="aib-t"><b>${esc(partName({ type: i.ses.type, data: i.ses.data }, SI.indexOf(i) === 0))}</b><small>${esc(sessionTitle(i.ses))}</small></span><i class="aib-c">Revisar</i></summary><div class="aib-e">${blkEditor(i.ses)}</div></details>` : `<div class="aib aib-x">${i.icon ? `<span class="rl-i">${i.icon}</span>` : ''}<span class="aib-t"><b>${esc(i.label)}</b></span></div>`).join('')}</div><div id="ai-dup"></div>`;
+      const dupCheck = () => { const P = SI.map((i) => i.ses), D = S.sessions.filter((z) => z.user_id === S.me.id && P.some((q) => sameSes(q, z)));
+        bg.querySelector('#ai-dup').innerHTML = D.length ? `<label class="ai-join ai-dup"><input type="checkbox" id="ai-rep" checked><span><b>Ya tienes ${D.length === 1 ? 'este bloque guardado' : D.length + ' de estos bloques guardados'}</b><small>Sustituirlos para no duplicar: ${D.map((z) => esc(sessionTitle(z))).join(' · ')}</small></span></label>` : ''; bg._dups = D; };
+      dupCheck();
+      const lab = () => { const j = canJoin && bg.querySelector('#ai-join')?.checked, k = [...bg.querySelectorAll('.aib-in')].filter((c) => c.checked).length; bg.querySelectorAll('.aib-in').forEach((c) => (c.style.display = j ? '' : 'none')); bg.querySelector('#ai-go').textContent = j && k >= 2 ? `Guardar 1 sesión${items.length - k ? ` y ${items.length - k} más` : ''}` : `Guardar ${items.length}`; };
+      bg.querySelectorAll('.aib-in').forEach((c) => { c.addEventListener('click', (e) => e.stopPropagation()); c.addEventListener('change', lab); });
+      bg.querySelectorAll('details.aib').forEach((dd) => dd.addEventListener('input', () => { const it = items[Number(dd.dataset.n)]; blkRead(it.ses, dd); dd.querySelector('.aib-t small').textContent = sessionTitle(it.ses); dupCheck(); }));
       bg.querySelector('#ai-join')?.addEventListener('change', lab); lab(); return;
     }
     const goBtn = bg.querySelector('#ai-go'); if (goBtn.dataset.busy) return; goBtn.dataset.busy = '1'; goBtn.disabled = true; goBtn.textContent = 'Guardando…';
     let ok = 0, lastSes = null;
-    if (bg.querySelector('#ai-join')?.checked) { const SI = items.filter((i) => i.kind === 'ses'); items = [...items.filter((i) => i.kind !== 'ses'), { kind: 'ses', ses: joinSessions(SI.map((i) => i.ses)) }]; }
+    bg.querySelectorAll('details.aib').forEach((dd) => blkRead(items[Number(dd.dataset.n)].ses, dd));
+    const reps = bg.querySelector('#ai-rep')?.checked ? (bg._dups || []) : [];
+    if (bg.querySelector('#ai-join')?.checked) { const inc = new Set([...bg.querySelectorAll('.aib-in')].filter((c) => c.checked).map((c) => Number(c.dataset.n))), SI = items.filter((i, n) => i.kind === 'ses' && inc.has(n));
+      if (SI.length >= 2) items = [...items.filter((i, n) => !(i.kind === 'ses' && inc.has(n))), { kind: 'ses', ses: joinSessions(SI.map((i) => i.ses)) }]; }
     for (const i of items) {
       if (i.kind === 'tarea') { const { data, error } = await sb.from('todos').insert({ user_id: S.me.id, day: i.day, text: i.text }).select().single(); if (!error && data) { (S.todos = S.todos || []).push(data); ok++; } continue; }
       if (i.kind === 'ses') { const { data, error } = await sb.from('sessions').insert(i.ses).select().single(); if (!error) { S.sessions.unshift(data); lastSes = data; ok++; } }
@@ -1191,8 +1268,9 @@ function openAIPaste() {
         if (!error) { S.records.push(data); ok++; }
       }
     }
+    if (ok && reps.length) { const ids = reps.map((z) => z.id); const del = await sb.from('sessions').delete().in('id', ids).eq('user_id', S.me.id); if (!del.error) S.sessions = S.sessions.filter((z) => !ids.includes(z.id)); }
     S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id); S.records.sort((a, b) => a.day.localeCompare(b.day));
-    bg.remove(); toast(` ${ok} guardado${ok === 1 ? '' : 's'}`); render();
+    bg.remove(); toast(` ${ok} guardado${ok === 1 ? '' : 's'}${reps.length ? ` · ${reps.length} sustituido${reps.length === 1 ? '' : 's'}` : ''}`); render();
     if (lastSes && ok === 1) openSummary(lastSes, true);
   };
 }
@@ -2761,14 +2839,27 @@ function openFriendDay(uid) {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="friend-day"]'); if (!b) return; e.stopPropagation(); haptic(10); openFriendDay(b.dataset.u); }, true);
 
 // ---------- Una sesión con varios bloques (fuerza + híbrido + AMRAP…) ----------
+function partName(pp, first) {
+  const d = pp.data || {}; if (d.label) return d.label;
+  if (pp.type === 'fuerza' && d.sport) return CARDIO[d.sport] || 'Cardio';
+  if (pp.type === 'hibrido') return /hyrox/i.test(d.name || '') ? 'HYROX' : d.name || 'Híbrido';
+  if (['rodaje', 'larga'].includes(pp.type)) return first ? 'Rodaje' : 'Carrera';
+  return typeLabel({ type: pp.type, data: d }, STYPES[pp.type] || STYPES.fuerza);
+}
+function joinName(parts) {
+  const n = parts.map((pp, i) => { let t = partName(pp, i === 0); if (pp.type === 'fuerza' && pp.data?.sport === 'bici') t = 'bici'; return t; });
+  return [...new Set(n)].map((t, i) => (i === 0 || /^[A-Z0-9]{3,}/.test(t) ? t : t.toLowerCase())).join(' + ');
+}
 function joinSessions(L) {
-  const parts = L.map((x) => ({ type: x.type, data: x.data })), labels = L.map((x) => typeLabel(x, STYPES[x.type] || STYPES.fuerza));
-  const secs = L.reduce((a, x) => a + (x.data?.secs || (x.data?.min ? x.data.min * 60 : 0)), 0);
-  const km = L.reduce((a, x) => a + (sesKm(x) || 0), 0), rpe = Math.max(0, ...L.map((x) => x.rpe || 0)) || null;
-  const notes = L.map((x) => x.note).filter(Boolean).join(' · ') || null;
-  return { ...L[0], type: 'hibrido', rpe, note: notes, data: { name: [...new Set(labels)].join(' + '), rounds: 1, blocks: [], secs: secs || null, km: km ? Math.round(km * 100) / 100 : null, parts } };
+  const parts = L.flatMap((x) => (x.type === 'hibrido' && Array.isArray(x.data?.parts) ? x.data.parts : [{ type: x.type, data: x.data || {}, ...(x.note ? { note: x.note } : {}), ...(x.rpe ? { rpe: x.rpe } : {}) }]));
+  parts.forEach((pp, i) => { if (!pp.data.label) pp.data = { ...pp.data, label: partName(pp, i === 0) }; });
+  const secs = parts.reduce((a, pp) => a + (pp.data?.secs || (pp.data?.min ? pp.data.min * 60 : 0)), 0);
+  const km = parts.reduce((a, pp) => a + (pp.type === 'fuerza' ? 0 : sesKm({ type: pp.type, data: pp.data }) || 0), 0), rpe = Math.max(0, ...L.map((x) => x.rpe || 0)) || null;
+  const name = joinName(parts);
+  return { user_id: L[0].user_id, day: L[0].day, type: 'hibrido', rpe, note: null, data: { name, title: name, rounds: 1, blocks: [], secs: secs || null, km: km ? Math.round(km * 100) / 100 : null, parts } };
 }
 const nf1 = (n) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const nf2 = (n) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 });
 function ladderRows(x) {
   const L = amrapLadder(x), d = x.data || {}; if (!L || !d.rounds) return null;
   const st = String(L.start).split(/\s*[·+]\s*/).filter(Boolean).map(parseBlock), inc = String(L.inc).split(/\s*·\s*/).map((q) => parseBlock(q.replace(/^\+/, '')));
@@ -2794,12 +2885,14 @@ function partHtml(pp, i) {
   let body = '', meta = '';
   const rows = (bl) => bl.map(parseBlock).map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit && b.unit !== 'x' ? `<small> ${b.unit}</small>` : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('');
   if (pp.type === 'fuerza' && supersets(d.title)) body = `<div class="ssx">${supersets(d.title).map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
-  else if (pp.type === 'hibrido') { body = `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`; meta = [d.secs ? fmtVal(d.secs, 'time') : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
+  else if (pp.type === 'fuerza' && d.sport) { body = `<div class="pt-kv">${d.ckm ? `<div><b>${nf2(d.ckm)}<small> km</small></b><span>distancia</span></div>` : ''}${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; meta = 'no suma km de carrera'; }
+  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`; meta = [(d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
   else if (pp.type === 'amrap' && ladderRows(x)) { body = ladderHtml(ladderRows(x)); meta = `${d.min || ''}' · ${d.rounds} rondas`; }
   else if (pp.type === 'amrap' || pp.type === 'emom') { const sb2 = splitBlocks(d.work || ''); body = rows(sb2.blocks.length ? sb2.blocks : [d.work || '']); meta = pp.type === 'amrap' ? `AMRAP ${d.min || ''}'${d.rounds ? ` · ${d.rounds} rondas` : ''}` : `EMOM ${d.min || ''}'`; }
+  else if (['rodaje', 'larga', 'fartlek'].includes(pp.type) && d.km) { body = `<div class="pt-kv"><div><b>${nf2(d.km)}<small> km</small></b><span>distancia</span></div>${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div><div><b>${fmtVal(d.secs / d.km, 'time')}</b><span>min/km</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; }
   else if (['rodaje', 'larga', 'fartlek', 'series'].includes(pp.type)) body = `<div class="pt-s">${esc(sessionTitle(x))}</div>`;
   else { const fb = splitBlocks(d.title || ''); body = fb.blocks.length > 1 ? rows(fb.blocks) : `<div class="pt-s">${esc(d.title || '')}</div>`; meta = d.min ? `${d.min}'` : ''; }
-  return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><span class="pt-t">${esc(d.label || (pp.type === 'amrap' && ladderRows(x) ? 'AMRAP escalera' : typeLabel(x, t)))}</span>${meta ? `<span class="pt-m">${esc(meta)}</span>` : ''}</div><div class="pt-b">${body}</div></div>`;
+  return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><span class="pt-t">${esc(d.label || (pp.type === 'amrap' && ladderRows(x) ? 'AMRAP escalera' : partName(pp, i === 0)))}</span>${meta ? `<span class="pt-m">${esc(meta)}</span>` : ''}</div><div class="pt-b">${body}${pp.note ? `<div class="pt-no">${esc(pp.note)}</div>` : ''}</div></div>`;
 }
 
 function friendChip() {
