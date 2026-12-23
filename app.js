@@ -36,7 +36,7 @@ const G = {
   ski: ms('ski'), row: ms('row'), jump: ms('jump'), ball: ms('ball'), walk: ms('walk'), sled: ms('sled'), kettle: ms('kettle'), medal: ms('medal'), heart: ms('heart'),
   dot: '<span class="ic-dot"></span>',
 };
-const I3 = { run: '01', shoe: '01', road: '01', row: '02', ski: '03', sled: '04', sledpull: '05', jump: '06', farmer: '07', walk: '08', ball: '09', kettle: '10', barbell: '11', dumbbell: '12', timer: '13', flame: '14', hybrid: '15', wheel: '16', mic: '17', spark: '18', trophy: '19', medal: '20', cal: '21', target: '22', sprint: '23', bolt: '23', wave: '24', bike: '24', pulse: '24' };
+const I3 = { run: '25', shoe: '25', road: '27', row: '02', ski: '03', sled: '04', sledpull: '05', jump: '06', farmer: '07', walk: '08', ball: '09', kettle: '10', barbell: '11', dumbbell: '32', timer: '30', flame: '31', hybrid: '29', wheel: '35', mic: '33', spark: '34', trophy: '36', medal: '20', cal: '21', target: '22', sprint: '26', bolt: '26', wave: '28', bike: '24', pulse: '28' };
 const i3 = (k) => `<img class="i3d" src="icons/ema/i${I3[k] || '14'}.webp" alt="" decoding="async" draggable="false">`;
 const hm = (m, big) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60, sm = (t) => (big ? `<small>${t}</small>` : `<small class="u">${t}</small>`);
   return h ? `${h}${sm('h')} ${r}${sm('min')}` : `${r}${sm('min')}`; };
@@ -695,7 +695,7 @@ const STYPES = {
   hibrido: { label: 'Híbrido', icon: i3('hybrid'), color: '#6bdb9a' },
   emom: { label: 'EMOM', icon: i3('timer'), color: '#c9e264' },
   amrap: { label: 'AMRAP', icon: i3('flame'), color: '#ff9f4a' },
-  fuerza: { label: 'Fuerza / Otro', icon: i3('barbell'), color: '#c7cbd6' },
+  fuerza: { label: 'Fuerza / Otro', icon: i3('dumbbell'), color: '#c7cbd6' },
 };
 
 const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
@@ -799,7 +799,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 137</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 138</p>`;
 }
 
 function openSessionForm() {
