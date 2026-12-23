@@ -773,7 +773,7 @@ function viewSes() {
   const today = iso(new Date()), mon = mondayOf(today);
   const SES = visSessions();
   const wk = SES.filter((x) => x.day >= mon);
-  const km = wk.reduce((a, x) => a + sesKm(x), 0), mins = wk.reduce((a, x) => a + sesMin(x), 0);
+  const km = wk.reduce((a, x) => a + sesKm(x), 0), mins = wk.reduce((a, x) => a + (S.run ? runSecs(x) / 60 : sesMin(x)), 0);
   const days = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(mon, n));
   const perDay = days.map((d) => SES.filter((x) => x.day === d).reduce((a, x) => a + sesMin(x) + 1, 0));
   const max = Math.max(30, ...perDay);
@@ -797,7 +797,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 134</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 135</p>`;
 }
 
 function openSessionForm() {
