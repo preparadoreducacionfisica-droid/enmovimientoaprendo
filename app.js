@@ -103,20 +103,19 @@ function toast(msg) {
 // ---------- Datos ----------
 async function loadAll() {
   const uid = S.session.user.id;
-  const [p, t, r] = await Promise.all([
+  const today = iso(new Date());
+  // Todo en paralelo: una sola ida y vuelta a la base de datos
+  const [p, t, r, ses, , rt, td] = await Promise.all([
     sb.from('profiles').select('*').order('name'),
     sb.from('tests').select('*').order('name'),
     sb.from('records').select('*').order('day', { ascending: true }),
-  ]);
-  S.profiles = p.data || []; S.tests = t.data || []; S.records = r.data || [];
-  S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
-  const today = iso(new Date());
-  const [ses, , rt, td] = await Promise.all([
     sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000),
     loadPlan(),
     Promise.resolve(sb.from('retos').select('*').gte('day', today).order('day').order('id')).catch(() => ({ data: [] })),
     Promise.resolve(sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${today},done.eq.false`).order('id')).catch(() => ({ data: [] })),
   ]);
+  S.profiles = p.data || []; S.tests = t.data || []; S.records = r.data || [];
+  S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
   S.sessions = ses.data || []; S.retos = rt?.data || []; S.todos = td?.data || [];
   loadSteps().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); });
   loadFriends().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); });
@@ -140,7 +139,7 @@ async function applySeeds() {
 }
 async function loadPlan() {
   const from = addDays(iso(new Date()), -62), to = addDays(iso(new Date()), 120);
-  const { data } = await sb.from('plan_items').select('*').eq('user_id', S.me.id).gte('day', from).lte('day', to).order('day').order('id');
+  const { data } = await sb.from('plan_items').select('*').eq('user_id', S.me?.id || S.session.user.id).gte('day', from).lte('day', to).order('day').order('id');
   S.plan = data || [];
 }
 const testById = (id) => S.tests.find((t) => t.id === id);
@@ -1379,9 +1378,9 @@ function openSettings() {
   bg.querySelector('#st-photo').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); });
-    const c = document.createElement('canvas'); c.width = c.height = 256; const k = Math.min(img.width, img.height);
-    c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, 256, 256);
-    avatar = c.toDataURL('image/jpeg', 0.82); bg.querySelector('.st-av').innerHTML = `<img class="avimg" src="${avatar}" alt=""><span class="st-cam">${G.camera}</span>`;
+    const c = document.createElement('canvas'); c.width = c.height = 192; const k = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, 192, 192);
+    avatar = c.toDataURL('image/jpeg', 0.78); bg.querySelector('.st-av').innerHTML = `<img class="avimg" src="${avatar}" alt=""><span class="st-cam">${G.camera}</span>`;
   };
   bg.querySelector('#st-save').onclick = async () => {
     const err = bg.querySelector('#st-err'), btn = bg.querySelector('#st-save'); err.textContent = '';
