@@ -1734,3 +1734,34 @@ body.run-mode .b.best .bt { color: #5cc8ff !important; }
 body.spd-in #app > :not(.tabs):not(#cbar) { animation: whoosh .6s cubic-bezier(.2,.9,.2,1) both !important; }
 @keyframes whoosh { 0% { transform: translateX(26px) skewX(-6deg); filter: blur(3px); opacity: .4; } 60% { filter: blur(0); } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { body.run-mode::before { animation: none; } }
+/* ===================== Modo Run 2.0: identidad de dorsal y marcador ===================== */
+@font-face { font-family: 'RunCond'; src: url(icons/fonts/barlow-condensed-latin-800-italic.woff2) format('woff2'); font-weight: 800 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'RunCond'; src: url(icons/fonts/barlow-condensed-latin-700-italic.woff2) format('woff2'); font-weight: 600 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'RunCond'; src: url(icons/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2'); font-weight: 800 900; font-style: normal; font-display: swap; }
+/* Títulos y cifras en condensada itálica, como un marcador de carrera */
+body.run-mode h1.pt1, body.run-mode .hx-gw, body.run-mode .sx-title, body.run-mode .rh-k { font-family: 'RunCond', -apple-system, sans-serif !important; font-style: italic; font-weight: 800 !important; letter-spacing: .005em !important; text-transform: uppercase; }
+body.run-mode h1.pt1 { font-size: 46px !important; line-height: .95; }
+body.run-mode .hx-hi { font-size: clamp(25px, 7.6vw, 34px) !important; }
+body.run-mode .s3d-side .rpe-m b, body.run-mode .rpe-m b { font-family: ui-rounded, -apple-system, system-ui, sans-serif !important; font-style: normal; font-size: 12px !important; letter-spacing: 0 !important; }
+body.run-mode .hx-km b, body.run-mode .hx-mini b, body.run-mode .s3d-side b, body.run-mode .sx-kpis b, body.run-mode .wk-top .sv, body.run-mode .sv, body.run-mode .pod .t, body.run-mode .pt-kv b, body.run-mode .s3d .big, body.run-mode .lp-r b, body.run-mode .rpace, body.run-mode .ppace { font-family: 'RunCond', ui-rounded, -apple-system, sans-serif !important; font-style: italic; font-weight: 800 !important; letter-spacing: .01em !important; }
+body.run-mode .hx-km b { font-size: 50px !important; }
+body.run-mode .sx-kpis b { font-size: 32px !important; }
+body.run-mode .s3d-side b { font-size: 30px !important; }
+/* Estela de velocidad detrás de las cifras grandes */
+body.run-mode .hx-km b, body.run-mode .sx-title, body.run-mode h1.pt1 { text-shadow: -5px 0 0 rgba(92,200,255,.22), -11px 0 0 rgba(92,200,255,.10), -18px 0 0 rgba(92,200,255,.04); }
+body.run-mode .sx-title, body.run-mode h1.pt1 { -webkit-text-fill-color: #f2f8ff; background: none !important; color: #f2f8ff !important; }
+/* Etiquetas en mayúscula espaciada, aire de dorsal */
+body.run-mode .eyebrow { font-style: italic; letter-spacing: .22em; }
+body.run-mode .hx-mini span, body.run-mode .sx-kpis span, body.run-mode .s3d-side span { letter-spacing: .14em; text-transform: uppercase; }
+/* Tarjetas con filo azul inclinado */
+body.run-mode .hx, body.run-mode .s3d, body.run-mode .card { border-color: rgba(92,200,255,.14) !important; }
+body.run-mode .hx::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 0 62%, rgba(92,200,255,.06) 62% 63%, transparent 63% 70%, rgba(92,200,255,.05) 70% 70.6%, transparent 70.6%); }
+/* Línea de meta animada bajo el título */
+body.run-mode h1.pt1::after { content: ''; display: block; height: 3px; width: 64px; margin-top: 8px; border-radius: 2px; background: linear-gradient(90deg, #5cc8ff, #2f6bff 60%, transparent); transform-origin: left; animation: runline .9s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes runline { from { transform: scaleX(0); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Deslizador de esfuerzo con la misma escala de colores que el medidor */
+.sheet input[type=range] { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; accent-color: auto; }
+.sheet input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #6bdb9a 0%, #6bdb9a 25%, #ffc95c 40%, #ffc95c 58%, #ff9f4a 72%, #ff6b6b 100%); }
+.sheet input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5), inset 0 -2px 0 rgba(0,0,0,.12); }
+.sheet input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #6bdb9a, #ffc95c 45%, #ff9f4a 72%, #ff6b6b); }
+.sheet input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; }

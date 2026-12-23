@@ -227,7 +227,13 @@ function streak() {
 }
 const RUN_TYPES = ['rodaje', 'series', 'larga', 'fartlek'];
 const isRunTest = (t) => t && t.kind === 'time' && /(^|\b)(\d+([.,]\d+)?\s?k(m)?|maratón|maraton|media|milla|\d+\s?m)\b/i.test(t.name) && !/hyrox|deka|wall|skierg|remo|flexion/i.test(t.name);
-const visSessions = () => (S.run ? S.sessions.filter((x) => RUN_TYPES.includes(x.type)) : S.sessions);
+const visSessions = () => (S.run ? S.sessions.filter((x) => RUN_TYPES.includes(x.type) || (x.type !== 'fuerza' && sesKm(x) > 0)) : S.sessions);
+// Segundos corriendo de una sesión (para el modo Run: solo cuenta la parte de carrera)
+function runSecs(x) { const d = x.data || {};
+  if (['rodaje', 'larga', 'fartlek'].includes(x.type)) return d.secs || (d.min ? d.min * 60 : 0);
+  if (x.type === 'series') return (d.times || []).reduce((a, t) => a + t, 0);
+  if (x.type === 'hibrido' && Array.isArray(d.parts)) return d.parts.reduce((a, pp) => a + (['rodaje', 'larga', 'fartlek', 'series'].includes(pp.type) ? runSecs(pp) : 0), 0);
+  return 0; }
 const testKm = (t) => {
   if (!t || t.kind !== 'time' || /hyrox|deka|wall|skierg|remo|flexion|burpee/i.test(t.name)) return 0;
   if (/marat[oó]n/i.test(t.name) && !/media/i.test(t.name)) return 42.195;
@@ -259,7 +265,8 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const prevSame = all.filter((x) => x.day >= prevMon && x.day <= addDays(prevMon, dow));
   const km = wk.reduce((a, x) => a + sesKm(x), 0), kmPrev = prevSame.reduce((a, x) => a + sesKm(x), 0);
   const kmPrevFull = all.filter((x) => x.day >= prevMon && x.day < mon).reduce((a, x) => a + sesKm(x), 0);
-  const mins = wk.reduce((a, x) => a + sesMin(x), 0);
+  const mins = S.run ? wk.reduce((a, x) => a + runSecs(x), 0) / 60 : wk.reduce((a, x) => a + sesMin(x), 0);
+  const pk = wk.filter((x) => runSecs(x) > 0 && sesKm(x) > 0), paceW = S.run && pk.length ? pk.reduce((a, x) => a + runSecs(x), 0) / pk.reduce((a, x) => a + (x.type === 'hibrido' ? (x.data.parts || []).reduce((q, pp) => q + (['rodaje', 'larga', 'fartlek'].includes(pp.type) ? Number(pp.data?.km) || 0 : pp.type === 'series' ? (pp.data.dist * pp.data.reps) / 1000 : 0), 0) : sesKm(x)), 0) : 0;
   const rp = wk.filter((x) => x.rpe), rpe = rp.length ? rp.reduce((a, x) => a + x.rpe, 0) / rp.length : 0;
   const diff = km - kmPrev;
   const goal = kmPrevFull > 0 ? kmPrevFull : Math.max(km, 1), pct = Math.min(1, km / goal);
@@ -281,7 +288,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
           ${kmPrevFull > 0 || kmPrev > 0 ? `<div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>` : `<div class="hx-delta up">${km > 0 ? '¡Semana en marcha!' : 'Semana por estrenar'}<small>la semana pasada no registraste km</small></div>`}
-          <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${rpe ? `<div class="hx-rpe"><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
+          <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${S.run ? (paceW > 0 && isFinite(paceW) ? `<div class="hx-rpe"><b>${fmtVal(paceW, 'time')}</b><span>min/km</span></div>` : '') : rpe ? `<div class="hx-rpe"><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
         </div>
       </div>
       <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
@@ -790,7 +797,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 133</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 134</p>`;
 }
 
 function openSessionForm() {
@@ -2708,7 +2715,7 @@ function openLaps(x) {
     <div class="lp-h"><div class="sx-type">Ritmo por kilómetro</div><h2 class="cdt">${(d.km || km).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${fmtVal(d.secs || tot, 'time')}</h2><div class="muted">${esc(niceDate(x.day))} · media ${paceTxt(avg)}/km</div></div>
     <div class="lp-k"><div><b>${paceTxt(best[1])}</b><span>Mejor · km ${best[2] + 1}</span></div><div><b>${paceTxt(worst[1])}</b><span>Más lento · km ${worst[2] + 1}</span></div><div><b class="${reg[1]}">${reg[0]}</b><span>±${Math.round(sd)} s/km</span></div></div>
     <div class="lp-l">${L.map((l, i) => { cum += l.km; const p = P[i], w = l.km >= 0.5 ? 30 + 70 * (1 - (p - lo) / ((hi - lo) || 1)) : 18; const cls = i === best[2] ? 'best' : i === worst[2] && ref.length > 2 ? 'slow' : '';
-      return `<div class="lp-r ${cls}" style="--d:${i * 0.05}s"><span class="lp-n">${l.km >= 0.995 && l.km <= 1.005 ? Math.round(cum) : `${l.km.toLocaleString('es-ES', { maximumFractionDigits: 2 })} km`}</span><div class="lp-bar"><i style="width:${w.toFixed(0)}%"></i></div><b>${l.km >= 0.5 ? paceTxt(p) : fmtVal(l.secs, 'time')}</b>${hasHr ? `<em>${l.hr ? l.hr + ' ♥' : ''}</em>` : ''}</div>`; }).join('')}</div>
+      return `<div class="lp-r ${cls}" style="--d:${i * 0.05}s"><span class="lp-n">${l.km >= 0.995 && l.km <= 1.005 ? Math.round(cum) : `${l.km.toLocaleString('es-ES', { maximumFractionDigits: 2 })} km`}</span><div class="lp-bar"><i style="width:${w.toFixed(0)}%"></i></div><b>${l.km >= 0.5 ? paceTxt(p) : fmtVal(l.secs, 'time')}</b>${hasHr ? `<em>${l.hr ? l.hr + ' ppm' : ''}</em>` : ''}</div>`; }).join('')}</div>
     <div class="lp-sp ${diff < -1 ? 'lp-neg' : diff > 1 ? 'lp-pos' : ''}"><div><span>1.ª mitad</span><b>${paceTxt(p1)}</b></div><div class="lp-arr">${diff < -1 ? '↘' : diff > 1 ? '↗' : '→'}</div><div><span>2.ª mitad</span><b>${paceTxt(p2)}</b></div>
       <p>${diff < -1 ? `Split negativo: la segunda mitad fue ${Math.round(-diff)} s/km más rápida.` : diff > 1 ? `La segunda mitad fue ${Math.round(diff)} s/km más lenta.` : 'Ritmo muy parejo en las dos mitades.'}</p></div>
     ${x.user_id === S.me.id ? '<button class="cd-ed" id="lp-ed">Cambiar parciales</button>' : ''}</div>`).querySelector('#lp-ed')?.addEventListener('click', (e) => { e.target.closest('.sheet-bg').remove(); openAddLaps(x); });
