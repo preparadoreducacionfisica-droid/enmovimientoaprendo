@@ -799,7 +799,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 142</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 143</p>`;
 }
 
 function openSessionForm() {
@@ -1015,6 +1015,7 @@ function openSummary(x, fresh) {
   if (fresh) { bg.querySelector('.sx-hero')?.classList.add('pop'); setTimeout(() => confetti({ count: 110, power: .9 }), 250); haptic(20); }
   bg.querySelector('#sum-man').onclick = () => { bg.remove(); setTimeout(() => (x.type === 'hibrido' && Array.isArray(d.parts) ? openEditParts(x) : openEditSession(x)), 60); };
   bg.querySelector('#sum-join')?.addEventListener('click', () => { bg.remove(); setTimeout(() => openJoinDay(x), 60); });
+  bg.querySelectorAll('[data-pl]').forEach((b) => b.addEventListener('click', () => { const pp = d.parts?.[Number(b.dataset.pl)]; if (pp) openLaps({ ...x, type: pp.type, data: pp.data }); }));
   bg.querySelectorAll('.rate [data-r]').forEach((b) => b.onclick = async () => {
     const r = Number(b.dataset.r); bg.querySelectorAll('.rate button').forEach((z) => z.classList.toggle('on', Number(z.dataset.r) <= r)); if (navigator.vibrate) navigator.vibrate(15);
     if (bg._busy) return; bg._busy = true;
@@ -2740,13 +2741,14 @@ function openLaps(x) {
   let acc = 0, h1 = 0, k1 = 0, h2 = 0, k2 = 0; L.forEach((l) => { const mid = acc + l.km / 2; if (mid <= km / 2) { h1 += l.secs; k1 += l.km; } else { h2 += l.secs; k2 += l.km; } acc += l.km; });
   const p1 = k1 ? h1 / k1 : 0, p2 = k2 ? h2 / k2 : 0, diff = p2 - p1;
   const sd = Math.sqrt(ref.reduce((a, [, p]) => a + (p - avg) ** 2, 0) / ref.length);
-  const reg = sd < 4 ? ['Muy regular', 'ok'] : sd < 9 ? ['Regular', 'mid'] : ['Irregular', 'bad'];
+  const RP = ref.map((r) => r[1]), prog = RP.length >= 4 && RP.every((p, i) => i === 0 || p <= RP[i - 1] + 2) && RP[0] - RP[RP.length - 1] >= 15;
+  const reg = prog ? ['Progresivo', 'ok'] : sd < 4 ? ['Muy regular', 'ok'] : sd < 9 ? ['Regular', 'mid'] : ['Irregular', 'bad'];
   const lo = Math.min(...ref.map((r) => r[1])), hi = Math.max(...ref.map((r) => r[1]));
   const hasHr = L.some((l) => l.hr);
   let cum = 0;
   sheet(`<div class="lp">
     <div class="lp-h"><div class="sx-type">Ritmo por kilómetro</div><h2 class="cdt">${(d.km || km).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${fmtVal(d.secs || tot, 'time')}</h2><div class="muted">${esc(niceDate(x.day))} · media ${paceTxt(avg)}/km</div></div>
-    <div class="lp-k"><div><b>${paceTxt(best[1])}</b><span>Mejor · km ${best[2] + 1}</span></div><div><b>${paceTxt(worst[1])}</b><span>Más lento · km ${worst[2] + 1}</span></div><div><b class="${reg[1]}">${reg[0]}</b><span>±${Math.round(sd)} s/km</span></div></div>
+    <div class="lp-k"><div><b>${paceTxt(best[1])}</b><span>Mejor · km ${best[2] + 1}</span></div><div><b>${paceTxt(worst[1])}</b><span>Más lento · km ${worst[2] + 1}</span></div><div><b class="${reg[1]}">${reg[0]}</b><span>${prog ? `−${Math.round(RP[0] - RP[RP.length - 1])} s/km de 1.º a último` : `±${Math.round(sd)} s/km`}</span></div></div>
     <div class="lp-l">${L.map((l, i) => { cum += l.km; const p = P[i], w = l.km >= 0.5 ? 30 + 70 * (1 - (p - lo) / ((hi - lo) || 1)) : 18; const cls = i === best[2] ? 'best' : i === worst[2] && ref.length > 2 ? 'slow' : '';
       return `<div class="lp-r ${cls}" style="--d:${i * 0.05}s"><span class="lp-n">${l.km >= 0.995 && l.km <= 1.005 ? Math.round(cum) : `${l.km.toLocaleString('es-ES', { maximumFractionDigits: 2 })} km`}</span><div class="lp-bar"><i style="width:${w.toFixed(0)}%"></i></div><b>${l.km >= 0.5 ? paceTxt(p) : fmtVal(l.secs, 'time')}</b>${hasHr ? `<em>${l.hr ? l.hr + ' ppm' : ''}</em>` : ''}</div>`; }).join('')}</div>
     <div class="lp-sp ${diff < -1 ? 'lp-neg' : diff > 1 ? 'lp-pos' : ''}"><div><span>1.ª mitad</span><b>${paceTxt(p1)}</b></div><div class="lp-arr">${diff < -1 ? '↘' : diff > 1 ? '↗' : '→'}</div><div><span>2.ª mitad</span><b>${paceTxt(p2)}</b></div>
@@ -2955,7 +2957,7 @@ function partHtml(pp, i) {
   else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`; meta = [(d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
   else if (pp.type === 'amrap' && ladderRows(x)) { body = ladderHtml(ladderRows(x)); meta = `${d.min || ''}' · ${d.rounds} rondas`; }
   else if (pp.type === 'amrap' || pp.type === 'emom') { const sb2 = splitBlocks(d.work || ''); body = rows(sb2.blocks.length ? sb2.blocks : [d.work || '']); meta = pp.type === 'amrap' ? `AMRAP ${d.min || ''}'${d.rounds ? ` · ${d.rounds} rondas` : ''}` : `EMOM ${d.min || ''}'`; }
-  else if (['rodaje', 'larga', 'fartlek'].includes(pp.type) && d.km) { body = `<div class="pt-kv"><div><b>${nf2(d.km)}<small> km</small></b><span>distancia</span></div>${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div><div><b>${fmtVal(d.secs / d.km, 'time')}</b><span>min/km</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; }
+  else if (['rodaje', 'larga', 'fartlek'].includes(pp.type) && d.km) { const LP = runLaps(x); body = `${LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<button class="sx-laps pt-laps" data-pl="${i}" type="button"><div class="sx-lstrip">${LP.map((l, k) => `<i class="${P[k] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[k] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></button>`; })() : ''}<div class="pt-kv"><div><b>${nf2(d.km)}<small> km</small></b><span>distancia</span></div>${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div><div><b>${fmtVal(d.secs / d.km, 'time')}</b><span>min/km</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; }
   else if (['rodaje', 'larga', 'fartlek', 'series'].includes(pp.type)) body = `<div class="pt-s">${esc(sessionTitle(x))}</div>`;
   else { const fb = splitBlocks(d.title || ''); body = fb.blocks.length > 1 ? rows(fb.blocks) : `<div class="pt-s">${esc(d.title || '')}</div>`; meta = d.min ? `${d.min}'` : ''; }
   return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><span class="pt-t">${esc(d.label || (pp.type === 'amrap' && ladderRows(x) ? 'AMRAP escalera' : partName(pp, i === 0)))}</span>${meta ? `<span class="pt-m">${esc(meta)}</span>` : ''}</div><div class="pt-b">${body}${pp.note ? `<div class="pt-no">${esc(pp.note)}</div>` : ''}</div></div>`;

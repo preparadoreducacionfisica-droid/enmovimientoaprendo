@@ -1784,3 +1784,5 @@ nav.tabs button.on svg.ms.ema { stroke-width: 2; }
 /* Chips de Hoy: nunca cortados; si no caben, bajan a una segunda línea */
 .hcs { flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px !important; }
 .hcs .hc { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-laps { display: block; width: 100%; margin: 0 0 10px; text-align: left; color: inherit; font: inherit; border: 0; cursor: pointer; }
+.pt-laps.sx-laps { margin-top: 0; padding: 10px 12px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(255,255,255,.03); }
