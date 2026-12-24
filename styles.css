@@ -1781,3 +1781,6 @@ body.run-mode h1.pt1::after { content: ''; display: block; height: 3px; width: 6
 .ms.ema { overflow: visible; }
 nav.tabs button svg.ms.ema { stroke-width: 1.8; }
 nav.tabs button.on svg.ms.ema { stroke-width: 2; }
+/* Chips de Hoy: nunca cortados; si no caben, bajan a una segunda línea */
+.hcs { flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px !important; }
+.hcs .hc { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
