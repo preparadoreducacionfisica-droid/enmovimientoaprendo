@@ -122,7 +122,7 @@ async function loadAll() {
   // Lo secundario arranca a la vez que lo principal (antes iba en una segunda tanda)
   const side = [loadSteps(), loadFriends(), Promise.resolve(sb.from('retos').select('id,user_id,day,title').lt('day', today)).then((r) => { S.retosPast = r?.data || []; }).catch(() => {}), loadAvatars()];
   const [p, t, r, ses, , , rt, td] = await Promise.all([
-    sb.from('profiles').select('id,email,name,is_admin,created_at,nick,birth,gender,box').order('name'),
+    sb.from('profiles').select('id,email,name,is_admin,created_at,nick,birth,gender,box,share_sessions,share_records,lang').order('name'),
     sb.from('tests').select('*').order('name'),
     sb.from('records').select('*').order('day', { ascending: true }),
     sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000),
@@ -192,7 +192,7 @@ function render() {
   if (S.tab === 'retos') body = `<h1>Retos</h1><p class="sub">Hacia dónde vas. Cada día cuenta.</p>${viewRetos()}`;
   if (S.tab === 'rank' && S.perf === 'retos') S.perf = 'grupo';
   if (S.tab === 'admin') body = viewAdmin();
-  if (S.tab !== 'hoy' && S.tab !== 'admin') { const t0 = new Date(), eb = `${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][t0.getDay()]} ${t0.getDate()} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][t0.getMonth()]}`; body = body.replace('<h1>', `<div class="eyebrow">${eb}</div><h1 class="pt1">`); }
+  if (S.tab !== 'hoy' && S.tab !== 'admin') { const t0 = new Date(), eb = `${(LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'])[t0.getDay()]} ${t0.getDate()} ${(LANG === 'en' ? ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] : ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'])[t0.getMonth()]}`; body = body.replace('<h1>', `<div class="eyebrow">${eb}</div><h1 class="pt1">`); }
   const modeBar = `<div class="modebar"><button data-act="set-mode" data-r="0" class="${S.run ? '' : 'on'}">Todo</button><button data-act="set-mode" data-r="1" class="${S.run ? 'on' : ''}">${G.run}Run</button></div><button class="gear" data-act="settings" aria-label="Ajustes">${G.gear}</button>`;
   document.body.classList.toggle('run-mode', S.run);
   $app.innerHTML = modeBar + body + `<nav class="tabs"><div class="in">${tabs.map(([k, l, ic]) =>
@@ -822,7 +822,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 149</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 150</p>`;
 }
 
 function openSessionForm() {
@@ -3206,3 +3206,292 @@ document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch' ||
 document.addEventListener('touchend', () => { if (pgDrag.on) pgEnd(false); });
 document.addEventListener('pointercancel', () => { if (!pgDrag.on) { clearTimeout(pgDrag.t); pgDrag.t = null; } });
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-pgdrag]')) e.preventDefault(); });
+
+// ======================================================================
+// Idioma (castellano / inglés) por usuario
+// ======================================================================
+const LANG = (() => { try { const l = localStorage.getItem('ema-lang'); if (l) return l; } catch {} return 'es'; })();
+const EN = {"Hoy": "Today", "Agenda": "Calendar", "Entrenos": "Workouts", "Rendimiento": "Performance", "Retos": "Challenges", "Todo": "All", "Ajustes": "Settings", "Ayer": "Yesterday", "Mañana": "Tomorrow", "hoy": "today", "ayer": "yesterday", "hace": "", "días": "days", "día": "day", "+ Añadir entreno este día": "+ Add workout on this day", "+ Añadir reto": "+ Add challenge", "+ Añadir ritmos por km": "+ Add pace per km", "+ Añadir ruta en el mapa": "+ Add route on the map", "Añadir ruta en el mapa": "Add route on the map", "+ Marca": "+ Result", "+ Otra prueba…": "+ Another test…", "+ Registrar sesión": "+ Log session", "+1 ronda": "+1 round", ". Esto ya es costumbre.": ". This is a habit now.", ". No se duplica lo que ya tengas.": ". Nothing you already have gets duplicated.", "1 suave · 10 al límite": "1 easy · 10 all-out", "15–45 min con IA": "15–45 min with AI", "Activada": "On", "Apodo en el ranking": "Nickname in the ranking", "Añadir": "Add", "Añadir tarea…": "Add a task…", "Benchmarks míticos": "Legendary benchmarks", "Bienvenido a EnMovimientoAprendo": "Welcome to EnMovimientoAprendo", "Borrar": "Delete", "Box completo": "Full box", "Box o gimnasio": "Box or gym", "Cada 4 minutos": "Every 4 minutes", "Cada ronda": "Each round", "Cargar planes": "Load plans", "Carrera": "Running", "Cerrar": "Close", "Ciudad": "City", "Comparar": "Compare", "Compartir": "Share", "Completadas": "Completed", "Conectar ›": "Connect ›", "Copiar instrucciones para la IA": "Copy instructions for the AI", "Corregir con IA": "Fix with AI", "Crear": "Create", "Crear entreno": "Create workout", "Crear mi entreno": "Create my workout", "Cronómetro": "Timer", "Del grupo": "From the group", "Desapuntarme de este reto": "Leave this challenge", "Descanso": "Rest", "Descartadas": "Dismissed", "Después": "Later", "Detalles (opcional)": "Details (optional)", "Distancia": "Distance", "Distancia (km)": "Distance (km)", "Editar": "Edit", "El grupo ve mis entrenos": "The group sees my workouts", "Elegir archivo CSV": "Choose CSV file", "Empezar": "Get started", "En mis retos": "In my challenges", "En total:": "In total:", "Encontrado en tus entrenos": "Found in your workouts", "Entendido": "Got it", "Entreno": "Workout", "Enviar": "Send", "Esfuerzo": "Effort", "Esta carrera no tiene parciales": "This race has no splits", "Esta semana": "This week", "Estaciones": "Stations", "Exportar mis datos": "Export my data", "Favoritas": "Favourites", "Fecha": "Date", "Fecha de nacimiento": "Date of birth", "Flexiones": "Push-ups", "Fuerza": "Strength", "Fuerza / Otro": "Strength / Other", "GIRAR": "SPIN", "Gimnasio básico": "Basic gym", "Graba un audio contando lo que has hecho o sube una captura (Strava, reloj, resultados, pizarra del box…).": "Record a voice note about what you did or upload a screenshot (Strava, watch, results, box whiteboard…).", "Grabar audio": "Record audio", "Grupo": "Group", "Guardar": "Save", "Guardar cambios": "Save changes", "Guardar reto": "Save challenge", "Guardar sesión": "Save session", "Género": "Gender", "Hacia dónde vas. Cada día cuenta.": "Where you're heading. Every day counts.", "Has ido al límite. Así se construye un atleta.": "You went all-out. That's how athletes are built.", "Hecha": "Done", "Hecho": "Done", "Historial": "History", "Hombre": "Man", "Mujer": "Woman", "Hora (opcional)": "Time (optional)", "Horarios en hora local de cada competición. Se revisa cada semana: confirma siempre en la web oficial antes de inscribirte.": "Times are local to each event. Checked every week: always confirm on the official website before signing up.", "Héroes": "Heroes", "Híbrido": "Hybrid", "IA": "AI", "Idioma": "Language", "Importar actividades": "Import activities", "Importar actividades (Strava o CSV)": "Import activities (Strava or CSV)", "Importar marcas (CSV)": "Import results (CSV)", "Inscritas": "Registered", "Juntar con otros entrenos de este día": "Merge with other workouts from this day", "Kilos (más es mejor)": "Kilos (more is better)", "Kilómetros de base. Así se construye la forma.": "Base kilometres. That's how fitness is built.", "La mejor marca de cada uno. Que empiece el pique.": "Everyone's best result. Let the rivalry begin.", "Listo": "Done", "Llevas": "You're on", "Maratón": "Marathon", "Media maratón": "Half marathon", "Marcas, ranking, retos y reacciones. Cada entreno suma a tu semana y a la del grupo.": "Results, ranking, challenges and reactions. Every workout adds to your week and the group's.", "Material": "Equipment", "Me apunto": "I'm in", "Me interesan": "Interested", "Medio Cooper": "Half Cooper", "Mejor marca:": "Best result:", "Mejores tiempos": "Best times", "Mes": "Month", "Semana": "Week", "Metros (más es mejor)": "Metres (more is better)", "Milla": "Mile", "Mis marcas": "My results", "Mis marcas salen en el ranking": "My results appear in the ranking", "Mis retos": "My challenges", "Mis tareas de hoy": "My tasks today", "Modo Run al abrir": "Open in Run mode", "Máx. dominadas": "Max pull-ups", "Nada con estos filtros": "Nothing with these filters", "Nada planificado este día.": "Nothing planned on this day.", "Nieve navideña": "Christmas snow", "Nombre": "Name", "Nombre de la prueba": "Test name", "Nota (opcional)": "Note (optional)", "Nueva marca": "New result", "Nueva mejor marca": "New personal best", "Nuevo entreno": "New workout", "Nuevo reto": "New challenge", "Nuevo logro": "New achievement", "O pegar respuesta de ChatGPT/Claude": "Or paste a ChatGPT/Claude answer", "Objetivo": "Goal", "Opcional": "Optional", "Otra ↻": "Another ↻", "Otros": "Others", "Para que cuenten como una sola sesión": "So they count as one session", "Parciales ›": "Splits ›", "Pasos del iPhone": "iPhone steps", "País": "Country", "Pica a tu grupo": "Challenge your group", "Por tiempo": "For time", "Predicción de marcas": "Result predictions", "Prueba": "Test", "Prueba a quitar alguno.": "Try removing one.", "Próximas carreras": "Upcoming races", "Próximas citas": "Coming up", "Pulsa «Registrar», cuenta lo que has hecho por voz o sube una captura del reloj o de Strava. La IA lo ordena por ti.": "Tap “Log”, say what you did or upload a screenshot from your watch or Strava. The AI sorts it out for you.", "Quitarme": "Remove me", "Qué toca": "What's on", "Racha": "Streak", "Recuperación 2 min": "2 min recovery", "Registra en segundos": "Log it in seconds", "Registrar": "Log", "Registrar con IA": "Log with AI", "Registrar sesión": "Log session", "Reiniciar": "Reset", "Remo": "Row", "Repeticiones (más es mejor)": "Reps (more is better)", "Responde a tu grupo…": "Reply to your group…", "Escribe un comentario…": "Write a comment…", "Resultado": "Result", "Revisar": "Review", "Rodaje": "Easy run", "Ruleta": "Roulette", "Ruleta de benchmarks": "Benchmark roulette", "Saltar": "Skip", "Se mide en": "Measured in", "Sentadillas": "Squats", "Serie a serie": "Rep by rep", "Series": "Intervals", "Series, ritmos, estaciones…": "Intervals, paces, stations…", "Sesiones": "Sessions", "Sesión exigente y bien resuelta.": "Tough session, well executed.", "Si es tu mejor marca, se destacará sola.": "If it's your best, it'll be highlighted automatically.", "Sigue así, va cogiendo forma.": "Keep going, it's taking shape.", "Siguiente": "Next", "Sin filtro": "No filter", "Sin material": "No equipment", "Sin sesiones este día.": "No sessions on this day.", "Sorpréndeme": "Surprise me", "Sube el": "Upload the", "Subir foto": "Upload photo", "Tarea": "Task", "Tareas": "Tasks", "Te toca hoy": "Today's plan", "Terminar": "Finish", "Test de récord": "Record test", "Tiempo": "Time", "Tiempo (menos es mejor)": "Time (less is better)", "Tiempo entrenando": "Time training", "Tipo": "Type", "Tirada larga": "Long run", "Todas": "All", "Todas las ciudades": "All cities", "Todas las distancias": "All distances", "Todos los meses": "All months", "Todos los países": "All countries", "Tu diario de entrenos y el de tu grupo: carreras, HYROX, fuerza y todo lo que hagas.": "Your training log and your group's: runs, HYROX, strength and everything you do.", "Tu mejor sesión": "Your best session", "Tu nombre": "Your name", "Tu semana": "Your week", "Mi semana": "My week", "en 5 pantallas": "in 5 screens", "Tú": "You", "Un día más sumando. Sigue así.": "One more day in the bank. Keep it up.", "Ver en Agenda": "See in Calendar", "Ver historial ›": "See history ›", "Volumen": "Volume", "Voz": "Voice", "WOD CrossFit": "CrossFit WOD", "Zancadas": "Lunges", "Esquí": "Ski", "archivo GPX de Strava, Garmin o Coros": "GPX file from Strava, Garmin or Coros", "cada": "every", "carrera": "race", "con fecha": "with a date", "de Strava o cualquier CSV de tu reloj o app con": "from Strava or any CSV from your watch or app with", "de antes": "overdue", "del primero": "behind first", "en series": "in intervals", "fecha, distancia y tiempo": "date, distance and time", "foto del reloj, Strava o a mano": "watch photo, Strava or by hand", "km carrera": "running km", "km de calidad": "quality km", "km semana": "km this week", "la semana pasada no registraste km": "you logged no km last week", "mejor serie": "best rep", "mm:ss o h:mm:ss (ej. 22:30)": "mm:ss or h:mm:ss (e.g. 22:30)", "rondas": "rounds", "sesiones": "sessions", "sesión": "session", "tiempo": "time", "¡Semana en marcha!": "Week under way!", "¡Vamos!": "Let's go!", "¿Cómo te has sentido?": "How did it feel?", "¿Cómo te sentiste?": "How did it feel?", "Último": "Latest", "🎄 Hoy es Navidad": "🎄 It's Christmas Day", "Ej.: Hyrox Valencia, con calor": "E.g. Hyrox Valencia, hot day", "Ej.: Rodaje suave 8 km": "E.g. Easy run 8 km", "Ej.: Workout Murph": "E.g. Murph workout", "Ej.: con viento, piernas cargadas…": "E.g. windy, heavy legs…", "O escríbelo: «hoy rodaje de 8 km en 40 min» o «EMOM 20 cada 2 min: 15 wall balls y 250 m remo»": "Or type it: “8 km easy run in 40 min today” or “EMOM 20 every 2 min: 15 wall balls and 250 m row”", "días activos": "active days", "día activo": "active day", "Esto ya es costumbre.": "This is a habit now.", "La próxima semana, a por más.": "Next week, go for more.", "El grupo": "The group", "Has ganado la semana 🏆": "You won the week 🏆", "Puesto": "Place", "de": "of", "vs la anterior": "vs last week", "antes": "before", "Tu carrera más larga": "Your longest run", "Tu ritmo más rápido en +5 km": "Your fastest pace over 5+ km", "Tu semana con más km": "Your biggest week in km", "sesiones registradas": "sessions logged", "Constancia de verdad.": "Real consistency.", "sobre tu anterior": "over your previous", "racha": "streak", "grupo": "group", "Sin conexión. Ves lo último guardado; lo nuevo no se guardará hasta que vuelva internet.": "You're offline. You're seeing the last saved data; new entries won't save until you're back online.", "Conexión recuperada": "Back online", "No se pudo conectar. Inténtalo de nuevo.": "Couldn't connect. Please try again.", "Visible para el grupo": "Visible to the group", "Solo lo ves tú": "Only you can see it", "Preparando tus datos…": "Preparing your data…", "Ruta añadida": "Route added", "No se pudo leer el archivo": "Couldn't read the file", "Este archivo no tiene una ruta GPS.": "This file has no GPS route.", "Actualizado": "Updated", "Añadido a hoy": "Added to today", "Cópialas del cuadro de texto": "Copy them from the text box", "Día redondo: todo hecho": "Perfect day: all done", "Entreno añadido": "Workout added", "Guardado": "Saved", "Guardado para mañana en tu Agenda": "Saved for tomorrow in your Calendar", "Hecha ✓": "Done ✓", "Imagen descargada": "Image downloaded", "Instrucciones copiadas": "Instructions copied", "Juntado en 1 sesión": "Merged into 1 session", "Marca guardada": "Result saved", "No se pudo añadir": "Couldn't add it", "No se pudo borrar": "Couldn't delete it", "No se pudo copiar": "Couldn't copy", "No se pudo guardar": "Couldn't save", "No se pudo guardar.": "Couldn't save.", "No se pudo guardar. Inténtalo de nuevo.": "Couldn't save. Please try again.", "Parciales guardados": "Splits saved", "Perfil guardado": "Profile saved", "Primero registra alguna marca": "Log a result first", "Resultado guardado": "Result saved", "Reto guardado": "Challenge saved", "Sesión actualizada": "Session updated", "¡Entreno hecho!": "Workout done!", "¡Te has apuntado!": "You're in!", "Añade al menos un bloque.": "Add at least one block.", "Añade al menos un parcial.": "Add at least one split.", "Elige la fecha.": "Pick the date.", "Esa fecha ya ha pasado.": "That date has passed.", "Escribe qué has hecho.": "Write what you did.", "Escribe qué toca.": "Write what's planned.", "No entiendo el texto. Pega la respuesta de la IA tal cual.": "I can't read that. Paste the AI's answer as it is.", "No he encontrado entrenos, marcas ni tareas.": "I didn't find workouts, results or tasks.", "No se pudo crear la prueba.": "Couldn't create the test.", "Pon al menos dos parciales.": "Enter at least two splits.", "Pon distancia o tiempo.": "Enter distance or time.", "Pon distancia y tiempo.": "Enter distance and time.", "Pon los minutos.": "Enter the minutes.", "Pon nº de series y distancia.": "Enter number of reps and distance.", "Pon tu resultado.": "Enter your result.", "Ponle nombre a la prueba.": "Give the test a name.", "Ponle un nombre.": "Give it a name.", "Revisa el resultado.": "Check the result.", "Revisa el correo y la contraseña (mínimo 6 caracteres).": "Check your email and password (at least 6 characters).", "Enero": "January", "Febrero": "February", "Marzo": "March", "Abril": "April", "Mayo": "May", "Junio": "June", "Julio": "July", "Agosto": "August", "Septiembre": "September", "Octubre": "October", "Noviembre": "November", "Diciembre": "December"};
+const EN_RX = [[/^de distancia \((.+) corriendo\) ·$/, "distance ($1 running) ·"], [/^\+ Add a Máx\. dominadas result$/, "+ Add a max pull-ups result"], [/^(\d+) sesiones$/, "$1 sessions"],[/^(\d+) sesión$/, "$1 session"],[/^(\d+) días activos$/, "$1 active days"],[/^(\d+) días seguidos$/, "$1 days in a row"],[/^(\d+) días$/, "$1 days"],[/^(\d+) día$/, "$1 day"],[/^\+ Añadir marca de (.+)$/, "+ Add a $1 result"],[/^Esfuerzo (\d+) de 10$/, "Effort $1 of 10"],[/^· (\d+) registros?$/, "· $1 entries"],[/^(.+) · (\d+) registros?$/, "$1 · $2 entries"],[/^(.+) de mejora$/, "$1 improvement"],[/^(.+) respecto a tu anterior$/, "$1 vs your previous"],[/^¿Qué hiciste en tu último (.+)\?$/, "What did you do in your last $1?"],[/^(\d+) rondas$/, "$1 rounds"],[/^(\d+) rondas · (.+)$/, "$1 rounds · $2"],[/^Feliz Navidad, (.+)$/, "Merry Christmas, $1"],[/^Buenos días, (.+)$/, "Good morning, $1"],[/^Buenas tardes, (.+)$/, "Good afternoon, $1"],[/^Buenas noches, (.+)$/, "Good evening, $1"],[/^Hola, (.+)$/, "Hi, $1"],[/^Tienes (\d+) entrenos nuevos$/, "You have $1 new workouts"],[/^Tienes 1 entreno nuevo$/, "You have 1 new workout"],[/^Km totales (\d+)$/, "Total km $1"],[/^Total actividades (\d+)$/, "Total activities $1"],[/^(\d+) km total$/, "$1 km total"],[/^hace (\d+) días$/, "$1 days ago"],[/^Puesto (\d+) de (\d+)$/, "Place $1 of $2"],[/^(.+) ha entrenado$/, "$1 trained"],[/^(\d+) bloques$/, "$1 blocks"],[/^(\d+) registros$/, "$1 entries"],[/^Racha de (\d+) días$/, "$1-day streak"],[/^Entrena (\d+) días seguidos$/, "Train $1 days in a row"],[/^En (\d+) días$/, "In $1 days"],[/^versión (\d+)$/, "version $1"]];
+const EN_WM = { rondas: 'rounds', ronda: 'round', bloques: 'blocks', bloque: 'block', 'tú': 'you', 'tu mejor': 'your best', ritmo: 'pace', sesiones: 'sessions', 'sesión': 'session', 'días': 'days', 'día': 'day', series: 'reps', 'superseries': 'supersets', 'superserie': 'superset', descanso: 'rest', 'rec': 'rest', 'sin distancia': 'no distance', 'por km': 'per km', 'carrera': 'run', 'cada': 'every', 'semanas': 'weeks', 'semana': 'week', 'hoy': 'today', 'ayer': 'yesterday', 'registros': 'entries', 'tu marca': 'your result', 'registro': 'entry', 'mejor': 'best', 'y': 'and' };
+const EN_W = /(?<![\p{L}])(tu mejor|tu marca|sin distancia|por km|superseries|superserie|rondas|ronda|bloques|bloque|tú|ritmo|sesiones|sesión|días|día|descanso|semanas|semana|hoy|ayer|registros|registro)(?![\p{L}])/giu;
+function t$(s) { if (LANG !== 'en') return s; return EN[s] ?? s; }
+function trText(s) {
+  const k = s.trim(); if (!k || !/[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(k)) return null;
+  if (EN[k] != null) return s.replace(k, EN[k]);
+  for (const [re, to] of EN_RX) if (re.test(k)) return s.replace(k, k.replace(re, to));
+  if (EN_W.test(k)) return s.replace(EN_W, (m) => EN_WM[m.toLowerCase()] ? (m[0] === m[0].toUpperCase() ? EN_WM[m.toLowerCase()][0].toUpperCase() + EN_WM[m.toLowerCase()].slice(1) : EN_WM[m.toLowerCase()]) : m);
+  return null;
+}
+function i18nApply(root) {
+  if (LANG !== 'en' || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const L = []; while (w.nextNode()) L.push(w.currentNode);
+  L.forEach((n) => { if (n.parentNode?.closest?.('.pg-sh .pg-body, .pg-wk, .sx-note, .sxs-c span, .fd-t, .hx-sn')) return; const r = trText(n.nodeValue); if (r != null) n.nodeValue = r; });
+  root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach((el) => ['placeholder', 'aria-label', 'title'].forEach((a) => { const v = el.getAttribute(a); if (v) { const r = trText(v); if (r != null) el.setAttribute(a, r); } }));
+}
+if (LANG === 'en') {
+  document.documentElement.lang = 'en';
+  const _ld = Date.prototype.toLocaleDateString, _ls = Date.prototype.toLocaleString, _lt = Date.prototype.toLocaleTimeString;
+  const loc = (l) => (l === 'es-ES' || l === 'es' ? 'en-GB' : l);
+  Date.prototype.toLocaleDateString = function (l, o) { return _ld.call(this, loc(l), o); };
+  Date.prototype.toLocaleString = function (l, o) { return _ls.call(this, loc(l), o); };
+  Date.prototype.toLocaleTimeString = function (l, o) { return _lt.call(this, loc(l), o); };
+  try { DOW.splice(0, 7, 'M', 'T', 'W', 'T', 'F', 'S', 'S'); MONTHS_S.splice(0, 12, 'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'); } catch {}
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 3) { const r = trText(n.nodeValue); if (r != null) n.nodeValue = r; } else if (n.nodeType === 1 && n.id !== 'app') i18nApply(n); }))).observe(document.body, { childList: true, subtree: true });
+  const _toast = toast; toast = function (m) { return _toast(t$(m)); };
+}
+
+// ======================================================================
+// Social, inmersión y ajustes profesionales
+// ======================================================================
+const RX = ['🔥', '💪', '👏', '😮'];
+S.rx = S.rx || {}; S.cm = S.cm || {};
+const myId = () => S.me?.id || S.session?.user?.id;
+const allSes = () => [...(S.sessions || []), ...(S.fses || []), ...(S.feed || [])];
+const sesById = (id) => allSes().find((z) => z.id === id);
+
+// ---------- Muro del grupo: sesiones de los últimos 3 días de los demás ----------
+async function loadFeed() {
+  try {
+    const from = addDays(iso(new Date()), -3);
+    const r = await sb.from('sessions').select('*').neq('user_id', myId()).gte('day', from).order('day', { ascending: false }).order('id', { ascending: false }).limit(40);
+    S.feed = r.data || [];
+    await loadSocial([...S.feed.map((x) => x.id), ...(S.sessions || []).slice(0, 30).map((x) => x.id)]);
+  } catch { S.feed = S.feed || []; }
+}
+async function loadSocial(ids) {
+  ids = [...new Set(ids)].filter(Boolean); if (!ids.length) return;
+  try {
+    const [a, b] = await Promise.all([sb.from('reactions').select('session_id,user_id,emoji').in('session_id', ids), sb.from('comments').select('*').in('session_id', ids).order('id')]);
+    ids.forEach((id) => { S.rx[id] = []; S.cm[id] = []; });
+    (a.data || []).forEach((r) => (S.rx[r.session_id] = S.rx[r.session_id] || []).push(r));
+    (b.data || []).forEach((c) => (S.cm[c.session_id] = S.cm[c.session_id] || []).push(c));
+  } catch {}
+}
+function rxSummary(id) {
+  const L = S.rx[id] || [], c = (S.cm[id] || []).length; if (!L.length && !c) return '';
+  const by = RX.map((e) => [e, L.filter((r) => r.emoji === e).length]).filter(([, n]) => n);
+  return `<span class="fd-rx">${by.map(([e, n]) => `${e}<b>${n}</b>`).join('')}${c ? `<i><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>${c}</b></i>` : ''}</span>`;
+}
+function feedHtml() {
+  const L = (S.feed || []).slice(0, 8); if (!L.length) return '';
+  const when = (d) => { const n = Math.round((parseDay(iso(new Date())) - parseDay(d)) / 864e5); return n === 0 ? t$('hoy') : n === 1 ? t$('ayer') : LANG === 'en' ? n + ' days ago' : 'hace ' + n + ' días'; };
+  return `<h2>${t$('Del grupo')}</h2><div class="fd">${L.map((x) => { const t = STYPES[x.type] || STYPES.fuerza, km = sesKm(x), mn = sesMin(x);
+    return `<button class="fd-it rv-skip" data-act="feed-open" data-id="${x.id}" style="--c:${t.color}"><span class="fd-av">${avatarOf(x.user_id)}</span>
+      <span class="fd-b"><span class="fd-w"><b>${esc(shortName(x.user_id))}</b> · ${esc(when(x.day))}</span><span class="fd-t">${esc(typeLabel(x, t))} · ${esc(runTitle?.(x) || sessionTitle(x))}</span>${rxSummary(x.id)}</span>
+      <span class="fd-n">${km ? `<b>${nf1(km)}</b><small>km</small>` : mn ? `<b>${Math.round(mn)}</b><small>min</small>` : ''}</span></button>`; }).join('')}</div>`;
+}
+
+// ---------- Reacciones y comentarios dentro de una sesión ----------
+function socialInto(bg, x) {
+  const host = bg.querySelector('.sx-actions') || bg.querySelector('.sheet > *:last-child'); if (!host) return;
+  const box = document.createElement('div'); box.className = 'sx-social';
+  const draw = () => {
+    const L = S.rx[x.id] || [], C = S.cm[x.id] || [], me = myId();
+    box.innerHTML = `<div class="sxs-rx">${RX.map((e) => { const who = L.filter((r) => r.emoji === e); const mine = who.some((r) => r.user_id === me);
+      return `<button class="sxs-b ${mine ? 'on' : ''}" data-e="${e}" aria-label="${e}">${e}${who.length ? `<b>${who.length}</b>` : ''}</button>`; }).join('')}
+      ${L.length ? `<span class="sxs-who">${[...new Set(L.map((r) => r.user_id))].map((u) => (u === me ? t$('Tú') : esc(shortName(u)))).join(', ')}</span>` : ''}</div>
+      ${C.length ? `<div class="sxs-cm">${C.map((c) => `<div class="sxs-c"><span class="sxs-av">${avatarOf(c.user_id)}</span><div class="grow"><b>${c.user_id === me ? t$('Tú') : esc(shortName(c.user_id))}</b> <span>${esc(c.body)}</span></div>${c.user_id === me || x.user_id === me ? `<button class="sxs-del" data-c="${c.id}" aria-label="Borrar">×</button>` : ''}</div>`).join('')}</div>` : ''}
+      <form class="sxs-f"><input maxlength="500" placeholder="${t$(x.user_id === me ? 'Responde a tu grupo…' : 'Escribe un comentario…')}" enterkeyhint="send"><button class="btn" aria-label="Enviar">${G.send || '➤'}</button></form>`;
+  };
+  draw(); host.parentNode.insertBefore(box, host);
+  if (!S.rx[x.id]) loadSocial([x.id]).then(draw);
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('.sxs-b'); if (b) {
+      haptic(10); const em = b.dataset.e, me = myId(), L = (S.rx[x.id] = S.rx[x.id] || []), had = L.find((r) => r.user_id === me && r.emoji === em);
+      if (had) { S.rx[x.id] = L.filter((r) => r !== had); draw(); const { error } = await sb.from('reactions').delete().eq('session_id', x.id).eq('user_id', me).eq('emoji', em); if (error) { L.push(had); draw(); toast(t$('No se pudo guardar')); } }
+      else { const r = { session_id: x.id, user_id: me, emoji: em }; L.push(r); draw(); b.classList.add('pop'); const { error } = await sb.from('reactions').insert(r); if (error) { S.rx[x.id] = L.filter((z) => z !== r); draw(); toast(t$('No se pudo guardar')); } }
+      return;
+    }
+    const d = e.target.closest('.sxs-del'); if (d) { const id = Number(d.dataset.c); const { error } = await sb.from('comments').delete().eq('id', id); if (!error) { S.cm[x.id] = (S.cm[x.id] || []).filter((c) => c.id !== id); draw(); } }
+  });
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault(); const inp = box.querySelector('input'), body = inp.value.trim(); if (!body) return; inp.disabled = true;
+    const { data, error } = await sb.from('comments').insert({ session_id: x.id, user_id: myId(), body }).select().single();
+    inp.disabled = false; if (error) return toast(t$('No se pudo guardar'));
+    (S.cm[x.id] = S.cm[x.id] || []).push(data); draw(); haptic(10); box.querySelector('input')?.focus();
+  });
+}
+
+// ---------- Ruta en el mapa (GPX de Strava, Garmin, Coros…) ----------
+function gpxParse(txt) {
+  const pts = [...txt.matchAll(/<(?:trkpt|rtept)[^>]*\blat="([-\d.]+)"[^>]*\blon="([-\d.]+)"|<(?:trkpt|rtept)[^>]*\blon="([-\d.]+)"[^>]*\blat="([-\d.]+)"/g)].map((m) => m[1] ? [Number(m[1]), Number(m[2])] : [Number(m[4]), Number(m[3])]).filter(([a, b]) => isFinite(a) && isFinite(b));
+  if (pts.length < 2) throw new Error(t$('Este archivo no tiene una ruta GPS.'));
+  const step = Math.max(1, Math.ceil(pts.length / 400)), out = pts.filter((_, i) => i % step === 0); out.push(pts[pts.length - 1]);
+  return out.map(([a, b]) => [Math.round(a * 1e5) / 1e5, Math.round(b * 1e5) / 1e5]);
+}
+function routeMap(route, W = 340, H = 210) {
+  const lat = route.map((p) => p[0]), lon = route.map((p) => p[1]);
+  const X = (lo, z) => ((lo + 180) / 360) * 256 * 2 ** z, Y = (la, z) => { const s = Math.sin((la * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+  let z = 17; while (z > 3 && (X(Math.max(...lon), z) - X(Math.min(...lon), z) > W - 40 || Y(Math.min(...lat), z) - Y(Math.max(...lat), z) > H - 40)) z--;
+  const cx = (X(Math.min(...lon), z) + X(Math.max(...lon), z)) / 2, cy = (Y(Math.min(...lat), z) + Y(Math.max(...lat), z)) / 2, ox = cx - W / 2, oy = cy - H / 2;
+  const tiles = []; for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) tiles.push(`<img src="https://a.basemaps.cartocdn.com/dark_all/${z}/${tx}/${ty}@2x.png" style="left:${tx * 256 - ox}px;top:${ty * 256 - oy}px" alt="" loading="lazy" onerror="this.remove()">`);
+  const pts = route.map(([la, lo]) => `${(X(lo, z) - ox).toFixed(1)},${(Y(la, z) - oy).toFixed(1)}`), [sx, sy] = pts[0].split(','), [ex, ey] = pts[pts.length - 1].split(',');
+  return `<div class="rmap" style="width:${W}px;height:${H}px">${tiles.join('')}<svg viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" class="rm-g"/><polyline points="${pts.join(' ')}" class="rm-l"/><circle cx="${sx}" cy="${sy}" r="5" class="rm-s"/><circle cx="${ex}" cy="${ey}" r="5" class="rm-e"/></svg><span class="rm-at">© OpenStreetMap · © CARTO</span></div>`;
+}
+function routeInto(bg, x) {
+  const d = x.data || {}, isRun = RUN_TYPES.includes(x.type) || (x.type !== 'fuerza' && sesKm(x) > 0);
+  const host = bg.querySelector('.sx-social') || bg.querySelector('.sx-actions'); if (!host) return;
+  if (d.route?.length > 1) { const w = document.createElement('div'); w.className = 'rm-wrap'; w.innerHTML = routeMap(d.route, Math.min(360, (bg.querySelector('.sheet')?.clientWidth || 380) - 44)); host.parentNode.insertBefore(w, host); return; }
+  if (!isRun || x.user_id !== myId()) return;
+  const b = document.createElement('label'); b.className = 'sx-addlaps rm-add'; b.innerHTML = `+ ${t$('Añadir ruta en el mapa')} <small>${t$('archivo GPX de Strava, Garmin o Coros')}</small><input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>`;
+  host.parentNode.insertBefore(b, host);
+  b.querySelector('input').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const route = gpxParse(await f.text()), data = { ...(x.data || {}), route };
+      const { error } = await sb.from('sessions').update({ data }).eq('id', x.id); if (error) throw new Error(t$('No se pudo guardar'));
+      x.data = data; toast(t$('Ruta añadida')); bg.remove(); openSummary(x);
+    } catch (err) { toast(err.message || t$('No se pudo leer el archivo')); }
+  };
+}
+
+// ---------- La ficha de sesión: transición desde la tarjeta + social + mapa ----------
+const _openSummary = openSummary;
+openSummary = function (x, fresh) { const bg = _openSummary(x, fresh); try { socialInto(bg, x); routeInto(bg, x); } catch (e) { console.error(e); } return bg; };
+function morphOpen(card, fn) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || !card) return fn();
+  card.style.viewTransitionName = 'ses-card';
+  const vt = document.startViewTransition(() => { card.style.viewTransitionName = ''; fn(); const sh = [...document.querySelectorAll('.sheet-bg .sheet')].pop(); if (sh) sh.style.viewTransitionName = 'ses-card'; });
+  vt.finished.finally(() => document.querySelectorAll('.sheet').forEach((s) => (s.style.viewTransitionName = '')));
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act="open-session"], [data-act="feed-open"]'); if (!el || el.closest('.sheet-bg')) return;
+  const x = sesById(Number(el.dataset.id)); if (!x) return;
+  e.stopPropagation(); e.preventDefault(); haptic(8); morphOpen(el, () => openSummary(x));
+}, true);
+
+// ---------- Logros al guardar una sesión ----------
+let featBase = 0;
+const _loadAll = loadAll;
+loadAll = async function () { await _loadAll(); featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+function featCheck() {
+  const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
+  const mine = S.sessions.filter((x) => x.user_id === me);
+  const fresh = mine.filter((x) => x.id > featBase); if (!fresh.length) return;
+  featBase = Math.max(featBase, ...fresh.map((x) => x.id));
+  const x = fresh[fresh.length - 1], prev = mine.filter((z) => z.id < x.id), run = (z) => RUN_TYPES.includes(z.type) || z.type === 'hibrido';
+  const feats = [], km = sesKm(x);
+  if (run(x) && km >= 5 && prev.length) { const mx = Math.max(0, ...prev.filter(run).map(sesKm)); if (km > mx) feats.push([t$('Tu carrera más larga'), `${nf1(km)} km`, mx ? `+${nf1(km - mx)} km ${t$('sobre tu anterior')}` : '']); }
+  const pace = (z) => { const k = sesKm(z), s = z.data?.secs; return RUN_TYPES.includes(z.type) && k >= 5 && s > 0 ? s / k : null; };
+  const p = pace(x); if (p) { const bp = Math.min(...prev.map(pace).filter(Boolean)); if (isFinite(bp) && p < bp - 1) feats.push([t$('Tu ritmo más rápido en +5 km'), `${fmtVal(Math.round(p), 'time')}/km`, `−${Math.round(bp - p)} s/km`]); }
+  const wk = (d) => mondayOf(d), wkKm = {}; mine.forEach((z) => (wkKm[wk(z.day)] = (wkKm[wk(z.day)] || 0) + sesKm(z)));
+  const cur = wkKm[wk(x.day)] || 0, before = Math.max(0, ...Object.entries(wkKm).filter(([k]) => k !== wk(x.day)).map(([, v]) => v));
+  if (cur >= 15 && cur > before && cur - km <= before) feats.push([t$('Tu semana con más km'), `${nf1(cur)} km`, `${t$('antes')}: ${nf1(before)} km`]);
+  const n = mine.length; if ([10, 25, 50, 100, 150, 200, 300, 500, 1000].includes(n)) feats.push([`${n} ${t$('sesiones registradas')}`, String(n), t$('Constancia de verdad.')]);
+  if (feats.length) setTimeout(() => celebrateFeat(feats, x), 450);
+}
+function celebrateFeat(feats, x) {
+  if (document.querySelector('.pbx')) return;
+  const [t, v, d] = feats[0];
+  const ov = document.createElement('div'); ov.className = 'pbx';
+  ov.innerHTML = `<div class="pbx-card"><div class="pbx-rays"></div><div class="pbx-medal"><img src="icons/ema/i36.webp" alt=""></div>
+    <div class="pbx-k">${t$('Nuevo logro')}</div><div class="pbx-t">${esc(t)}</div><div class="pbx-v">${esc(v)}</div>${d ? `<div class="pbx-d">${esc(d)}</div>` : ''}
+    ${feats.length > 1 ? `<div class="pbx-more">${feats.slice(1).map(([a, b]) => `<span>${esc(a)} · <b>${esc(b)}</b></span>`).join('')}</div>` : ''}
+    <div class="pbx-b"><button class="btn ghost" id="pbx-share">${t$('Compartir')}</button><button class="btn pbx-go" id="pbx-ok">${t$('¡Vamos!')}</button></div></div>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in')); haptic(30);
+  setTimeout(() => confetti({ count: 160, power: 1.1 }), 220);
+  const close = () => { ov.classList.remove('in'); setTimeout(() => ov.remove(), 250); };
+  ov.querySelector('#pbx-ok').onclick = close; ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  ov.querySelector('#pbx-share').onclick = () => shareCard({ kind: 'pb', color: '#f5c76b', label: t$('Nuevo logro'), title: t, big: v, sub: d || '', day: x.day });
+}
+
+// ---------- Tu semana (resumen tipo historias, domingo y lunes) ----------
+function wrapWeek() { const t = iso(new Date()), dw = (parseDay(t).getDay() + 6) % 7; const mon = dw === 0 ? addDays(mondayOf(t), -7) : mondayOf(t); return { mon, sun: addDays(mon, 6), live: dw !== 0 }; }
+function wrapChip() {
+  const t = iso(new Date()), dw = (parseDay(t).getDay() + 6) % 7; if (dw !== 6 && dw !== 0) return '';
+  const { mon, sun } = wrapWeek(), n = (S.sessions || []).filter((x) => x.user_id === myId() && x.day >= mon && x.day <= sun).length; if (!n) return '';
+  return `<button class="wrap-chip" data-act="wrap-open"><span>✦</span><b>${t$('Tu semana')}</b><small>${t$('en 5 pantallas')}</small></button>`;
+}
+async function openWrap() {
+  const { mon, sun } = wrapWeek(), me = myId();
+  const L = (S.sessions || []).filter((x) => x.user_id === me && x.day >= mon && x.day <= sun);
+  let G0 = []; try { const r = await sb.from('sessions').select('user_id,day,type,data').gte('day', mon).lte('day', sun).limit(1000); G0 = r.data || []; } catch {}
+  const km = L.reduce((a, x) => a + sesKm(x), 0), min = L.reduce((a, x) => a + sesMin(x), 0), days = new Set(L.map((x) => x.day)).size;
+  const best = [...L].sort((a, b) => sesKm(b) - sesKm(a) || sesMin(b) - sesMin(a))[0];
+  const pw = addDays(mon, -7), P = (S.sessions || []).filter((x) => x.user_id === me && x.day >= pw && x.day < mon), pkm = P.reduce((a, x) => a + sesKm(x), 0);
+  const byU = {}; G0.forEach((x) => { byU[x.user_id] = (byU[x.user_id] || 0) + sesKm(x); }); const rank = Object.entries(byU).sort((a, b) => b[1] - a[1]).filter(([, v]) => v > 0);
+  const pos = rank.findIndex(([u]) => u === me) + 1, st = typeof streakDays === 'function' ? streakDays() : 0;
+  const rng = `${parseDay(mon).getDate()} – ${parseDay(sun).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}`;
+  const dots = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = addDays(mon, i); return `<i class="${L.some((x) => x.day === d) ? 'on' : ''}">${DOW[i]}</i>`; }).join('');
+  const slides = [
+    `<div class="wr-k">${t$('Tu semana')}</div><div class="wr-r">${esc(rng)}</div><div class="wr-big">${nf1(km)}<small>km</small></div><div class="wr-s">${L.length} ${t$(L.length === 1 ? 'sesión' : 'sesiones')}${pkm ? ` · ${km >= pkm ? '▲' : '▼'} ${nf1(Math.abs(km - pkm))} km ${t$('vs la anterior')}` : ''}</div>`,
+    `<div class="wr-k">${t$('Tiempo entrenando')}</div><div class="wr-big">${Math.floor(min / 60)}<small>h</small> ${Math.round(min % 60)}<small>min</small></div><div class="wr-dots">${dots}</div><div class="wr-s">${days} ${t$(days === 1 ? 'día activo' : 'días activos')}</div>`,
+    best ? `<div class="wr-k">${t$('Tu mejor sesión')}</div><div class="wr-t">${esc(runTitle?.(best) || sessionTitle(best))}</div><div class="wr-big sm">${sesKm(best) ? nf1(sesKm(best)) + '<small>km</small>' : Math.round(sesMin(best)) + '<small>min</small>'}</div><div class="wr-s">${esc(niceDate(best.day))} · ${esc(typeLabel(best, STYPES[best.type] || STYPES.fuerza))}</div>` : '',
+    `<div class="wr-k">${t$('Racha')}</div><div class="wr-big">${st}<small>${t$(st === 1 ? 'día' : 'días')}</small></div><div class="wr-s">${st >= 7 ? t$('Esto ya es costumbre.') : st >= 3 ? t$('Sigue así, va cogiendo forma.') : t$('La próxima semana, a por más.')}</div>`,
+    rank.length > 1 ? `<div class="wr-k">${t$('El grupo')}</div><div class="wr-rank">${rank.slice(0, 5).map(([u, v], i) => `<div class="${u === me ? 'me' : ''}"><span>${i + 1}</span><span class="wr-av">${avatarOf(u)}</span><b>${u === me ? t$('Tú') : esc(shortName(u))}</b><em>${nf1(v)} km</em></div>`).join('')}</div><div class="wr-s">${pos === 1 ? t$('Has ganado la semana 🏆') : pos ? `${t$('Puesto')} ${pos} ${t$('de')} ${rank.length}` : ''}</div>` : '',
+  ].filter(Boolean);
+  const ov = document.createElement('div'); ov.className = 'wr';
+  ov.innerHTML = `<div class="wr-bars">${slides.map(() => '<i><b></b></i>').join('')}</div><button class="wr-x" aria-label="Cerrar">×</button>
+    ${slides.map((h, i) => `<section class="wr-sl wr-${i}">${h}</section>`).join('')}
+    <div class="wr-foot"><button class="btn ghost" id="wr-share">${G.share} ${t$('Compartir')}</button></div>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+  let i = 0, tm = null; const bars = ov.querySelectorAll('.wr-bars b');
+  const go = (n) => { i = Math.max(0, Math.min(slides.length - 1, n)); ov.querySelectorAll('.wr-sl').forEach((s, k) => s.classList.toggle('on', k === i)); bars.forEach((b, k) => { b.style.transition = 'none'; b.style.width = k < i ? '100%' : '0'; }); requestAnimationFrame(() => { bars[i].style.transition = 'width 5s linear'; bars[i].style.width = '100%'; }); clearTimeout(tm); tm = setTimeout(() => (i < slides.length - 1 ? go(i + 1) : null), 5000); haptic(6); };
+  const close = () => { clearTimeout(tm); ov.classList.remove('in'); setTimeout(() => ov.remove(), 250); };
+  ov.addEventListener('click', (e) => { if (e.target.closest('.wr-x')) return close(); if (e.target.closest('#wr-share')) return shareCard({ kind: 'semana', color: '#f5c76b', label: t$('Mi semana'), title: rng, big: `${nf1(km)} km`, sub: `${L.length} ${t$('sesiones')} · ${Math.floor(min / 60)}h ${Math.round(min % 60)}min`, kpis: [[String(days), t$('días')], [String(st), t$('racha')], [pos ? '#' + pos : '—', t$('grupo')]], day: sun }); go(e.clientX < innerWidth / 3 ? i - 1 : i + 1); });
+  go(0);
+}
+
+// ---------- Bienvenida para quien entra por primera vez ----------
+function onboarding() {
+  try { if (localStorage.getItem('ema-onb') || (S.sessions || []).length || !S.me?.id) return; } catch { return; }
+  const P = [
+    ['i25', t$('Bienvenido a EnMovimientoAprendo'), t$('Tu diario de entrenos y el de tu grupo: carreras, HYROX, fuerza y todo lo que hagas.')],
+    ['i33', t$('Registra en segundos'), t$('Pulsa «Registrar», cuenta lo que has hecho por voz o sube una captura del reloj o de Strava. La IA lo ordena por ti.')],
+    ['i36', t$('Pica a tu grupo'), t$('Marcas, ranking, retos y reacciones. Cada entreno suma a tu semana y a la del grupo.')],
+  ];
+  const ov = document.createElement('div'); ov.className = 'onb';
+  ov.innerHTML = `${P.map(([img, t, d], i) => `<section class="onb-s ${i ? '' : 'on'}"><img src="icons/ema/${img}.webp" alt=""><h2>${esc(t)}</h2><p>${esc(d)}</p></section>`).join('')}
+    <div class="onb-d">${P.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button class="btn block big" id="onb-n">${t$('Siguiente')}</button><button class="link onb-k" id="onb-k">${t$('Saltar')}</button>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+  let i = 0; const done = () => { try { localStorage.setItem('ema-onb', '1'); } catch {} ov.classList.remove('in'); setTimeout(() => ov.remove(), 250); };
+  ov.querySelector('#onb-k').onclick = done;
+  ov.querySelector('#onb-n').onclick = () => { if (i === P.length - 1) return done(); i++; ov.querySelectorAll('.onb-s').forEach((s, k) => s.classList.toggle('on', k === i)); ov.querySelectorAll('.onb-d i').forEach((s, k) => s.classList.toggle('on', k === i)); if (i === P.length - 1) ov.querySelector('#onb-n').textContent = t$('Empezar'); haptic(8); };
+}
+
+// ---------- Sin conexión ----------
+function netBar(on) {
+  let b = document.getElementById('netbar');
+  if (on) { b?.classList.remove('in'); setTimeout(() => b?.remove(), 300); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'netbar'; document.body.appendChild(b); }
+  b.innerHTML = `<span class="nb-d"></span>${t$('Sin conexión. Ves lo último guardado; lo nuevo no se guardará hasta que vuelva internet.')}`; requestAnimationFrame(() => b.classList.add('in'));
+}
+addEventListener('offline', () => netBar(false)); addEventListener('online', () => { netBar(true); toast(t$('Conexión recuperada')); });
+if (navigator.onLine === false) setTimeout(() => netBar(false), 600);
+{ const of = window.fetch.bind(window); window.fetch = async (...a) => { try { return await of(...a); } catch (e) { const u = String(a[0]?.url || a[0] || ''); if (/supabase\.co/.test(u)) { if (!navigator.onLine) netBar(false); else if (!/GET/i.test(a[1]?.method || 'GET')) toast(t$('No se pudo conectar. Inténtalo de nuevo.')); } throw e; } }; }
+
+// ---------- Ajustes: idioma, privacidad y exportar datos ----------
+const _openSettings = openSettings;
+openSettings = function () {
+  _openSettings(); const bg = document.querySelector('.sheet-bg.st-sheet'); if (!bg) return;
+  const me = S.me || {}, save = bg.querySelector('#st-save'); if (!save) return;
+  const box = document.createElement('div'); box.className = 'st-box st-more';
+  box.innerHTML = `<div class="st-row"><span>${t$('Idioma')}</span><div class="st-seg" id="st-lang"><button data-l="es" class="${LANG === 'es' ? 'on' : ''}">Español</button><button data-l="en" class="${LANG === 'en' ? 'on' : ''}">English</button></div></div>
+    <div class="st-row"><span>${t$('El grupo ve mis entrenos')}</span><button class="st-tg ${me.share_sessions !== false ? 'on' : ''}" id="st-shs"><i></i></button></div>
+    <div class="st-row"><span>${t$('Mis marcas salen en el ranking')}</span><button class="st-tg ${me.share_records !== false ? 'on' : ''}" id="st-shr"><i></i></button></div>
+    <button class="st-row" id="st-exp"><span style="color:#fff">${t$('Exportar mis datos')}</span><span class="muted">JSON · CSV ›</span></button>`;
+  save.parentNode.insertBefore(box, save.nextSibling);
+  const tg = (id, col) => { bg.querySelector(id).onclick = async (e) => { const b = e.currentTarget, on = !b.classList.contains('on'); b.classList.toggle('on', on); const { error } = await sb.from('profiles').update({ [col]: on }).eq('id', me.id); if (error) { b.classList.toggle('on', !on); return toast(t$('No se pudo guardar')); } me[col] = on; toast(on ? t$('Visible para el grupo') : t$('Solo lo ves tú')); }; };
+  tg('#st-shs', 'share_sessions'); tg('#st-shr', 'share_records');
+  bg.querySelector('#st-lang').onclick = async (e) => { const b = e.target.closest('[data-l]'); if (!b || b.dataset.l === LANG) return; try { localStorage.setItem('ema-lang', b.dataset.l); } catch {} try { await sb.from('profiles').update({ lang: b.dataset.l }).eq('id', me.id); } catch {} location.reload(); };
+  bg.querySelector('#st-exp').onclick = exportData;
+};
+async function exportData() {
+  const me = myId(); toast(t$('Preparando tus datos…'));
+  const [ses, rec, plan, pi] = await Promise.all([sb.from('sessions').select('*').eq('user_id', me).order('day'), sb.from('records').select('*').eq('user_id', me).order('day'), sb.from('plan_items').select('*').eq('user_id', me).order('day'), sb.from('prog_items').select('*').eq('user_id', me).order('day')]);
+  const tests = Object.fromEntries((S.tests || []).map((t) => [t.id, t.name]));
+  const dump = { exported_at: new Date().toISOString(), profile: { ...(S.me || {}), avatar: undefined }, sessions: ses.data || [], records: (rec.data || []).map((r) => ({ ...r, test: tests[r.test_id] })), plan: plan.data || [], program_items: pi.data || [] };
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = ['fecha,tipo,titulo,km,minutos,esfuerzo,nota', ...(ses.data || []).map((x) => [x.day, x.type, sessionTitle(x), sesKm(x) || '', Math.round(sesMin(x)) || '', x.rpe || '', x.note || ''].map(q).join(','))].join('\n');
+  const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+  const d = iso(new Date()); dl(`enmovimientoaprendo-${d}.json`, JSON.stringify(dump, null, 2), 'application/json'); setTimeout(() => dl(`entrenos-${d}.csv`, '\ufeff' + csv, 'text/csv'), 400);
+}
+
+// ---------- Enganches con el resto de la app ----------
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="wrap-open"]'); if (b) { e.stopPropagation(); haptic(10); openWrap(); } }, true);
+const _render = render;
+render = function () { _render(); try { if (S.tab === 'hoy' && S.me) { const q = document.querySelector('#app .quote'); if (q && !document.querySelector('#app .fd') && S.feed?.length) q.insertAdjacentHTML('beforebegin', feedHtml()); const top = document.querySelector('#app .hx'); if (top && !document.querySelector('#app .wrap-chip')) { const c = wrapChip(); if (c) top.insertAdjacentHTML('beforebegin', c); } } featCheck(); if (LANG === 'en') i18nApply(document.getElementById('app')); } catch (err) { console.error(err); } };
+let feedT = 0; setInterval(() => { if (S.session && Date.now() - feedT > 60000 && document.visibilityState === 'visible') { feedT = Date.now(); loadFeed().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); }); } }, 2000);
+setTimeout(() => { if (S.me) onboarding(); }, 1500);
