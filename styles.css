@@ -1842,3 +1842,6 @@ body.pg-dragging [data-act="day"] { transition: background .12s; }
 .pg-mv[hidden] { display: none; }
 .pg-leg { margin-top: -4px; }
 .pg-ghost { width: 240px; padding: 10px 12px 10px 16px; } .pg-ghost .pg-c, .pg-ghost .pg-h { display: none; }
+.pg-xb { margin-top: 14px; padding: 4px 14px 2px; border-radius: 16px; border: 1px solid rgba(242,196,109,.28); background: rgba(242,196,109,.05); }
+.pg-xh { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); font-weight: 800; padding: 10px 0 2px; }
+.pg-xb .pg-ex:first-of-type { border-top: 0; }

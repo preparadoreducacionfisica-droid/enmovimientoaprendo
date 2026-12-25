@@ -743,6 +743,7 @@ function sessionTitle(x) {
   if (x.type === 'fartlek') return d.km ? `${d.km} km${d.secs ? ' · ' + pace(d.secs, d.km) : ''}` : (d.secs ? fmtVal(d.secs, 'time') : 'Fartlek');
   if (x.type === 'hibrido') return d.name || `${d.rounds || 1} ronda${(d.rounds || 1) > 1 ? 's' : ''} · ${(d.blocks || []).length} bloques${d.secs ? ' · ' + fmtVal(d.secs, 'time') : ''}`;
   if (x.type === 'amrap') { const L = amrapLadder(x); return L?.end ? `AMRAP ${d.min}' · ${L.end}` : `AMRAP ${d.min}' · ${d.rounds || 0} rondas`; }
+  if (x.type === 'fuerza' && d.prog?.name) return d.prog.name;
   if (x.type === 'fuerza' && d.sport) return [d.ckm ? nf1(d.ckm) + ' km' : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? d.hr + ' ppm' : ''].filter(Boolean).join(' · ') || CARDIO[d.sport] || 'Cardio';
   const SS = x.type === 'fuerza' && supersets(d.title); if (SS) return `${SS.length === 1 ? 'Superserie' : SS.length + ' superseries'} · ${SS.reduce((a, g) => a + g.sets, 0)} series`;
   const fb = splitBlocks(d.title);
@@ -802,7 +803,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 146</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 147</p>`;
 }
 
 function openSessionForm() {
@@ -3002,6 +3003,18 @@ const pgLabel = (it) => it.status === 'pending' && pgMoved(it) ? 'Moved' : PG_LA
 const pgOf = (it) => S.progs.find((p) => p.id === it.program_id);
 function pgW(it) { const p = pgOf(it), W = p?.data?.weeks?.[it.week - 1]; return { p, W, w: W?.workouts?.[it.wi] }; }
 function pgList(p) { const L = []; (p.data.weeks || []).forEach((W, k) => W.workouts.forEach((w, j) => L.push({ week: k + 1, wi: j, title: w.title }))); return L; }
+function pgLayout(counts, start, wd) {
+  const out = [];
+  counts.forEach((n, k) => {
+    const win = [0, 1, 2, 3, 4, 5, 6].map((j) => addDays(start, 7 * k + j)), dw = (d) => (parseDay(d).getDay() + 6) % 7;
+    const slots = win.filter((d) => wd.includes(dw(d))), free = win.filter((d) => !wd.includes(dw(d)));
+    const last = slots[slots.length - 1] || win[0];
+    const extra = [...free.filter((d) => d > last), ...free.filter((d) => d < last).reverse()];
+    for (let i = 0; i < n; i++) out.push(slots[i] || extra[i - slots.length] || win[6]);
+  });
+  return out;
+}
+const pgCounts = (L) => { const m = new Map(); L.forEach((w) => m.set(w.week, (m.get(w.week) || 0) + 1)); return [...m.values()]; };
 function pgDays(start, wd, n) { const out = []; let d = start; for (let g = 0; out.length < n && g < 3000; g++) { const dw = (parseDay(d).getDay() + 6) % 7; if (wd.includes(dw)) out.push(d); d = addDays(d, 1); } return out; }
 const pgLink = (t) => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\b(www\.[^\s<]+[^\s<.,;:)])/g, (m, u, o, s) => s[o - 1] === '/' ? m : `<a href="https://${u}" target="_blank" rel="noopener">${u}</a>`);
 const pgPs = (L) => (L || []).map((t) => `<p>${pgLink(t)}</p>`).join('');
@@ -3031,10 +3044,24 @@ async function pgSave(it, patch) {
   if (error) toast('Could not save');
   return !error;
 }
+// Al marcar Hecho, el entreno cuenta también como sesión del grupo (resumen semanal, calendario y ranking). Pesos y nota no se comparten.
+async function pgSync(it) {
+  if (it.status === 'done' && !it.session_id) {
+    const { w, W } = pgW(it), names = [...(w?.exercises || []).map((e) => e.name), ...(W?.extras || []).map((x) => pgShort(x.title))].map((n) => n.replace(/[,;+]/g, ' ').trim()).filter(Boolean);
+    const row = { user_id: S.me.id, day: it.day, type: 'fuerza', rpe: null, note: null, data: { title: names.join('\n') || it.title, prog: { name: `Mountain Dog · Week ${it.week} · ${pgShort(it.title)}`, item: it.id } } };
+    const { data, error } = await sb.from('sessions').insert(row).select().single();
+    if (!error) { S.sessions.unshift(data); S.sessions.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id); await pgSave(it, { session_id: data.id }); }
+  } else if (it.status !== 'done' && it.session_id) {
+    const id = it.session_id; const { error } = await sb.from('sessions').delete().eq('id', id);
+    if (!error) { S.sessions = S.sessions.filter((x) => x.id !== id); await pgSave(it, { session_id: null }); }
+  } else if (it.status === 'done' && it.session_id) {
+    const x = S.sessions.find((z) => z.id === it.session_id); if (x && x.day !== it.day) { x.day = it.day; await sb.from('sessions').update({ day: it.day }).eq('id', x.id); }
+  }
+}
 async function pgMove(it, d) {
   if (!d || d === it.day) return; const old = it.day;
-  await pgSave(it, { day: d }); S.pitems.sort((a, b) => a.day.localeCompare(b.day) || a.seq - b.seq); render();
-  toastAction(`Moved to ${pgDate(d)}`, 'Undo', async () => { await pgSave(it, { day: old }); render(); });
+  await pgSave(it, { day: d }); await pgSync(it); S.pitems.sort((a, b) => a.day.localeCompare(b.day) || a.seq - b.seq); render();
+  toastAction(`Moved to ${pgDate(d)}`, 'Undo', async () => { await pgSave(it, { day: old }); await pgSync(it); render(); });
 }
 
 function openPgStart(p) {
@@ -3048,20 +3075,20 @@ function openPgStart(p) {
     <div class="pg-sum" id="pg-sum"></div>
     <button class="btn block" id="pg-go">${started ? 'Reschedule' : 'Start program'}</button></div>`);
   const sum = () => { const d = bg.querySelector('#pg-d').value; if (!d || !wd.length) return (bg.querySelector('#pg-sum').textContent = 'Pick at least one day.');
-    const L = pgDays(d, wd, left); bg.querySelector('#pg-sum').innerHTML = `${wd.length} days a week · first workout <b>${esc(pgDate(L[0]))}</b> · last <b>${esc(pgDate(L[L.length - 1]))}</b>`; };
+    const L = started ? pgLayout(pgCounts(items.filter((i) => i.status === 'pending').sort((a, b) => a.seq - b.seq)), d, wd) : pgLayout(pgCounts(pgList(p)), d, wd); bg.querySelector('#pg-sum').innerHTML = `${wd.length} days a week (extra workouts in a week go on a free day of that same week) · first workout <b>${esc(pgDate(L[0]))}</b> · last <b>${esc(pgDate(L[L.length - 1]))}</b>`; };
   bg.querySelector('.pg-wd').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = Number(b.dataset.k); wd = wd.includes(k) ? wd.filter((x) => x !== k) : [...wd, k].sort(); b.classList.toggle('on'); sum(); });
   bg.querySelector('#pg-d').addEventListener('change', sum); sum();
   bg.querySelector('#pg-go').onclick = async () => {
     const d = bg.querySelector('#pg-d').value; if (!d || !wd.length) return; const btn = bg.querySelector('#pg-go'); btn.disabled = true; btn.textContent = 'Saving…';
     const uid = S.session.user.id;
     if (!started) {
-      const L = pgList(p), days = pgDays(d, wd, L.length);
+      const L = pgList(p), days = pgLayout(pgCounts(L), d, wd);
       const rows = L.map((w, n) => ({ user_id: uid, program_id: p.id, seq: n + 1, week: w.week, wi: w.wi, title: w.title, day: days[n], orig_day: days[n] }));
       const { data, error } = await sb.from('prog_items').insert(rows).select();
       if (error) { btn.disabled = false; btn.textContent = 'Start program'; return toast('Could not save'); }
       S.pitems.push(...data);
     } else {
-      const pend = items.filter((i) => i.status === 'pending').sort((a, b) => a.seq - b.seq), days = pgDays(d, wd, pend.length);
+      const pend = items.filter((i) => i.status === 'pending').sort((a, b) => a.seq - b.seq), days = pgLayout(pgCounts(pend), d, wd);
       const res = await Promise.all(pend.map((i, n) => sb.from('prog_items').update({ day: days[n], orig_day: days[n] }).eq('id', i.id)));
       if (res.some((r) => r.error)) toast('Some workouts could not be moved');
       pend.forEach((i, n) => { if (!res[n].error) { i.day = days[n]; i.orig_day = days[n]; } });
@@ -3086,7 +3113,7 @@ function openPgItem(it) {
     <div class="pg-mv" id="pg-mv" hidden><input type="date" id="pg-md" value="${it.day}"><button class="btn" id="pg-mgo">Move</button></div>
     ${W.title || W.note?.length ? `<details class="pg-wk"${it.wi === 0 ? ' open' : ''}><summary>${esc(W.title || 'This week')}</summary>${pgPs(W.note)}</details>` : ''}
     <div class="pg-body">${pgPs(w.intro)}${ex}</div>
-    ${W.extras?.length ? `<details class="pg-wk"><summary>Calves &amp; abs this week</summary>${W.extras.map((x) => `<div class="pg-en">${esc(x.title)}</div>${pgPs(x.text)}`).join('')}</details>` : ''}
+    ${W.extras?.length ? `<div class="pg-xb"><div class="pg-xh">Extra block · calves &amp; abs</div>${W.extras.map((x, j) => `<div class="pg-ex"><div class="pg-en"><span>+</span>${esc(x.title)}</div>${pgPs(x.text)}<label class="pg-wl">Weight<input class="pg-wi" data-k="x${j}" value="${esc(wt['x' + j] || '')}" placeholder="e.g. 3×15 · 40 kg" maxlength="200" autocomplete="off"></label></div>`).join('')}</div>` : ''}
     <label class="pg-cl">Note <small>only you can see it</small></label><textarea id="pg-cm" rows="3" maxlength="2000" placeholder="How did it go?">${esc(it.comment || '')}</textarea>
     ${it.status !== 'pending' ? '<button class="link small pg-reset" data-s="pending">Mark as not done yet</button>' : ''}</div>`);
   let tW = null, tC = null;
@@ -3098,7 +3125,7 @@ function openPgItem(it) {
     const b = e.target.closest('[data-s]'); if (b) {
       const s = b.dataset.s; if (s === 'move') { const m = bg.querySelector('#pg-mv'); m.hidden = !m.hidden; return; }
       const ns = it.status === s ? 'pending' : s; haptic(12);
-      await pgSave(it, { status: ns, done_at: ns === 'done' ? new Date().toISOString() : null }); bg.remove(); render();
+      await pgSave(it, { status: ns, done_at: ns === 'done' ? new Date().toISOString() : null }); await pgSync(it); bg.remove(); render();
       if (ns === 'done') toast(pgMoved(it) ? 'Done · moved' : 'Done 💪'); return;
     }
     if (e.target.id === 'pg-mgo') { const d = bg.querySelector('#pg-md').value; bg.remove(); S.selDay = d; await pgMove(it, d); }
