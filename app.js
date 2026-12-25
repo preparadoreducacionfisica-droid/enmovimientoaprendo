@@ -103,12 +103,26 @@ function toast(msg) {
 }
 
 // ---------- Datos ----------
+// Fotos de perfil: se guardan en el móvil y solo se descargan las que han cambiado (comparando una huella)
+let AV = {}; try { AV = JSON.parse(localStorage.getItem('ema-av') || '{}'); } catch {}
+function applyAv() { (S.profiles || []).forEach((p) => { if (AV[p.id]?.src) p.avatar = AV[p.id].src; else delete p.avatar; }); if (S.me) S.me.avatar = AV[S.me.id]?.src || S.me.avatar; }
+async function loadAvatars() {
+  try {
+    const { data: hs, error } = await sb.from('profile_av').select('id,h'); if (error || !hs) throw error;
+    const empty = 'd41d8cd98f00b204e9800998ecf8427e', need = hs.filter((x) => x.h !== empty && AV[x.id]?.h !== x.h).map((x) => x.id);
+    hs.forEach((x) => { if (x.h === empty) delete AV[x.id]; });
+    if (need.length) { const { data } = await sb.from('profiles').select('id,avatar').in('id', need); (data || []).forEach((x) => { AV[x.id] = { h: hs.find((y) => y.id === x.id).h, src: x.avatar }; }); }
+    try { localStorage.setItem('ema-av', JSON.stringify(AV)); } catch {}
+  } catch { const { data } = await sb.from('profiles').select('id,avatar'); (data || []).forEach((x) => { if (x.avatar) AV[x.id] = { h: '', src: x.avatar }; }); }
+}
 async function loadAll() {
   const uid = S.session.user.id;
   const today = iso(new Date());
   // Todo en paralelo: una sola ida y vuelta a la base de datos
+  // Lo secundario arranca a la vez que lo principal (antes iba en una segunda tanda)
+  const side = [loadSteps(), loadFriends(), Promise.resolve(sb.from('retos').select('id,user_id,day,title').lt('day', today)).then((r) => { S.retosPast = r?.data || []; }).catch(() => {}), loadAvatars()];
   const [p, t, r, ses, , , rt, td] = await Promise.all([
-    sb.from('profiles').select('*').order('name'),
+    sb.from('profiles').select('id,email,name,is_admin,created_at,nick,birth,gender,box').order('name'),
     sb.from('tests').select('*').order('name'),
     sb.from('records').select('*').order('day', { ascending: true }),
     sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000),
@@ -117,14 +131,12 @@ async function loadAll() {
     Promise.resolve(sb.from('retos').select('*').gte('day', today).order('day').order('id')).catch(() => ({ data: [] })),
     Promise.resolve(sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${today},done.eq.false`).order('id')).catch(() => ({ data: [] })),
   ]);
-  S.profiles = p.data || []; S.tests = t.data || []; S.records = r.data || [];
+  S.profiles = p.data || []; applyAv(); S.tests = t.data || []; S.records = r.data || [];
   S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
   S.sessions = ses.data || []; S.retos = rt?.data || []; S.todos = td?.data || [];
-  loadSteps().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); });
-  loadFriends().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); });
-  try { Promise.resolve(sb.from('retos').select('id,user_id,day,title').lt('day', today)).then((r) => { S.retosPast = r?.data || []; }).catch(() => {}); } catch {}
+  Promise.all(side).then(() => { applyAv(); if (!document.querySelector('.sheet-bg')) render(); });
   await applySeeds();
-  try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles, tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan, retos: S.retos, todos: S.todos, steps: S.steps })); } catch {}
+  try { localStorage.setItem('ema-snap-' + uid, JSON.stringify({ profiles: S.profiles.map(({ avatar, ...x }) => x), tests: S.tests, records: S.records, sessions: S.sessions, plan: S.plan, retos: S.retos, todos: S.todos, steps: S.steps })); } catch {}
 }
 // Marcas que Claude deja preparadas para cargarse solas en la cuenta correspondiente (una sola vez)
 const SEEDS = [
@@ -146,6 +158,7 @@ async function loadPlan() {
   S.plan = data || [];
 }
 const testById = (id) => S.tests.find((t) => t.id === id);
+const shortName = (uid) => { const p = S.profiles.find((x) => x.id === uid); if (p?.nick) return p.nick; const w = (p?.name || 'Alguien').split(' '); return /^(el|la|los|las|the|de)$/i.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]; };
 const nameOf = (uid) => { const p = S.profiles.find((x) => x.id === uid); return (p?.nick || p?.name) || 'Alguien'; };
 const avatarOf = (uid) => { const p = S.profiles.find((x) => x.id === uid); if (p?.avatar) return `<img class="avimg" src="${p.avatar}" alt="">`;
   return esc((nameOf(uid) || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()); };
@@ -547,13 +560,13 @@ function viewRank() {
   const lead = rows[0];
   const ini = (uid) => esc((nameOf(uid) || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
   const podium = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pod p${[2, 1, 3][i]} ${r.user_id === S.me.id ? 'mine' : ''} ${r.splits ? 'has-sp' : ''}" data-act="rec-sp" data-id="${r.id}">
-      <div class="av">${avatarOf(r.user_id)}</div><div class="pn">${esc(nameOf(r.user_id).split(' ')[0])}</div>
+      <div class="av">${avatarOf(r.user_id)}</div><div class="pn">${r.user_id === S.me.id ? 'Tú' : esc(shortName(r.user_id))}</div>
       <div class="pv">${fmtVal(r.value, t.kind)}</div>${paceOf(t, r.value) ? `<div class="ppace">${paceOf(t, r.value)}</div>` : ''}<div class="pdate">${shortDate(r.day)}</div><div class="block">${medalB([2, 1, 3][i])}${r.splits ? `<span class="sp-tag">${ms('timer')} Parciales</span>` : ''}</div></div>` : '<div class="pod empty"></div>').join('');
   const gap = (r) => { const d = Math.abs(Number(r.value) - Number(lead.value)); return d ? `+${fmtVal(d, t.kind === 'time' ? 'time' : t.kind)}` : ''; };
   return `<h1>Ranking</h1><p class="sub">La mejor marca de cada uno. Que empiece el pique.</p>
     ${rankCats.length > 1 ? `<div class="dd"><button class="dd-b" data-act="rank-open">${esc(cat)}<span class="dd-c">▾</span></button>${S.rankOpen ? `<div class="dd-bg" data-act="rank-open"></div><div class="dd-m">${rankCats.map((c) => `<button class="dd-o ${c === cat ? 'on' : ''}" data-act="rank-cat" data-c="${c}">${c}<small>${used.filter((x) => recCatT(x) === c).length}</small></button>`).join('')}</div>` : ''}</div>` : ''}
     <div class="chips">${used.filter((x) => recCatT(x) === cat).map((x) => `<button class="chip ${x.id === t.id ? 'on' : ''}" data-act="rank-pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    <div class="podium" data-tilt="s">${podium}</div>${rows.length > 1 && rows.length <= 3 ? `<div class="pod-gap">${rows.slice(1).map((r) => `<div><span>${esc(nameOf(r.user_id).split(' ')[0])}</span><b>${gap(r)}</b><small>del primero</small></div>`).join('')}</div>` : ''}
+    <div class="podium" data-tilt="s">${podium}</div>${rows.length > 1 && rows.length <= 3 ? `<div class="pod-gap">${rows.slice(1).map((r) => `<div><span>${esc(shortName(r.user_id))}</span><b>${gap(r)}</b><small>del primero</small></div>`).join('')}</div>` : ''}
     ${rows.length > 3 ? `<div class="card">${rows.slice(3).map((r, i) => `
       <div class="rank-row" data-act="rec-sp" data-id="${r.id}"><div class="pos">${i + 4}</div><div class="rav">${avatarOf(r.user_id)}</div>
         <div class="grow ${r.user_id === S.me.id ? 'me' : ''}">${esc(nameOf(r.user_id))}${r.user_id === S.me.id ? ' (tú)' : ''}<div class="muted small">${shortDate(r.day)}${r.splits ? ' <span class="sp-tag">⏱ Parciales</span>' : ''}</div></div>
@@ -587,13 +600,19 @@ function sheet(html) {
   sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0 && (fromTop || sh.scrollTop <= 0)) { sh.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); } else if (dy < 0) { sh.style.transform = ''; } }, { passive: false });
   sh.addEventListener('touchend', () => { if (y0 == null) return; sh.style.transition = 'transform .22s ease'; if (dy > 110) { sh.style.transform = 'translateY(100%)'; setTimeout(() => bg.remove(), 200); } else sh.style.transform = ''; y0 = null; });
   // Gesto o botón de atrás del móvil cierra la ventana
-  history.pushState({ sheet: 1 }, ''); bg._hist = true;
+  if (!history.state?.sheet) history.pushState({ sheet: 1 }, '');
   document.body.appendChild(bg); return bg;
 }
 document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('.sheet-bg'); all[all.length - 1]?.remove(); });
 let skipPop = 0;
-window.addEventListener('popstate', () => { if (skipPop > 0) { skipPop--; return; } const all = document.querySelectorAll('.sheet-bg'); const top = all[all.length - 1]; if (top) { top._hist = false; top.remove(); } });
-new MutationObserver((ms) => ms.forEach((m) => m.removedNodes.forEach((n) => { if (n.classList?.contains('sheet-bg') && n._hist) { n._hist = false; skipPop++; history.back(); } }))).observe(document.body, { childList: true });
+// Una sola entrada de historial mientras haya ventanas abiertas: atrás cierra la de arriba y nunca saca de la app
+let popping = false;
+window.addEventListener('popstate', () => {
+  if (skipPop > 0) { skipPop = 0; if (document.querySelector('.sheet-bg')) history.pushState({ sheet: 1 }, ''); return; }
+  const all = document.querySelectorAll('.sheet-bg'), top = all[all.length - 1];
+  if (top) { popping = true; top.remove(); popping = false; if (all.length > 1) history.pushState({ sheet: 1 }, ''); }
+});
+new MutationObserver((ms) => { if (popping) return; const gone = ms.some((m) => [...m.removedNodes].some((n) => n.classList?.contains('sheet-bg'))); if (gone && !document.querySelector('.sheet-bg') && history.state?.sheet && !skipPop) { skipPop = 1; history.back(); } }).observe(document.body, { childList: true });
 
 function openRecordForm(presetTestId) {
   const opts = S.tests.map((t) => `<option value="${t.id}" ${t.id === presetTestId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
@@ -803,7 +822,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 148</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 149</p>`;
 }
 
 function openSessionForm() {
@@ -995,7 +1014,7 @@ function openSummary(x, fresh) {
   const lapStrip = LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<div class="sx-laps"><div class="sx-lstrip">${LP.map((l, i) => `<i class="${P[i] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[i] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></div>`; })() : '';
   const bg = sheet(`<div class="sx-hero ${LP ? 'tap' : ''}" style="--c:${t.color}" ${LP ? 'role="button" tabindex="0"' : ''}>
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day).replace(/^(\w{3})\w*,/, '$1,').replace(/ de (\w{3})\w+/, ' $1'))}</div></div>
-        ${x.rpe ? `<div class="sx-rpe" title="Esfuerzo percibido"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" style="stroke-dasharray:${(x.rpe / 10 * 94.2).toFixed(1)} 94.2"/></svg><b>${x.rpe}</b><span>Esfuerzo</span></div>` : ''}</div>
+        ${x.rpe ? `<div class="sx-rpe2" title="Esfuerzo percibido ${x.rpe}/10">${rpeBadge(x.rpe)}<span>Esfuerzo</span></div>` : ''}</div>
       <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
       ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
@@ -1410,6 +1429,7 @@ function openSettings() {
     btn.disabled = false; btn.textContent = 'Guardar cambios';
     if (error) return (err.textContent = /column/i.test(error.message) ? 'Falta activar esta parte en el servidor. Avisa a Quique.' : 'No se pudo guardar. Prueba otra vez.');
     Object.assign(me, upd); const p = S.profiles.find((x) => x.id === me.id); if (p) Object.assign(p, upd);
+    if (avatar) AV[me.id] = { h: '', src: avatar }; else delete AV[me.id]; try { localStorage.setItem('ema-av', JSON.stringify(AV)); } catch {}
     bg.remove(); toast('Perfil guardado'); render();
   };
 }
@@ -1893,7 +1913,7 @@ async function start(session) {
   if (!session) return render();
   let snap = null; try { snap = JSON.parse(localStorage.getItem('ema-snap-' + session.user.id) || 'null'); } catch {}
   if (snap) {
-    Object.assign(S, snap); S.me = S.profiles.find((x) => x.id === session.user.id) || { id: session.user.id, name: '', is_admin: false };
+    Object.assign(S, snap); applyAv(); S.me = S.profiles.find((x) => x.id === session.user.id) || { id: session.user.id, name: '', is_admin: false };
     render();
   } else $app.innerHTML = '<div class="boot boot-ema"><img src="icons/ema/simbolo.webp" alt=""></div>';
   try { await loadAll(); } catch (e) { console.error(e); }
@@ -1903,7 +1923,7 @@ async function start(session) {
 // Pintado instantáneo con la última copia guardada, antes de que cargue la conexión
 (() => { try { const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)); const raw = k && JSON.parse(localStorage.getItem(k)); const u = raw?.user; if (!u) return;
   const snap = JSON.parse(localStorage.getItem('ema-snap-' + u.id) || 'null'); if (!snap) return;
-  Object.assign(S, snap); S.session = { user: u, access_token: raw.access_token }; S.me = S.profiles.find((x) => x.id === u.id) || { id: u.id, name: '', is_admin: false }; render(); } catch {} })();
+  Object.assign(S, snap); applyAv(); S.session = { user: u, access_token: raw.access_token }; S.me = S.profiles.find((x) => x.id === u.id) || { id: u.id, name: '', is_admin: false }; render(); } catch {} })();
 sbReady.then(() => { sb.auth.getSession().then(({ data }) => start(data.session));
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.session) start(session); else if (session) S.session = session; if (ev === 'SIGNED_OUT') start(null); }); });
 
@@ -2896,7 +2916,7 @@ function xmasCard() {
 
 // ---------- Entrenos de hoy de los compañeros ----------
 async function loadFriends() {
-  try { const from = addDays(iso(new Date()), -1); const r = await sb.from('sessions').select('*').neq('user_id', S.me.id).gte('day', from).order('id', { ascending: false }).limit(200); S.fses = r.data || []; } catch { S.fses = []; }
+  try { const from = addDays(iso(new Date()), -1); const r = await sb.from('sessions').select('*').neq('user_id', S.session.user.id).gte('day', from).order('id', { ascending: false }).limit(200); S.fses = r.data || []; } catch { S.fses = []; }
 }
 function friendDots(today) {
   const L = (S.fses || []).filter((x) => x.day === today); if (!L.length) return '';
@@ -2973,7 +2993,7 @@ function partHtml(pp, i) {
 function friendChip() {
   const today = iso(new Date()), L = (S.fses || []).filter((x) => x.day === today); if (!L.length) return '';
   const ids = [...new Set(L.map((x) => x.user_id))].filter((id) => S.profiles.some((p) => p.id === id)).slice(0, 4);
-  if (!ids.length) return ''; const names = ids.map((id) => (S.profiles.find((p) => p.id === id).name || '').split(' ')[0]);
+  if (!ids.length) return ''; const names = ids.map((id) => shortName(id));
   const txt = names.length === 1 ? `${names[0]} ha entrenado` : names.length === 2 ? `${names[0]} y ${names[1]}` : `${names[0]} y ${names.length - 1} más`;
   return `<button class="hc frc" data-act="${ids.length === 1 ? 'friend-day' : 'friend-list'}" data-u="${ids[0]}"><span class="frc-av">${ids.map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span>${esc(txt)}</button>`;
 }
