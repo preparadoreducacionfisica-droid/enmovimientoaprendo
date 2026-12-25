@@ -799,7 +799,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 144</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 145</p>`;
 }
 
 function openSessionForm() {
@@ -2732,7 +2732,7 @@ document.addEventListener('change', (e) => { const s = e.target.closest('select[
 // ---------- Ritmo por kilómetro (parciales de una sesión) ----------
 // Si la IA pone en «km» el número del kilómetro o la distancia acumulada (1, 2, 3, 4, 5,01), lo pasamos a distancia de cada parcial
 function fixLaps(L, total) { if (!Array.isArray(L) || L.length < 2) return L; const K = L.map((l) => Number(l.km) || 0); const inc = K.every((k, i) => i === 0 || k > K[i - 1]); const sum = K.reduce((a, k) => a + k, 0), last = K[K.length - 1];
-  if (inc && K[0] <= 1.05 && sum > last * 1.3 && (!total || Math.abs(last - total) < 0.3 || sum > total * 1.3)) return L.map((l, i) => ({ ...l, km: Math.round((K[i] - (i ? K[i - 1] : 0)) * 1000) / 1000 })); return L; }
+  if (inc && K[0] <= 1.05 && sum > last * 1.3 && (!total || Math.abs(last - total) < 0.3 || sum > total * 1.3)) return L.map((l, i) => { const k = Math.round((K[i] - (i ? K[i - 1] : 0)) * 1000) / 1000; return { ...l, km: k > 1 && k <= 1.05 ? 1 : k }; }); return L; }
 function runLaps(x) { const L = fixLaps(x?.data?.laps, Number(x?.data?.km) || 0); return Array.isArray(L) && L.filter((l) => l.km > 0 && l.secs > 0).length >= 2 ? L.filter((l) => l.km > 0 && l.secs > 0) : null; }
 const paceTxt = (s) => fmtVal(Math.round(s), 'time');
 function openLaps(x) {
@@ -2745,7 +2745,7 @@ function openLaps(x) {
   const p1 = k1 ? h1 / k1 : 0, p2 = k2 ? h2 / k2 : 0, diff = p2 - p1;
   const sd = Math.sqrt(ref.reduce((a, [, p]) => a + (p - avg) ** 2, 0) / ref.length);
   const RP = ref.map((r) => r[1]), prog = RP.length >= 4 && RP.every((p, i) => i === 0 || p <= RP[i - 1] + 2) && RP[0] - RP[RP.length - 1] >= 15;
-  const reg = prog ? ['Progresivo', 'ok'] : sd < 4 ? ['Muy regular', 'ok'] : sd < 9 ? ['Regular', 'mid'] : ['Irregular', 'bad'];
+  const reg = prog ? ['Progresivo', 'ok'] : x.type === 'fartlek' && sd >= 9 ? ['Cambios de ritmo', 'mid'] : sd < 4 ? ['Muy regular', 'ok'] : sd < 9 ? ['Regular', 'mid'] : ['Irregular', 'bad'];
   const lo = Math.min(...ref.map((r) => r[1])), hi = Math.max(...ref.map((r) => r[1]));
   const hasHr = L.some((l) => l.hr);
   let cum = 0;
