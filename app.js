@@ -822,7 +822,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 150</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 151</p>`;
 }
 
 function openSessionForm() {
@@ -3257,13 +3257,13 @@ async function loadFeed() {
     const from = addDays(iso(new Date()), -3);
     const r = await sb.from('sessions').select('*').neq('user_id', myId()).gte('day', from).order('day', { ascending: false }).order('id', { ascending: false }).limit(40);
     S.feed = r.data || [];
-    await loadSocial([...S.feed.map((x) => x.id), ...(S.sessions || []).slice(0, 30).map((x) => x.id)]);
+    await loadSocial([...S.feed.map((x) => x.id), ...(S.sessions || []).filter((x) => x.user_id === myId()).slice(0, 60).map((x) => x.id)]);
   } catch { S.feed = S.feed || []; }
 }
 async function loadSocial(ids) {
   ids = [...new Set(ids)].filter(Boolean); if (!ids.length) return;
   try {
-    const [a, b] = await Promise.all([sb.from('reactions').select('session_id,user_id,emoji').in('session_id', ids), sb.from('comments').select('*').in('session_id', ids).order('id')]);
+    const [a, b] = await Promise.all([sb.from('reactions').select('session_id,user_id,emoji,created_at').in('session_id', ids), sb.from('comments').select('*').in('session_id', ids).order('id')]);
     ids.forEach((id) => { S.rx[id] = []; S.cm[id] = []; });
     (a.data || []).forEach((r) => (S.rx[r.session_id] = S.rx[r.session_id] || []).push(r));
     (b.data || []).forEach((c) => (S.cm[c.session_id] = S.cm[c.session_id] || []).push(c));
@@ -3281,6 +3281,36 @@ function feedHtml() {
     return `<button class="fd-it rv-skip" data-act="feed-open" data-id="${x.id}" style="--c:${t.color}"><span class="fd-av">${avatarOf(x.user_id)}</span>
       <span class="fd-b"><span class="fd-w"><b>${esc(shortName(x.user_id))}</b> · ${esc(when(x.day))}</span><span class="fd-t">${esc(typeLabel(x, t))} · ${esc(runTitle?.(x) || sessionTitle(x))}</span>${rxSummary(x.id)}</span>
       <span class="fd-n">${km ? `<b>${nf1(km)}</b><small>km</small>` : mn ? `<b>${Math.round(mn)}</b><small>min</small>` : ''}</span></button>`; }).join('')}</div>`;
+}
+
+// ---------- Novedades: quién ha reaccionado o comentado en tus entrenos ----------
+const seenKey = () => 'ema-rx-seen-' + myId();
+function activity() {
+  const me = myId(), mine = new Set((S.sessions || []).filter((x) => x.user_id === me).map((x) => x.id));
+  let seen = 0; try { seen = Number(localStorage.getItem(seenKey()) || 0); } catch {}
+  const ev = [];
+  Object.values(S.rx || {}).flat().forEach((r) => { if (mine.has(r.session_id) && r.user_id !== me) ev.push({ k: 'rx', sid: r.session_id, u: r.user_id, e: r.emoji, t: Date.parse(r.created_at || 0) || 0 }); });
+  Object.values(S.cm || {}).flat().forEach((c) => { if (mine.has(c.session_id) && c.user_id !== me) ev.push({ k: 'cm', sid: c.session_id, u: c.user_id, body: c.body, t: Date.parse(c.created_at || 0) || 0 }); });
+  return ev.filter((x) => x.t > seen).sort((a, b) => b.t - a.t);
+}
+function activityHtml() {
+  const ev = activity(); if (!ev.length) return '';
+  const bySes = new Map(); ev.forEach((x) => { if (!bySes.has(x.sid)) bySes.set(x.sid, []); bySes.get(x.sid).push(x); });
+  return `<div class="act"><div class="act-h"><span class="act-dot"></span>${t$('Novedades en tus entrenos')}<button class="act-ok" data-act="act-ok">${t$('Visto')}</button></div>${[...bySes.entries()].slice(0, 4).map(([sid, L]) => { const x = sesById(sid), who = [...new Set(L.map((e) => e.u))];
+    const rx = L.filter((e) => e.k === 'rx').map((e) => e.e).join(''), cm = L.find((e) => e.k === 'cm');
+    return `<button class="act-it" data-act="act-open" data-id="${sid}"><span class="fd-av">${avatarOf(who[0])}</span><span class="fd-b"><span class="fd-t">${esc(who.map(shortName).join(', '))} ${rx ? `<span class="act-e">${rx}</span>` : ''}</span><span class="fd-w">${cm ? '«' + esc(cm.body.slice(0, 70)) + '» · ' + t$('en') + ' ' : t$('ha reaccionado a tu') + ' '}${esc(x ? (runTitle?.(x) || sessionTitle(x)) : t$('entreno'))}</span></span><span class="act-go">›</span></button>`; }).join('')}</div>`;
+}
+function markSeen() { try { localStorage.setItem(seenKey(), String(Date.now())); } catch {} }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act="act-ok"], [data-act="act-open"]'); if (!b) return; e.stopPropagation(); haptic(8); markSeen();
+  if (b.dataset.act === 'act-open') { const x = sesById(Number(b.dataset.id)); if (x) openSummary(x); }
+  render();
+}, true);
+function badgeCards(root) {
+  root?.querySelectorAll('[data-act="open-session"][data-id], [data-act="feed-open"][data-id]').forEach((el) => {
+    if (el.querySelector('.fd-rx')) return; const h = rxSummary(Number(el.dataset.id)); if (!h) return;
+    const host = el.querySelector('.s3d-title, .hx-sn, .fd-t')?.parentNode || el; host.insertAdjacentHTML('beforeend', h);
+  });
 }
 
 // ---------- Reacciones y comentarios dentro de una sesión ----------
@@ -3349,7 +3379,7 @@ function routeInto(bg, x) {
 
 // ---------- La ficha de sesión: transición desde la tarjeta + social + mapa ----------
 const _openSummary = openSummary;
-openSummary = function (x, fresh) { const bg = _openSummary(x, fresh); try { socialInto(bg, x); routeInto(bg, x); } catch (e) { console.error(e); } return bg; };
+openSummary = function (x, fresh) { const bg = _openSummary(x, fresh); if (x.user_id === myId() && activity().some((e) => e.sid === x.id)) { markSeen(); setTimeout(() => { if (!document.querySelector('.sheet-bg')) render(); }, 0); } try { socialInto(bg, x); routeInto(bg, x); } catch (e) { console.error(e); } return bg; };
 function morphOpen(card, fn) {
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || !card) return fn();
   card.style.viewTransitionName = 'ses-card';
@@ -3492,6 +3522,6 @@ async function exportData() {
 // ---------- Enganches con el resto de la app ----------
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="wrap-open"]'); if (b) { e.stopPropagation(); haptic(10); openWrap(); } }, true);
 const _render = render;
-render = function () { _render(); try { if (S.tab === 'hoy' && S.me) { const q = document.querySelector('#app .quote'); if (q && !document.querySelector('#app .fd') && S.feed?.length) q.insertAdjacentHTML('beforebegin', feedHtml()); const top = document.querySelector('#app .hx'); if (top && !document.querySelector('#app .wrap-chip')) { const c = wrapChip(); if (c) top.insertAdjacentHTML('beforebegin', c); } } featCheck(); if (LANG === 'en') i18nApply(document.getElementById('app')); } catch (err) { console.error(err); } };
+render = function () { _render(); try { if (S.tab === 'hoy' && S.me) { const q = document.querySelector('#app .quote'); if (q && !document.querySelector('#app .fd') && S.feed?.length) q.insertAdjacentHTML('beforebegin', feedHtml()); const top = document.querySelector('#app .hx'); if (top && !document.querySelector('#app .wrap-chip')) { const c = wrapChip(); if (c) top.insertAdjacentHTML('beforebegin', c); } if (top && !document.querySelector('#app .act')) { const a = activityHtml(); if (a) top.insertAdjacentHTML('beforebegin', a); } } badgeCards(document.getElementById('app')); featCheck(); if (LANG === 'en') i18nApply(document.getElementById('app')); } catch (err) { console.error(err); } };
 let feedT = 0; setInterval(() => { if (S.session && Date.now() - feedT > 60000 && document.visibilityState === 'visible') { feedT = Date.now(); loadFeed().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); }); } }, 2000);
 setTimeout(() => { if (S.me) onboarding(); }, 1500);

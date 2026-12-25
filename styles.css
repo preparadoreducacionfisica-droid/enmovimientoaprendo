@@ -1934,3 +1934,11 @@ body.pg-dragging [data-act="day"] { transition: background .12s; }
 .onb-s h2 { text-transform: none !important; letter-spacing: -.02em !important; font-size: 30px !important; color: #fff !important; overflow-wrap: anywhere; display: block !important; }
 .onb-s h2::after, .onb-s h2::before { display: none !important; }
 html[lang="en"] #app .quote { display: none; }
+/* Novedades: reacciones y comentarios en tus entrenos */
+.act { margin: 0 0 14px; padding: 12px; border-radius: 18px; border: 1px solid rgba(242,196,109,.4); background: linear-gradient(135deg, rgba(242,196,109,.14), rgba(255,255,255,.02)); }
+.act-h { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); font-weight: 800; padding: 0 2px 8px; }
+.act-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); animation: nbp 1.6s infinite; }
+.act-ok { margin-left: auto; border: 0; background: rgba(255,255,255,.08); color: #fff; border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 700; }
+.act-it { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 9px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: #fff; font: inherit; }
+.act-e { font-size: 15px; margin-left: 4px; } .act-go { color: var(--muted); font-size: 20px; }
+.s3d .fd-rx, .hx-ses .fd-rx { margin-top: 4px; }
