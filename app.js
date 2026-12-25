@@ -407,16 +407,16 @@ const testIcon = (t) => { if (!t) return ''; const c = recCatT(t); return c === 
 function indivDash() {
   const me = S.me.id, mine = visSessions().filter((x) => x.user_id === me), today = iso(new Date()), mon0 = mondayOf(today);
   const W = [...Array(12)].map((_, i) => { const m = addDays(mon0, -7 * (11 - i)), e = addDays(m, 6), L = mine.filter((x) => x.day >= m && x.day <= e); return { m, km: L.reduce((a, x) => a + sesKm(x), 0), min: L.reduce((a, x) => a + sesMin(x), 0), n: L.length }; });
-  const run = S.run, val = (w) => (run ? w.km : w.min / 60), mx = Math.max(1, ...W.map(val)), avg = W.slice(0, 11).reduce((a, w) => a + val(w), 0) / 11;
-  const days = new Set(mine.map((x) => x.day)), grid = [...Array(84)].map((_, i) => addDays(addDays(mon0, -77), i));
+  const run = S.run, val = (w) => (run ? w.km : w.min / 60), mx = Math.max(1, ...W.map(val)), PA = W.slice(0, 11).filter((w) => w.n), avg = PA.length >= 2 ? PA.reduce((a, w) => a + val(w), 0) / PA.length : 0;
+  const days = new Set(mine.map((x) => x.day)), grid = [...Array(182)].map((_, i) => addDays(addDays(mon0, -175), i));
   const act = grid.filter((d) => d <= today && days.has(d)).length, wk = W.filter((w) => w.n).length;
   const prs = S.records.filter((r) => r.user_id === me && visTest(testById(r.test_id))).sort((a, b) => b.day.localeCompare(a.day)).filter((r, i, A) => A.findIndex((z) => z.test_id === r.test_id) === i).slice(0, 3);
   const f1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   return `<div class="idash">
-    <div class="id-h"><div><span>${run ? 'Km por semana' : 'Horas por semana'}</span><b>${run ? f1(W[11].km) + '<small>km</small>' : hm(W[11].min)}</b><em>${avg ? (val(W[11]) >= avg ? '▲ ' : '▼ ') + 'media 12 sem: ' + (run ? f1(avg) + ' km' : hm(avg * 60)) : ''}</em></div><div class="id-c"><b>${wk}/12</b><span>semanas activas</span></div></div>
-    <div class="id-bars">${W.map((w, i) => `<i class="${i === 11 ? 'now' : ''}" style="height:${val(w) ? 8 + (val(w) / mx) * 92 : 3}%" title="${esc(shortDate(w.m))}"></i>`).join('')}<span class="id-avg" style="bottom:${(avg / mx) * 92 + 8}%"></span></div>
+    <div class="id-h"><div><span>${run ? 'Km por semana' : 'Horas por semana'}</span><b>${run ? f1(W[11].km) + '<small>km</small>' : hm(W[11].min)}</b><em>${avg ? (val(W[11]) >= avg ? '▲ ' : '▼ ') + 'media semanas activas: ' + (run ? f1(avg) + ' km' : hm(avg * 60)) : ''}</em></div><div class="id-c"><b>${wk}/12</b><span>semanas activas</span></div></div>
+    <div class="id-bars">${W.map((w, i) => `<i class="${i === 11 ? 'now' : ''}" style="height:${val(w) ? 8 + (val(w) / mx) * 92 : 3}%" title="${esc(shortDate(w.m))}"></i>`).join('')}${avg ? `<span class="id-avg" style="bottom:${(avg / mx) * 92 + 8}%"></span>` : ''}</div>
     <div class="id-l"><span>${esc(shortDate(W[0].m))}</span><span>Esta semana</span></div>
-    <div class="id-sub">Constancia · ${act} días entrenados en 12 semanas</div>
+    <div class="id-sub">Constancia · ${act} días entrenados en 6 meses</div>
     <div class="id-heat">${grid.map((d) => { const L = mine.filter((x) => x.day === d), m = L.reduce((a, x) => a + (sesMin(x) || sesKm(x) * 5.5), 0); return `<i class="${d > today ? 'fut' : ''}" style="${m ? `--h:${Math.min(1, 0.3 + m / 100).toFixed(2)}` : ''}"></i>`; }).join('')}</div>
     ${prs.length ? `<div class="id-sub">Últimas marcas</div><div class="id-pr">${prs.map((r) => { const t = testById(r.test_id); return `<button data-act="open-test" data-id="${t.id}"><span>${esc(t.name)}</span><b>${esc(fmtVal(r.value, t.kind))}</b><em>${esc(shortDate(r.day))}</em></button>`; }).join('')}</div>` : ''}
   </div>`;
