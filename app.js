@@ -107,7 +107,7 @@ async function loadAll() {
   const uid = S.session.user.id;
   const today = iso(new Date());
   // Todo en paralelo: una sola ida y vuelta a la base de datos
-  const [p, t, r, ses, , rt, td] = await Promise.all([
+  const [p, t, r, ses, , , rt, td] = await Promise.all([
     sb.from('profiles').select('*').order('name'),
     sb.from('tests').select('*').order('name'),
     sb.from('records').select('*').order('day', { ascending: true }),
@@ -803,7 +803,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 147</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 148</p>`;
 }
 
 function openSessionForm() {
