@@ -113,6 +113,7 @@ async function loadAll() {
     sb.from('records').select('*').order('day', { ascending: true }),
     sb.from('sessions').select('*').eq('user_id', uid).order('day', { ascending: false }).order('id', { ascending: false }).limit(3000),
     loadPlan(),
+    loadProgs(),
     Promise.resolve(sb.from('retos').select('*').gte('day', today).order('day').order('id')).catch(() => ({ data: [] })),
     Promise.resolve(sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${today},done.eq.false`).order('id')).catch(() => ({ data: [] })),
   ]);
@@ -305,7 +306,8 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     </div>
     ${newPlanBlock(today)}${todoBlock(today)}${stepsCard()}
     <h2>Te toca hoy</h2>
-    ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
+    ${pgDayHtml(today, 1)}
+    ${items.length ? items.map(itemCard).join('') : S.pitems.some((i) => i.day === today) ? '' : `<div class="card empty">Hoy no tienes nada planificado. Crea un entreno o gira la ruleta.</div>`}
     ${upcoming.length ? `<h2>Próximas citas</h2>${upcoming.map((i) => `<div class="card row"><span class="pill ${i.kind}">${esc(i.kind)}</span><div class="grow"><b>${esc(i.title)}</b><div class="muted small">${esc(niceDate(i.day))}</div></div></div>`).join('')}` : ''}
     <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>`;
 }
@@ -347,7 +349,7 @@ function countUp() {
 function dotsFor(day) {
   const ses = S.sessions.filter((x) => x.day === day).slice(0, 3).map((x) => `<span class="dot ses" style="background:${(STYPES[x.type] || STYPES.fuerza).color}"></span>`).join('');
   const tdot = (S.todos || []).some((t) => t.day === day && !t.done) ? '<span class="dot tdo"></span>' : '';
-  return tdot + ses + S.plan.filter((i) => i.day === day).slice(0, 4 - Math.min(3, S.sessions.filter((x) => x.day === day).length)).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
+  return tdot + pgDots(day) + ses + S.plan.filter((i) => i.day === day).slice(0, 4 - Math.min(3, S.sessions.filter((x) => x.day === day).length)).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
 }
 
 function viewCal() {
@@ -372,10 +374,11 @@ function viewCal() {
   return `<h1>Agenda</h1>
     <div class="seg"><button data-act="mode" data-m="semana" class="${S.calMode === 'semana' ? 'on' : ''}">Semana</button><button data-act="mode" data-m="mes" class="${S.calMode === 'mes' ? 'on' : ''}">Mes</button></div>
     ${grid}
-    <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span><span><i class="dot tdo"></i>Tarea</span></div>
+    <div class="legend"><span><i class="dot"></i>Entreno</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot test"></i>Test de récord</span><span><i class="dot descanso"></i>Descanso</span><span><i class="dot tdo"></i>Tarea</span></div>${S.progs.length ? `<div class="legend pg-leg">${[['pend', 'To do'], ['done', 'Done'], ['mdone', 'Moved · done'], ['bad', 'Missed / moved']].map(([k, t]) => `<span><i class="dot pgd pg-${k}"></i>${t}</span>`).join('')}</div>` : ''}
     <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
     ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>` : ''}
-    ${items.length ? items.map(itemCard).join('') : `<div class="card empty">Nada planificado este día.</div>`}
+    ${pgDayHtml(S.selDay)}
+    ${items.length ? items.map(itemCard).join('') : S.pitems.some((i) => i.day === S.selDay) ? '' : `<div class="card empty">Nada planificado este día.</div>`}
     ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''; })()}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
@@ -799,7 +802,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 145</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 146</p>`;
 }
 
 function openSessionForm() {
@@ -2980,3 +2983,179 @@ function openFriendList() {
   bg.querySelectorAll('.frl-r').forEach((b) => (b.onclick = () => { bg.remove(); openFriendDay(b.dataset.u); }));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="friend-list"]'); if (!b) return; e.stopPropagation(); haptic(10); openFriendList(); }, true);
+
+// ---------- Programas de entrenamiento (p. ej. Mountain Dog) ----------
+// El contenido de cada programa vive solo en la base de datos de su dueño (tabla programs), nunca en el repositorio.
+S.progs = S.progs || []; S.pitems = S.pitems || [];
+async function loadProgs() {
+  try {
+    const uid = S.session.user.id;
+    const [p, i] = await Promise.all([sb.from('programs').select('*').eq('user_id', uid).order('id'), sb.from('prog_items').select('*').eq('user_id', uid).order('day').order('seq')]);
+    S.progs = p.data || []; S.pitems = i.data || [];
+  } catch { S.progs = []; S.pitems = []; }
+}
+const PG_DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const pgMoved = (it) => it.day !== it.orig_day;
+const pgState = (it) => it.status === 'done' ? (pgMoved(it) ? 'mdone' : 'done') : it.status === 'failed' || pgMoved(it) ? 'bad' : 'pend';
+const PG_LAB = { pend: 'To do', done: 'Done', mdone: 'Moved · done', bad: 'Missed' };
+const pgLabel = (it) => it.status === 'pending' && pgMoved(it) ? 'Moved' : PG_LAB[pgState(it)];
+const pgOf = (it) => S.progs.find((p) => p.id === it.program_id);
+function pgW(it) { const p = pgOf(it), W = p?.data?.weeks?.[it.week - 1]; return { p, W, w: W?.workouts?.[it.wi] }; }
+function pgList(p) { const L = []; (p.data.weeks || []).forEach((W, k) => W.workouts.forEach((w, j) => L.push({ week: k + 1, wi: j, title: w.title }))); return L; }
+function pgDays(start, wd, n) { const out = []; let d = start; for (let g = 0; out.length < n && g < 3000; g++) { const dw = (parseDay(d).getDay() + 6) % 7; if (wd.includes(dw)) out.push(d); d = addDays(d, 1); } return out; }
+const pgLink = (t) => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\b(www\.[^\s<]+[^\s<.,;:)])/g, (m, u, o, s) => s[o - 1] === '/' ? m : `<a href="https://${u}" target="_blank" rel="noopener">${u}</a>`);
+const pgPs = (L) => (L || []).map((t) => `<p>${pgLink(t)}</p>`).join('');
+const pgDate = (d) => parseDay(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function pgExText(e) { const t = (e.text || []).slice(), n = e.name || ''; if (t[0] && t[0].startsWith(n)) { const r = t[0].slice(n.length).replace(/^\s*[-–:]\s*/, ''); if (r) t[0] = r; else t.shift(); } return t; }
+const pgShort = (t) => String(t || '').replace(/\s*[-–]\s*\d+\s*sets?.*$/i, '').trim();
+
+function pgCard(it) {
+  const { p } = pgW(it), st = pgState(it);
+  return `<div class="pg-card pg-${st}" data-act="pg-open" data-id="${it.id}" data-pgdrag="${it.id}">
+    <span class="pg-bar"></span><div class="grow"><div class="pg-k">${esc(p?.data?.short || 'Program')} · Week ${it.week}</div>
+    <div class="pg-t">${esc(it.title)}</div>${it.comment ? `<div class="pg-c">${esc(it.comment)}</div>` : ''}</div>
+    <span class="pg-s">${pgLabel(it)}</span><span class="pg-h" aria-hidden="true">⋮⋮</span></div>`;
+}
+const pgDots = (d) => S.pitems.filter((i) => i.day === d).map((i) => `<span class="dot pgd pg-${pgState(i)}"></span>`).join('');
+function pgDayHtml(d, home) {
+  const L = S.pitems.filter((i) => i.day === d);
+  const unstarted = S.progs.filter((p) => !p.start_day);
+  return `${unstarted.map((p) => `<button class="pg-start" data-act="pg-start" data-p="${p.id}"><b>${esc(p.title)}</b><span>Pick your start date and training days ›</span></button>`).join('')}
+    ${L.length ? `<div class="hx-dl" style="margin:${home ? '4px' : '16px'} 2px 6px">Program</div>${L.map(pgCard).join('')}${home ? '' : '<div class="pg-tip">Hold a workout and drag it onto another day to move it.</div>'}` : ''}
+    ${!home && S.progs.some((p) => p.start_day) ? `<button class="btn block ghost pg-guide" data-act="pg-prog" data-p="${S.progs.find((p) => p.start_day).id}">Program guide &amp; schedule</button>` : ''}`;
+}
+
+async function pgSave(it, patch) {
+  Object.assign(it, patch);
+  const { error } = await sb.from('prog_items').update(patch).eq('id', it.id);
+  if (error) toast('Could not save');
+  return !error;
+}
+async function pgMove(it, d) {
+  if (!d || d === it.day) return; const old = it.day;
+  await pgSave(it, { day: d }); S.pitems.sort((a, b) => a.day.localeCompare(b.day) || a.seq - b.seq); render();
+  toastAction(`Moved to ${pgDate(d)}`, 'Undo', async () => { await pgSave(it, { day: old }); render(); });
+}
+
+function openPgStart(p) {
+  const started = !!p.start_day, items = S.pitems.filter((i) => i.program_id === p.id);
+  const left = started ? items.filter((i) => i.status === 'pending').length : pgList(p).length;
+  let wd = p.weekdays?.length ? p.weekdays.slice() : [0, 1, 3, 5];
+  const bg = sheet(`<div class="pg-sh"><div class="pg-k">${esc(p.title)}</div><h3>${started ? 'Reschedule' : 'Start program'}</h3>
+    <p class="muted small">${started ? `Your ${left} workouts not done yet are laid out again from this date. Done and missed ones stay where they are.` : `${left} workouts, in the program's order, on the days you train.`}</p>
+    <label>Start date</label><input id="pg-d" type="date" value="${iso(new Date())}">
+    <label>Training days</label><div class="pg-wd">${PG_DOW.map((n, k) => `<button type="button" data-k="${k}" class="${wd.includes(k) ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="pg-sum" id="pg-sum"></div>
+    <button class="btn block" id="pg-go">${started ? 'Reschedule' : 'Start program'}</button></div>`);
+  const sum = () => { const d = bg.querySelector('#pg-d').value; if (!d || !wd.length) return (bg.querySelector('#pg-sum').textContent = 'Pick at least one day.');
+    const L = pgDays(d, wd, left); bg.querySelector('#pg-sum').innerHTML = `${wd.length} days a week · first workout <b>${esc(pgDate(L[0]))}</b> · last <b>${esc(pgDate(L[L.length - 1]))}</b>`; };
+  bg.querySelector('.pg-wd').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = Number(b.dataset.k); wd = wd.includes(k) ? wd.filter((x) => x !== k) : [...wd, k].sort(); b.classList.toggle('on'); sum(); });
+  bg.querySelector('#pg-d').addEventListener('change', sum); sum();
+  bg.querySelector('#pg-go').onclick = async () => {
+    const d = bg.querySelector('#pg-d').value; if (!d || !wd.length) return; const btn = bg.querySelector('#pg-go'); btn.disabled = true; btn.textContent = 'Saving…';
+    const uid = S.session.user.id;
+    if (!started) {
+      const L = pgList(p), days = pgDays(d, wd, L.length);
+      const rows = L.map((w, n) => ({ user_id: uid, program_id: p.id, seq: n + 1, week: w.week, wi: w.wi, title: w.title, day: days[n], orig_day: days[n] }));
+      const { data, error } = await sb.from('prog_items').insert(rows).select();
+      if (error) { btn.disabled = false; btn.textContent = 'Start program'; return toast('Could not save'); }
+      S.pitems.push(...data);
+    } else {
+      const pend = items.filter((i) => i.status === 'pending').sort((a, b) => a.seq - b.seq), days = pgDays(d, wd, pend.length);
+      const res = await Promise.all(pend.map((i, n) => sb.from('prog_items').update({ day: days[n], orig_day: days[n] }).eq('id', i.id)));
+      if (res.some((r) => r.error)) toast('Some workouts could not be moved');
+      pend.forEach((i, n) => { if (!res[n].error) { i.day = days[n]; i.orig_day = days[n]; } });
+    }
+    await sb.from('programs').update({ start_day: p.start_day || d, weekdays: wd }).eq('id', p.id); p.start_day = p.start_day || d; p.weekdays = wd;
+    S.pitems.sort((a, b) => a.day.localeCompare(b.day) || a.seq - b.seq);
+    const first = S.pitems.find((i) => i.program_id === p.id && i.status === 'pending');
+    bg.remove(); S.tab = 'cal'; if (first) { S.selDay = first.day; S.monthRef = first.day; } render(); toast(started ? 'Rescheduled' : 'Program added to your calendar');
+  };
+}
+
+function openPgItem(it) {
+  const { p, W, w } = pgW(it); if (!w) return toast('Workout not found');
+  const all = S.pitems.filter((i) => i.program_id === it.program_id && i.week === it.week).length;
+  const wt = it.weights || {};
+  const ex = (w.exercises || []).map((e, k) => `<div class="pg-ex"><div class="pg-en"><span>${k + 1}</span>${esc(e.name)}</div>${pgPs(pgExText(e))}${pgPs(e.more)}${e.goal ? `<p class="pg-goal">${pgLink(e.goal)}</p>` : ''}
+    <label class="pg-wl">Weight<input class="pg-wi" data-k="${k}" value="${esc(wt[k] || '')}" placeholder="e.g. 3×10 · 60 kg" maxlength="200" autocomplete="off"></label></div>`).join('');
+  const bg = sheet(`<div class="pg-sh pg-${pgState(it)}" id="pg-it">
+    <div class="pg-k">${esc(p.title)} · Week ${it.week} · Workout ${it.wi + 1} of ${all}</div>
+    <h3>${esc(w.title)}</h3><div class="pg-meta"><span class="pg-s">${pgLabel(it)}</span><span>${esc(pgDate(it.day))}${pgMoved(it) ? ` · planned ${esc(pgDate(it.orig_day))}` : ''}</span></div>
+    <div class="pg-acts"><button data-s="done" class="${it.status === 'done' ? 'on' : ''}">${G.check} Done</button><button data-s="failed" class="${it.status === 'failed' ? 'on' : ''}">${G.x} Missed</button><button data-s="move">Move…</button></div>
+    <div class="pg-mv" id="pg-mv" hidden><input type="date" id="pg-md" value="${it.day}"><button class="btn" id="pg-mgo">Move</button></div>
+    ${W.title || W.note?.length ? `<details class="pg-wk"${it.wi === 0 ? ' open' : ''}><summary>${esc(W.title || 'This week')}</summary>${pgPs(W.note)}</details>` : ''}
+    <div class="pg-body">${pgPs(w.intro)}${ex}</div>
+    ${W.extras?.length ? `<details class="pg-wk"><summary>Calves &amp; abs this week</summary>${W.extras.map((x) => `<div class="pg-en">${esc(x.title)}</div>${pgPs(x.text)}`).join('')}</details>` : ''}
+    <label class="pg-cl">Note <small>only you can see it</small></label><textarea id="pg-cm" rows="3" maxlength="2000" placeholder="How did it go?">${esc(it.comment || '')}</textarea>
+    ${it.status !== 'pending' ? '<button class="link small pg-reset" data-s="pending">Mark as not done yet</button>' : ''}</div>`);
+  let tW = null, tC = null;
+  bg.addEventListener('input', (e) => {
+    if (e.target.matches('.pg-wi')) { clearTimeout(tW); tW = setTimeout(() => { const o = {}; bg.querySelectorAll('.pg-wi').forEach((x) => { if (x.value.trim()) o[x.dataset.k] = x.value.trim(); }); pgSave(it, { weights: o }); }, 600); }
+    if (e.target.id === 'pg-cm') { clearTimeout(tC); tC = setTimeout(() => { pgSave(it, { comment: e.target.value.trim() || null }); }, 600); }
+  });
+  bg.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-s]'); if (b) {
+      const s = b.dataset.s; if (s === 'move') { const m = bg.querySelector('#pg-mv'); m.hidden = !m.hidden; return; }
+      const ns = it.status === s ? 'pending' : s; haptic(12);
+      await pgSave(it, { status: ns, done_at: ns === 'done' ? new Date().toISOString() : null }); bg.remove(); render();
+      if (ns === 'done') toast(pgMoved(it) ? 'Done · moved' : 'Done 💪'); return;
+    }
+    if (e.target.id === 'pg-mgo') { const d = bg.querySelector('#pg-md').value; bg.remove(); S.selDay = d; await pgMove(it, d); }
+  });
+  bg.addEventListener('focusout', (e) => { if (e.target.matches('.pg-wi')) { clearTimeout(tW); const o = {}; bg.querySelectorAll('.pg-wi').forEach((x) => { if (x.value.trim()) o[x.dataset.k] = x.value.trim(); }); pgSave(it, { weights: o }); } if (e.target.id === 'pg-cm') { clearTimeout(tC); pgSave(it, { comment: e.target.value.trim() || null }); } });
+}
+
+function openPgProg(p) {
+  const L = S.pitems.filter((i) => i.program_id === p.id).sort((a, b) => a.seq - b.seq);
+  const n = (s) => L.filter((i) => pgState(i) === s).length;
+  const D = p.data;
+  sheet(`<div class="pg-sh"><div class="pg-k">${esc(D.source || 'Program')}</div><h3>${esc(p.title)}</h3>
+    <div class="pg-prog"><span class="pg-done">${n('done') + n('mdone')} done</span><span class="pg-bad">${n('bad')} missed</span><span>${L.length} total</span></div>
+    <button class="btn block ghost" data-act="pg-start" data-p="${p.id}">Reschedule from a date…</button>
+    <details class="pg-wk"><summary>How the program works</summary>${pgPs(D.intro)}</details>
+    ${(D.weeks || []).map((W, k) => `<details class="pg-wk"><summary>${esc(W.title || 'Week ' + (k + 1))}</summary>${L.filter((i) => i.week === k + 1).map((i) => `<button class="pg-row pg-${pgState(i)}" data-act="pg-open" data-id="${i.id}"><i></i><span>${esc(pgShort(i.title))}</span><em>${esc(pgDate(i.day))}</em></button>`).join('')}</details>`).join('')}
+    ${D.optional?.length ? `<details class="pg-wk"><summary>Optional / pump days</summary>${pgPs(D.optional)}</details>` : ''}</div>`);
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act^="pg-"]'); if (!b) return;
+  if (pgDrag.justDropped) { pgDrag.justDropped = false; e.preventDefault(); e.stopPropagation(); return; }
+  e.stopPropagation(); haptic(8);
+  const a = b.dataset.act;
+  if (a === 'pg-open') { const it = S.pitems.find((i) => i.id === Number(b.dataset.id)); if (it) { b.closest('.sheet-bg')?.remove(); openPgItem(it); } }
+  if (a === 'pg-start' || a === 'pg-prog') { const p = S.progs.find((x) => x.id === Number(b.dataset.p)); if (!p) return; b.closest('.sheet-bg')?.remove(); (a === 'pg-start' ? openPgStart : openPgProg)(p); }
+}, true);
+
+// Mantener pulsado un entreno del programa y arrastrarlo a otro día del calendario
+const pgDrag = { t: null, on: false, it: null, ghost: null, over: null, x0: 0, y0: 0, justDropped: false };
+document.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest('[data-pgdrag]'); if (!c || !document.querySelector('.month, .week') || c.closest('.sheet-bg')) return;
+  pgDrag.it = S.pitems.find((i) => i.id === Number(c.dataset.pgdrag)); pgDrag.x0 = e.clientX; pgDrag.y0 = e.clientY;
+  clearTimeout(pgDrag.t); pgDrag.t = setTimeout(() => {
+    pgDrag.on = true; haptic(18); const r = c.getBoundingClientRect();
+    const g = c.cloneNode(true); g.className += ' pg-ghost'; document.body.appendChild(g);
+    pgDrag.ghost = g; pgDrag.dx = 120; pgDrag.dy = g.offsetHeight + 18; pgAt(pgDrag.x0, pgDrag.y0); c.classList.add('pg-lift'); document.body.classList.add('pg-dragging');
+  }, 380);
+});
+function pgAt(x, y) {
+  pgDrag.ghost.style.left = x - pgDrag.dx + 'px'; pgDrag.ghost.style.top = y - pgDrag.dy + 'px';
+  pgDrag.ghost.style.visibility = 'hidden'; const el = document.elementFromPoint(x, y)?.closest('[data-act="day"][data-d]'); pgDrag.ghost.style.visibility = '';
+  if (pgDrag.over !== el) { pgDrag.over?.classList.remove('pg-over'); el?.classList.add('pg-over'); pgDrag.over = el; if (el) haptic(5); }
+}
+document.addEventListener('pointermove', (e) => {
+  if (!pgDrag.on) { if (pgDrag.t && Math.hypot(e.clientX - pgDrag.x0, e.clientY - pgDrag.y0) > 8) { clearTimeout(pgDrag.t); pgDrag.t = null; } return; }
+  if (e.pointerType !== 'touch') pgAt(e.clientX, e.clientY);
+});
+document.addEventListener('touchmove', (e) => { if (!pgDrag.on) return; if (e.cancelable) e.preventDefault(); const t = e.touches[0]; if (t) pgAt(t.clientX, t.clientY); }, { passive: false });
+const pgEnd = (cancel) => {
+  clearTimeout(pgDrag.t); pgDrag.t = null; if (!pgDrag.on) return;
+  const d = !cancel && pgDrag.over?.dataset.d, it = pgDrag.it;
+  pgDrag.ghost?.remove(); pgDrag.over?.classList.remove('pg-over'); document.querySelectorAll('.pg-lift').forEach((x) => x.classList.remove('pg-lift')); document.body.classList.remove('pg-dragging');
+  pgDrag.on = false; pgDrag.over = null; pgDrag.ghost = null; pgDrag.justDropped = true; setTimeout(() => (pgDrag.justDropped = false), 400);
+  if (d && it && d !== it.day) { S.selDay = d; pgMove(it, d); }
+};
+document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch' || !pgDrag.on) pgEnd(false); });
+document.addEventListener('touchend', () => { if (pgDrag.on) pgEnd(false); });
+document.addEventListener('pointercancel', () => { if (!pgDrag.on) { clearTimeout(pgDrag.t); pgDrag.t = null; } });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-pgdrag]')) e.preventDefault(); });
