@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 159</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 160</p>`;
 }
 
 function openSessionForm() {
@@ -1069,7 +1069,7 @@ function openSummary(x, fresh) {
   const compact = (x.type === 'amrap' || x.type === 'emom') && pb.length;
   if (compact) extra = `<div class="cmp"><div class="lad-t">${x.type === 'emom' ? (emomEvery(d) > 1 ? `Cada ${emomEvery(d)} minutos` : 'Cada minuto') : 'Cada ronda'}${rounds > 1 ? ` <span>× ${rounds}</span>` : ''}</div>${pb.map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div>` + extra;
   const RG0 = x.type === 'hibrido' ? groupsOf(blocks) : null;
-  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.some((g) => g.mult > 1) ? `${RG0.length} bloques · ${RG0.map((g) => g.mult).join('-')} rondas` : `${RG0.length} rondas`}</div>${roundsHtml(RG0)}</div>`
+  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.some((g) => g.mult > 1) ? `Bloques · ${RG0.map((g) => g.mult).join('-')}` : `${RG0.length} rondas`}</div>${roundsHtml(RG0)}</div>`
     : pb.length && !compact ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
     ${pb.map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span>
       <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.per ? `<div class="sx-bw per">${esc(b.per)}</div>` : ''}${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
@@ -1092,7 +1092,6 @@ function openSummary(x, fresh) {
       <div class="sx-kpis" style="grid-template-columns:repeat(${Math.max(1, kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).length)},1fr)">${kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
       ${RG0 ? `<div class="sx-tot">${groupTotals(RG0).filter((o) => !kpis.some(([, l]) => String(l).toLowerCase().includes(String(o.name).toLowerCase()))).map((o) => `<span><i class="sx-ti">${blockIcon(o.name)}</i><b>${o.unit === 'm' && o.q >= 1000 ? nf(o.q / 1000, 2) + '<small> km</small>' : o.q.toLocaleString('es-ES') + (o.unit ? `<small> ${o.unit}</small>` : '')}</b><em>${esc(o.name)}</em></span>`).join('')}</div>` : vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
-      <div class="sx-motiv">${motiv}</div>
       ${lapStrip}
     </div>
     ${isRun && !LP && x.user_id === S.me.id ? '<button class="sx-addlaps" id="sum-laps">+ Añadir ritmos por km <small>foto del reloj, Strava o a mano</small></button>' : ''}

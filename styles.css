@@ -2038,3 +2038,10 @@ body.run-mode .sx-title { font-size: clamp(26px, 7.6vw, 30px) !important; text-s
 .sx-tot em { font-style: normal; font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sx-tot em::first-letter { text-transform: uppercase; }
 .sx-tot em { white-space: normal; overflow: visible; line-height: 1.2; }
+/* Cabecera del resumen más compacta */
+.sx-hero { padding-bottom: 14px !important; }
+.sx-hero .sx-tot { margin-bottom: 0; }
+.sx-kpis { padding-top: 10px !important; }
+.sx-kpis b { font-size: 24px !important; }
+.sx-tot span { align-items: start; align-content: start; padding: 9px 11px; }
+.sx-tot .sx-ti { margin-top: 2px; align-self: start; }
