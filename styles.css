@@ -2024,3 +2024,6 @@ html[lang="en"] #app .quote { display: none; }
 .run-mode .rg2-m { background: linear-gradient(160deg, #d4f1ff, #5cc8ff); color: #04121f; }
 .rg2-t { display: flex; flex-direction: column; line-height: 1.15; }
 .rg2-t b { font-size: 14px; } .rg2-t span { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* Título del resumen: minimalista y elegante */
+.sx-title, .sx-title.sm { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; font-size: clamp(24px, 7vw, 28px) !important; font-weight: 700 !important; letter-spacing: -.02em !important; line-height: 1.15 !important; margin: 12px 0 14px !important; background: none !important; color: #f4f1ea !important; -webkit-text-fill-color: #f4f1ea; text-wrap: balance; }
+body.run-mode .sx-title { font-size: clamp(26px, 7.6vw, 30px) !important; text-shadow: none; }
