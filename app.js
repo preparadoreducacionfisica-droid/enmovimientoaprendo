@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 155</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 156</p>`;
 }
 
 function openSessionForm() {
@@ -941,17 +941,31 @@ function roundsHtml(G) {
     const ppl = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8.2 5 2.2 5 5.4"/></svg>', kgI = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l2 12H4z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>';
     return `<div class="st"><span class="st-i">${blockIcon(b.name)}</span><b class="st-q">${q}</b><div class="st-n"><span>${esc(b.name)}</span>${b.per || b.weight ? `<div class="st-tags">${b.per ? `<em class="st-p">${ppl}${esc(b.per.replace(/\s*por persona/i, ' por persona'))}</em>` : ''}${b.weight ? `<em class="st-w">${kgI}${esc(b.weight)}</em>` : ''}</div>` : ''}</div></div>`; };
   return `<div class="rgs">${G.map((g) => { const L = g.items.map(parseBlock), km = L.filter((b) => /carrera|run/i.test(b.name)).reduce((a, b) => a + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0), nst = L.filter((b) => !/carrera|run/i.test(b.name)).length;
-    return `<div class="rg2"><div class="rg2-h"><span class="rg2-n">${g.n}</span><b>Ronda ${g.n}</b><small>${[km ? `${nf1(km)} km` : '', nst ? `${nst} ${nst === 1 ? 'estación' : 'estaciones'}` : ''].filter(Boolean).join(' · ')}</small></div>${L.map(row).join('')}</div>`; }).join('')}</div>`;
+    const M = g.mult || 1, tot = L.filter((b) => b.qty != null && b.unit === 'm').sort((a, b) => b.qty - a.qty)[0];
+    return `<div class="rg2"><div class="rg2-h"><span class="rg2-n">${g.n}</span><b>${esc(g.label || 'Ronda ' + g.n)}</b>${M > 1 ? `<span class="rg2-x">× ${M} rondas</span>` : ''}<small>${M > 1 ? (tot ? `${(tot.qty * M).toLocaleString('es-ES')} m ${esc(tot.name.toLowerCase())}` : '') : [km ? `${nf1(km)} km` : '', nst ? `${nst} ${nst === 1 ? 'estación' : 'estaciones'}` : ''].filter(Boolean).join(' · ')}</small></div>${L.map(row).join('')}</div>`; }).join('')}</div>`;
 }
 // Libras a los kilos habituales del box (14 lb → 6 kg, 20 lb → 9 kg…)
 const LB_KG = { 6: 3, 8: 4, 10: 4, 12: 5, 14: 6, 15: 7, 16: 7, 18: 8, 20: 9, 25: 11, 26: 12, 30: 14, 35: 16, 40: 18, 44: 20, 45: 20, 50: 22, 53: 24, 55: 25, 62: 28, 70: 32, 88: 40 };
 const lbToKg = (lb) => LB_KG[lb] ?? Math.round(lb * 0.4536);
-const effRounds = (blocks, r) => (roundGroups(blocks) ? 1 : r || 1);
+const effRounds = (blocks, r) => (groupsOf(blocks) ? 1 : r || 1);
+// Km de carrera de bloques agrupados (cada bloque por sus rondas)
+const groupKm = (G) => G.reduce((a, g) => a + g.items.map(parseBlock).filter((b) => /carrera|run|correr/i.test(b.name)).reduce((s2, b) => s2 + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0) * g.mult, 0);
+// Totales por ejercicio de bloques agrupados
+function groupTotals(G) { const T = new Map(); G.forEach((g) => g.items.map(parseBlock).forEach((b) => { if (b.qty == null) return; const k = b.name.toLowerCase() + '|' + (b.unit || ''); const o = T.get(k) || { name: b.name, unit: b.unit || '', q: 0 }; o.q += b.qty * g.mult; T.set(k, o); })); return [...T.values()]; }
 const RONDA_RE = /^Ronda\s+(\d+)\s*[·:.\-–]\s*/i;
 // Agrupa bloques «Ronda N · …» en rondas distintas (cada una hecha una vez)
+const BLOQ_RE = /^Bloque\s+(\d+)\s*\((\d+)\s*rondas?\)\s*[·:.\-–]\s*/i, NRD_RE = /^(\d+)\s*rondas?\s*(?:de)?\s*[:·]\s*/i;
+// Bloques con sus propias rondas: «Bloque 1 (4 rondas) · …» o «4 rondas de: A + B»
+function setGroups(blocks) {
+  const L = (blocks || []).map(String);
+  if (L.filter((b) => BLOQ_RE.test(b)).length >= 2) { const G = []; L.forEach((b) => { const m = b.match(BLOQ_RE); const n = m ? Number(m[1]) : G[G.length - 1]?.n || 1; let g = G.find((x) => x.n === n); if (!g) G.push((g = { n, mult: m ? Number(m[2]) : 1, items: [], label: `Bloque ${n}` })); g.items.push(b.replace(BLOQ_RE, '')); }); return G.sort((a, b) => a.n - b.n); }
+  if (L.length >= 2 && L.every((b) => NRD_RE.test(b))) return L.map((b, i) => ({ n: i + 1, mult: Number(b.match(NRD_RE)[1]), items: b.replace(NRD_RE, '').split(/\s+\+\s+/).map((z) => z.trim()).filter(Boolean), label: `Bloque ${i + 1}` }));
+  return null;
+}
+const groupsOf = (blocks) => roundGroups(blocks) || setGroups(blocks);
 function roundGroups(blocks) {
   const L = (blocks || []).map(String); if (L.filter((b) => RONDA_RE.test(b)).length < 2) return null;
-  const G = []; L.forEach((b) => { const m = b.match(RONDA_RE), n = m ? Number(m[1]) : (G[G.length - 1]?.n || 1); let g = G.find((x) => x.n === n); if (!g) G.push((g = { n, items: [] })); g.items.push(b.replace(RONDA_RE, '')); });
+  const G = []; L.forEach((b) => { const m = b.match(RONDA_RE), n = m ? Number(m[1]) : (G[G.length - 1]?.n || 1); let g = G.find((x) => x.n === n); if (!g) G.push((g = { n, mult: 1, items: [], label: `Ronda ${n}` })); g.items.push(b.replace(RONDA_RE, '')); });
   return G.sort((a, b) => a.n - b.n);
 }
 function sledLoad(raw) {
@@ -1032,7 +1046,9 @@ function openSummary(x, fresh) {
   } else if (x.type === 'hibrido') {
     rounds = d.rounds || 1; blocks = d.blocks || [];
     head = d.name || `${rounds > 1 ? rounds + ' rondas' : 'Híbrido'}`;
-    kpis = [[rounds, 'rondas'], [d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km ? nf(d.km) : '—', 'km carrera']];
+    const GH = groupsOf(blocks);
+    if (GH) { const TT = groupTotals(GH).filter((o) => o.unit === 'm' || o.unit === 'km').sort((a, b) => b.q - a.q)[0]; kpis = [[GH.length, GH[0].mult > 1 || GH.some((g) => g.mult > 1) ? 'bloques' : 'rondas'], [d.secs ? fmtVal(d.secs, 'time') : d.min ? d.min + "'" : '—', 'tiempo'], d.km ? [nf(d.km), 'km carrera'] : TT ? [TT.q >= 1000 ? nf(TT.q / 1000, 2) : TT.q.toLocaleString('es-ES'), `${TT.q >= 1000 ? 'km' : 'm'} ${TT.name.toLowerCase()}`] : ['—', 'km carrera']]; }
+    else kpis = [[rounds, 'rondas'], [d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.km ? nf(d.km) : '—', 'km carrera']];
   } else if (x.type === 'fuerza' && d.sport) {
     head = d.ckm ? `${nf(d.ckm, 2)} km` : CARDIO[d.sport] || 'Cardio';
     kpis = [[d.secs ? fmtVal(d.secs, 'time') : d.min ? d.min + "'" : '—', 'tiempo'], [d.ckm && d.secs ? (d.sport === 'bici' ? nf(d.ckm / (d.secs / 3600), 1) : fmtVal(d.secs / d.ckm, 'time')) : '—', d.sport === 'bici' ? 'km/h' : 'min/km'], [d.hr || '—', 'ppm']];
@@ -1050,8 +1066,8 @@ function openSummary(x, fresh) {
   const pb = blocks.map(parseBlock);
   const compact = (x.type === 'amrap' || x.type === 'emom') && pb.length;
   if (compact) extra = `<div class="cmp"><div class="lad-t">${x.type === 'emom' ? (emomEvery(d) > 1 ? `Cada ${emomEvery(d)} minutos` : 'Cada minuto') : 'Cada ronda'}${rounds > 1 ? ` <span>× ${rounds}</span>` : ''}</div>${pb.map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div>` + extra;
-  const RG0 = x.type === 'hibrido' ? roundGroups(blocks) : null;
-  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.length} rondas</div>${roundsHtml(RG0)}</div>`
+  const RG0 = x.type === 'hibrido' ? groupsOf(blocks) : null;
+  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.some((g) => g.mult > 1) ? `${RG0.length} bloques · ${RG0.map((g) => g.mult).join('-')} rondas` : `${RG0.length} rondas`}</div>${roundsHtml(RG0)}</div>`
     : pb.length && !compact ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
     ${pb.map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span>
       <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.per ? `<div class="sx-bw per">${esc(b.per)}</div>` : ''}${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
@@ -1072,7 +1088,7 @@ function openSummary(x, fresh) {
         ${x.rpe ? `<div class="sx-rpe2" title="Esfuerzo percibido ${x.rpe}/10">${rpeBadge(x.rpe)}<span>Esfuerzo</span></div>` : ''}</div>
       <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>
       <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
-      ${vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
+      ${RG0 ? `<div class="sx-tot">${groupTotals(RG0).map((o) => `<span><b>${o.unit === 'm' && o.q >= 1000 ? nf(o.q / 1000, 2) + '<small> km</small>' : o.q.toLocaleString('es-ES') + (o.unit ? `<small> ${o.unit}</small>` : '')}</b>${esc(o.name)}</span>`).join('')}</div>` : vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
       <div class="sx-motiv">${motiv}</div>
       ${lapStrip}
@@ -1147,6 +1163,7 @@ JERGA (el audio puede venir mal transcrito, interprétalo):
 - «AMRAP», «amrap», «an rap», «a.m.rap», «todas las rondas que puedas en X minutos» → amrap.
 - «For time», «por tiempo», «RFT», «X rondas por tiempo», «chipper» → hibrido con su "tiempo" total y sus bloques.
 - Si las rondas son distintas entre sí (cada ronda con otras estaciones), NO pongas «rondas» como repetición: escribe cada bloque con su ronda delante, en orden y con las estaciones repetidas tal cual: «Ronda 1 · 500 m de carrera», «Ronda 2 · 50 m sled pull (25 m por persona), 75 kg en discos (3 × 25 kg) + peso del trineo»… y pon «rondas» = número de rondas distintas. En pareja, el reparto va entre paréntesis («(25 m por persona)»).
+- Bloques con distinto número de rondas (p. ej. 4-3-2-1): un bloque por ejercicio con su bloque y sus rondas delante, en orden: «Bloque 1 (4 rondas) · 23 m sled push unbroken, 188 kg», «Bloque 1 (4 rondas) · 500 m remo», «Bloque 2 (3 rondas) · …». «rondas» = 1. Título corto con lo que se hizo (p. ej. «4-3-2-1 sled + remo»), sin palabras de relleno como «entrenamiento híbrido».
 - Pesos siempre en kg: si te dicen libras, pon los kilos habituales del box (14 lb = 6 kg, 20 lb = 9 kg, 10 lb = 4 kg, 35 lb = 16 kg, 53 lb = 24 kg, 70 lb = 32 kg).
 - Trineo (sled push/pull): la carga es la de los discos más el trineo. Escríbela así: «75 kg en discos (3 × 25 kg) + peso del trineo». No multipliques la carga por el número de tramos y no calcules un total si no te dicen cuánto pesa el trineo vacío.
 - «Tabata» → emom con nota "Tabata 20/10" (8 rondas de 20 s trabajo y 10 s descanso por ejercicio).
@@ -3031,17 +3048,17 @@ function partTotals(parts) {
   const add = (name, unit, q) => { const k = name.toLowerCase() + '|' + unit; T[k] = T[k] || { name, unit, q: 0 }; T[k].q += q; };
   (parts || []).forEach((pp) => { const x = { type: pp.type, data: pp.data || {} }, LR = pp.type === 'amrap' ? ladderRows(x) : null;
     if (LR) LR.cols.forEach((c, j) => add(c.name, c.unit, LR.tot[j]));
-    else if (pp.type === 'hibrido') { const mult = roundGroups(x.data.blocks) ? 1 : x.data.rounds || 1; (x.data.blocks || []).map(parseBlock).forEach((b) => b.qty != null && add(b.name, b.unit, b.qty * mult)); } });
+    else if (pp.type === 'hibrido') { const GG = groupsOf(x.data.blocks); if (GG) groupTotals(GG).forEach((o) => add(o.name, o.unit, o.q)); else (x.data.blocks || []).map(parseBlock).forEach((b) => b.qty != null && add(b.name, b.unit, b.qty * (x.data.rounds || 1))); } });
   return Object.values(T);
 }
 function partHtml(pp, i) {
   const x = { type: pp.type, data: pp.data || {} }, d = x.data, t = STYPES[pp.type] || STYPES.fuerza;
   let body = '', meta = '';
   const rows = (bl) => bl.map(parseBlock).map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit && b.unit !== 'x' ? `<small> ${b.unit}</small>` : ''}</b><span>${esc(b.name)}${b.per ? `<small class="per">${esc(b.per)}</small>` : ''}${b.weight && b.weight.length > 14 ? `<small class="wt">${esc(b.weight)}</small>` : ''}</span>${b.weight && b.weight.length <= 14 ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('');
-  const RG = pp.type === 'hibrido' ? roundGroups(d.blocks) : null;
+  const RG = pp.type === 'hibrido' ? groupsOf(d.blocks) : null;
   if (pp.type === 'fuerza' && supersets(d.title)) body = `<div class="ssx">${supersets(d.title).map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   else if (pp.type === 'fuerza' && d.sport) { body = `<div class="pt-kv">${d.ckm ? `<div><b>${nf2(d.ckm)}<small> km</small></b><span>distancia</span></div>` : ''}${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; meta = 'no suma km de carrera'; }
-  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${RG ? roundsHtml(RG) : `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`}`; meta = [RG ? `${RG.length} rondas` : (d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
+  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${RG ? roundsHtml(RG) : `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`}`; meta = [RG ? (RG.some((g) => g.mult > 1) ? `${RG.map((g) => g.mult).join('-')} rondas` : `${RG.length} rondas`) : (d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
   else if (pp.type === 'amrap' && ladderRows(x)) { body = ladderHtml(ladderRows(x)); meta = `${d.min || ''}' · ${d.rounds} rondas`; }
   else if (pp.type === 'amrap' || pp.type === 'emom') { const sb2 = splitBlocks(d.work || ''); body = rows(sb2.blocks.length ? sb2.blocks : [d.work || '']); meta = pp.type === 'amrap' ? `AMRAP ${d.min || ''}'${d.rounds ? ` · ${d.rounds} rondas` : ''}` : `EMOM ${d.min || ''}'`; }
   else if (['rodaje', 'larga', 'fartlek'].includes(pp.type) && d.km) { const LP = runLaps(x); body = `${LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<button class="sx-laps pt-laps" data-pl="${i}" type="button"><div class="sx-lstrip">${LP.map((l, k) => `<i class="${P[k] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[k] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></button>`; })() : ''}<div class="pt-kv"><div><b>${nf2(d.km)}<small> km</small></b><span>distancia</span></div>${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div><div><b>${fmtVal(d.secs / d.km, 'time')}</b><span>min/km</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; }

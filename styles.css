@@ -2011,3 +2011,9 @@ html[lang="en"] #app .quote { display: none; }
 .st-tags .st-p { color: #c9cddb; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); margin: 0; display: inline-flex; }
 .run-mode .st-tags .st-w { color: #bfe9ff; background: rgba(92,200,255,.13); border-color: rgba(92,200,255,.3); }
 .st-n > span { font-weight: 700; }
+/* Bloques con rondas propias (4-3-2-1…) */
+.rg2-x { font-size: 11px; font-weight: 800; color: #1a1207; background: linear-gradient(160deg, #f8d58a, #d9963f); padding: 2px 7px; border-radius: 99px; }
+.run-mode .rg2-x { background: linear-gradient(160deg, #d4f1ff, #5cc8ff); color: #04121f; }
+.sx-tot { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.sx-tot span { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07); font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: capitalize; line-height: 1.2; }
+.sx-tot b { font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; text-transform: none; } .sx-tot b small { font-size: 11px; color: var(--muted); margin-left: 2px; }
