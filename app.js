@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 152</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 153</p>`;
 }
 
 function openSessionForm() {
@@ -885,7 +885,7 @@ function openSessionForm() {
     if (type === 'rodaje' || type === 'larga') return { km: Number(val('f-km').replace(',', '.')), secs: parseVal(val('f-t'), 'time') };
     if (type === 'fartlek') return { km: Number(val('f-km').replace(',', '.')) || null, secs: parseVal(val('f-t'), 'time') || null, changes: Number(val('f-ch')) || null, detail: val('f-det') || null };
     if (type === 'hibrido') { const blocks = val('f-blocks').split('\n').map((x) => x.trim()).filter(Boolean);
-      return { name: val('f-name') || null, rounds: Number(val('f-rounds')) || 1, secs: parseVal(val('f-t'), 'time') || null, blocks, km: runKm(blocks) * (Number(val('f-rounds')) || 1) || null }; }
+      return { name: val('f-name') || null, rounds: Number(val('f-rounds')) || 1, secs: parseVal(val('f-t'), 'time') || null, blocks, km: runKm(blocks) * effRounds(blocks, Number(val('f-rounds')) || 1) || null }; }
     if (type === 'series') return { reps: Number(val('f-reps')), dist: Number(val('f-dist')), times: parseTimes(val('f-times')), rest: val('f-rest') || null };
     if (type === 'emom') { const every = Number(val('f-every')) || 1, min = Number(val('f-min'));
       return { every, min, rounds: val('f-rounds') ? Number(val('f-rounds')) : Math.floor(min / every), work: val('f-work') || null }; }
@@ -933,8 +933,25 @@ function emomEvery(d) {
   if (ev === 1 && d.rounds && d.min && d.rounds < d.min && d.min % d.rounds === 0) ev = d.min / d.rounds; // datos antiguos sin «cada»
   return ev;
 }
+const effRounds = (blocks, r) => (roundGroups(blocks) ? 1 : r || 1);
+const RONDA_RE = /^Ronda\s+(\d+)\s*[·:.\-–]\s*/i;
+// Agrupa bloques «Ronda N · …» en rondas distintas (cada una hecha una vez)
+function roundGroups(blocks) {
+  const L = (blocks || []).map(String); if (L.filter((b) => RONDA_RE.test(b)).length < 2) return null;
+  const G = []; L.forEach((b) => { const m = b.match(RONDA_RE), n = m ? Number(m[1]) : (G[G.length - 1]?.n || 1); let g = G.find((x) => x.n === n); if (!g) G.push((g = { n, items: [] })); g.items.push(b.replace(RONDA_RE, '')); });
+  return G.sort((a, b) => a.n - b.n);
+}
+function sledLoad(raw) {
+  const m = raw.match(/(\d+(?:[.,]\d+)?)\s*kg\s*(?:en\s+discos|añadidos|de\s+discos)?\s*(?:\(\s*(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*kg\s*\))?\s*\+\s*(?:el\s+)?peso\s+del\s+trineo/i);
+  if (!m) return null; return { text: m[0], label: `${m[1]} kg en discos${m[2] ? ` (${m[2]} × ${m[3]} kg)` : ''} + peso del trineo` };
+}
 function parseBlock(b) {
-  const raw = String(b).trim(); const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|kilogramos?|lbs?|libras?)\b/i);
+  let raw = String(b).trim().replace(RONDA_RE, '');
+  const sl = sledLoad(raw); if (sl) raw = raw.replace(sl.text, '').replace(/[,;]\s*$/, '').trim();
+  const pm = raw.match(/\(([^()]*por\s+persona[^()]*)\)/i); const per = pm ? pm[1].trim() : ''; if (pm) raw = raw.replace(pm[0], '').replace(/\s{2,}/g, ' ').replace(/\s+([,;])/g, '$1').trim();
+  const r = parseBlock0(raw); r.raw = String(b).trim(); if (sl) r.weight = sl.label; r.per = per; r.name = r.name.replace(/[,;]\s*$/, '').trim(); return r;
+}
+function parseBlock0(raw) { const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|kilogramos?|lbs?|libras?)\b/i);
   const m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros?|metros?|m|cal(?:or[ií]as)?|reps?|repeticiones|x)?\b\s*(?:de\s+)?(.*)$/i);
   let qty = null, unit = '', name = raw;
   if (m) { qty = Number(m[1].replace(',', '.')); unit = (m[2] || '').toLowerCase(); name = m[3] || raw; if (unit === 'x' || unit.startsWith('rep')) unit = ''; if (/^kil/.test(unit)) unit = 'km'; else if (/^metro/.test(unit)) unit = 'm'; else if (/^cal/.test(unit)) unit = 'cal'; }
@@ -943,7 +960,7 @@ function parseBlock(b) {
   if (m && !m[3] && (unit === 'km' || unit === 'm')) name = unit === 'km' ? 'Carrera' : 'Distancia';
   if (/^(run|running|correr)$/i.test(name.trim())) name = 'Carrera';
   name = name.charAt(0).toUpperCase() + name.slice(1);
-  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/dos|2 kettle|2x/i.test(raw) ? '2×' : '')) + w[2] + (/^(lb|libra)/i.test(w[3]) ? ' lb' : ' kg') : '';
+  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/\b(dos|2)\s+(kettlebells?|kbs?|mancuernas?|pesas?)\b|\b2\s*x\s*\d/i.test(raw) ? '2×' : '')) + w[2] + (/^(lb|libra)/i.test(w[3]) ? ' lb' : ' kg') : '';
   return { raw, qty, unit, name: name || raw, weight };
 }
 function blockIcon(name) {
@@ -1020,9 +1037,11 @@ function openSummary(x, fresh) {
   const pb = blocks.map(parseBlock);
   const compact = (x.type === 'amrap' || x.type === 'emom') && pb.length;
   if (compact) extra = `<div class="cmp"><div class="lad-t">${x.type === 'emom' ? (emomEvery(d) > 1 ? `Cada ${emomEvery(d)} minutos` : 'Cada minuto') : 'Cada ronda'}${rounds > 1 ? ` <span>× ${rounds}</span>` : ''}</div>${pb.map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div>` + extra;
-  const blocksHtml = pb.length && !compact ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
+  const RG0 = x.type === 'hibrido' ? roundGroups(blocks) : null;
+  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.length} rondas</div>${RG0.map((g) => `<div class="rg"><div class="rg-h">Ronda ${g.n}</div>${g.items.map(parseBlock).map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span><div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.per ? `<div class="sx-bw per">${esc(b.per)}</div>` : ''}${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>${b.qty != null ? `<div class="sx-bq"><b>${fmtQty(b.qty, b.unit)}</b></div>` : ''}</div>`).join('')}</div>`).join('')}</div>`
+    : pb.length && !compact ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
     ${pb.map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span>
-      <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
+      <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.per ? `<div class="sx-bw per">${esc(b.per)}</div>` : ''}${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
       ${b.qty != null ? `<div class="sx-bq"><b>${fmtQty(b.qty, b.unit)}</b>${rounds > 1 ? `<span>${fmtQty(Math.round(b.qty * rounds * 100) / 100, b.unit)} total</span>` : ''}</div>` : ''}</div>`).join('')}</div>` : '';
   let bars = '';
   if (x.type === 'series' && d.times?.length) {
@@ -1030,8 +1049,8 @@ function openSummary(x, fresh) {
     bars = `<div class="sx-sec"><div class="sx-h">Serie a serie</div><div class="bars">${d.times.map((v, i) => `<div class="b ${v === min ? 'best' : ''}">
       <span class="bt">${fmtVal(v, 'time')}</span><i style="height:${Math.round(35 + 65 * (1 - (v - min) / ((max - min) || 1)))}%"></i><span class="bn">${i + 1}</span></div>`).join('')}</div></div>`;
   }
-  const vol = pb.filter((b) => b.qty && (b.unit === 'm' || b.unit === 'km')).reduce((a, b) => a + (b.unit === 'km' ? b.qty * 1000 : b.qty) * rounds, 0);
-  const reps = pb.filter((b) => b.qty && !b.unit).reduce((a, b) => a + b.qty * rounds, 0);
+  const rm = RG0 ? 1 : rounds, vol = pb.filter((b) => b.qty && (b.unit === 'm' || b.unit === 'km')).reduce((a, b) => a + (b.unit === 'km' ? b.qty * 1000 : b.qty) * rm, 0);
+  const reps = pb.filter((b) => b.qty && !b.unit).reduce((a, b) => a + b.qty * rm, 0);
   const kmS = sesKm(x) || 0, motiv = x.rpe >= 9 ? 'Has ido al límite. Así se construye un atleta.' : x.rpe >= 7 ? 'Sesión exigente y bien resuelta.' : ['rodaje', 'larga'].includes(x.type) && kmS >= 15 ? 'Tirada seria. Las piernas lo agradecerán en carrera.' : ['rodaje', 'larga'].includes(x.type) ? 'Kilómetros de base. Así se construye la forma.' : x.type === 'series' ? 'Calidad hecha. Esto es lo que te hace más rápido.' : vol || reps ? 'Trabajo hecho. Constancia por encima de intensidad.' : 'Un día más sumando. Sigue así.';
   const LP = runLaps(x), isRun = ['rodaje', 'larga', 'fartlek'].includes(x.type);
   const lapStrip = LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<div class="sx-laps"><div class="sx-lstrip">${LP.map((l, i) => `<i class="${P[i] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[i] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></div>`; })() : '';
@@ -1114,6 +1133,8 @@ JERGA (el audio puede venir mal transcrito, interprétalo):
 - «EMOM», «emon», «e-mom», «em-om», «cada minuto» → tipo emom con cada=1. «E2MOM», «E3MOM», «cada 2/3/4 minutos» → emom con cada=2/3/4. Ej.: «EMOM cada 4 minutos durante 32 minutos» → cada 4, minutos 32, rondas 8. «8 rondas cada 4 minutos» → cada 4, rondas 8, minutos 32.
 - «AMRAP», «amrap», «an rap», «a.m.rap», «todas las rondas que puedas en X minutos» → amrap.
 - «For time», «por tiempo», «RFT», «X rondas por tiempo», «chipper» → hibrido con su "tiempo" total y sus bloques.
+- Si las rondas son distintas entre sí (cada ronda con otras estaciones), NO pongas «rondas» como repetición: escribe cada bloque con su ronda delante, en orden y con las estaciones repetidas tal cual: «Ronda 1 · 500 m de carrera», «Ronda 2 · 50 m sled pull (25 m por persona), 75 kg en discos (3 × 25 kg) + peso del trineo»… y pon «rondas» = número de rondas distintas. En pareja, el reparto va entre paréntesis («(25 m por persona)»).
+- Trineo (sled push/pull): la carga es la de los discos más el trineo. Escríbela así: «75 kg en discos (3 × 25 kg) + peso del trineo». No multipliques la carga por el número de tramos y no calcules un total si no te dicen cuánto pesa el trineo vacío.
 - «Tabata» → emom con nota "Tabata 20/10" (8 rondas de 20 s trabajo y 10 s descanso por ejercicio).
 - «Superserie», «subserie», «biserie», «series de X de A + X de B», «emparejado con» → fuerza. En "titulo" pon cada bloque así: «3×(6 press banca inclinado 60 kg + 6 dominadas supinas) + 2×(8 press banca inclinado 70 kg + 8 dominadas pronas)». Si no dice minutos, calcula unos 4 min por serie.
 - «Unwrap», «un rap», «anrap», «am rap» = AMRAP. «Cada ronda se sube / se añade X» = escalera: añade "inicio" con la primera ronda («200 m remo + 10 air squat + 10 wall balls 6 kg»), "sube" con lo que se añade cada ronda («+50 m · +5 · +5») y "final" con dónde acabó, corto («hasta 500 m remo»). Cuenta las rondas COMPLETAS que salen de lo que dice («he acabado los 500 m de remo y no empecé las sentadillas» con 200→500 de 50 en 50 = 6 rondas completas + 500 m de remo) y pon lo que sobra en "nota" («6 rondas + 500 m remo»).
@@ -1145,7 +1166,7 @@ function aiToSession0(o) {
   }
   if (t === 'fartlek') { const lp = aiLaps(o); return { ...base, type: 'fartlek', data: { km: Number(String(o.km || '').replace(',', '.')) || null, secs: parseVal(o.tiempo, 'time') || null, changes: Number(o.cambios) || null, detail: o.estructura || null, ...(lp ? { laps: lp } : {}) } }; }
   if (t === 'hibrido' || t === 'híbrido' || t === 'circuito') { const blocks = (o.bloques || []).map(String); const rounds = Number(o.rondas) || 1;
-    return { ...base, type: 'hibrido', data: { name: o.nombre || null, rounds, secs: parseVal(o.tiempo, 'time') || null, blocks, km: Number(o.km_carrera) || runKm(blocks) * rounds || null } }; }
+    return { ...base, type: 'hibrido', data: { name: o.nombre || null, rounds, secs: parseVal(o.tiempo, 'time') || null, blocks, km: Number(o.km_carrera) || runKm(blocks) * effRounds(blocks, rounds) || null } }; }
   if (t === 'emom') { const every = Number(o.cada) || 1, min = Number(o.minutos) || every * (Number(o.rondas) || 0);
     return { ...base, type: 'emom', data: { every, min, rounds: Number(o.rondas) || Math.floor(min / every), work: o.trabajo || null } }; }
   if (t === 'amrap') return { ...base, type: 'amrap', data: { min: Number(o.minutos), rounds: Number(o.rondas) || 0, reps: Number(o.reps) || 0, work: o.trabajo || o.inicio || null, ...(o.sube ? { start: o.inicio || o.trabajo || null, inc: o.sube, end: o.final || null } : {}) } };
@@ -1235,7 +1256,7 @@ function blkRead(ses, el) {
   if (g('title') !== undefined) d.title = g('title') || 'Sesión';
   if (g('hr') !== undefined) { const h = num(g('hr')); if (h) d.hr = Math.round(h); else delete d.hr; }
   const rpe = num(g('rpe')); ses.rpe = rpe && rpe <= 10 ? Math.round(rpe) : null; ses.note = g('note') || null; ses.data = d;
-  if (ses.type === 'hibrido' && !d.parts) d.km = d.km || runKm(d.blocks || []) * (d.rounds || 1) || null;
+  if (ses.type === 'hibrido' && !d.parts) d.km = d.km || runKm(d.blocks || []) * effRounds(d.blocks, d.rounds || 1) || null;
 }
 const sameSes = (a, b) => a.day === b.day && a.type === b.type && (((a.data?.secs || 0) && Math.abs((a.data.secs || 0) - (b.data?.secs || 0)) <= 3) || ((a.data?.km || 0) && Number(a.data.km) === Number(b.data?.km)) || (a.type === 'fuerza' && String(a.data?.title || '') === String(b.data?.title || '')));
 function openAIPaste() {
@@ -1778,7 +1799,7 @@ function openGenerator() {
       const m = f.match(/E(\d)MOM/);
       if (f.includes('EMOM') || m) return { ...base, type: 'emom', data: { every: Number(main.cada) || (m ? Number(m[1]) : 1), min: Number(main.minutos) || mins, rounds: Number(main.rondas) || null, work: ex.join(', ') } };
       if (f.includes('AMRAP')) return { ...base, type: 'amrap', data: { min: Number(main.minutos) || mins, rounds: 0, reps: 0, work: ex.join(', ') } };
-      return { ...base, type: 'hibrido', data: { name: w.titulo || null, rounds: Number(main.rondas) || 1, blocks: ex, secs: mins * 60, km: runKm(ex) * (Number(main.rondas) || 1) || null } };
+      return { ...base, type: 'hibrido', data: { name: w.titulo || null, rounds: Number(main.rondas) || 1, blocks: ex, secs: mins * 60, km: runKm(ex) * effRounds(ex, Number(main.rondas) || 1) || null } };
     };
     bg.querySelector('#g-done').onclick = async (ev) => {
       const gb = ev.currentTarget; if (gb.dataset.busy) return; gb.dataset.busy = '1'; gb.disabled = true;
@@ -2996,16 +3017,17 @@ function partTotals(parts) {
   const add = (name, unit, q) => { const k = name.toLowerCase() + '|' + unit; T[k] = T[k] || { name, unit, q: 0 }; T[k].q += q; };
   (parts || []).forEach((pp) => { const x = { type: pp.type, data: pp.data || {} }, LR = pp.type === 'amrap' ? ladderRows(x) : null;
     if (LR) LR.cols.forEach((c, j) => add(c.name, c.unit, LR.tot[j]));
-    else if (pp.type === 'hibrido') (x.data.blocks || []).map(parseBlock).forEach((b) => b.qty != null && add(b.name, b.unit, b.qty * (x.data.rounds || 1))); });
+    else if (pp.type === 'hibrido') { const mult = roundGroups(x.data.blocks) ? 1 : x.data.rounds || 1; (x.data.blocks || []).map(parseBlock).forEach((b) => b.qty != null && add(b.name, b.unit, b.qty * mult)); } });
   return Object.values(T);
 }
 function partHtml(pp, i) {
   const x = { type: pp.type, data: pp.data || {} }, d = x.data, t = STYPES[pp.type] || STYPES.fuerza;
   let body = '', meta = '';
-  const rows = (bl) => bl.map(parseBlock).map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit && b.unit !== 'x' ? `<small> ${b.unit}</small>` : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('');
+  const rows = (bl) => bl.map(parseBlock).map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit && b.unit !== 'x' ? `<small> ${b.unit}</small>` : ''}</b><span>${esc(b.name)}${b.per ? `<small class="per">${esc(b.per)}</small>` : ''}${b.weight && b.weight.length > 14 ? `<small class="wt">${esc(b.weight)}</small>` : ''}</span>${b.weight && b.weight.length <= 14 ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('');
+  const RG = pp.type === 'hibrido' ? roundGroups(d.blocks) : null;
   if (pp.type === 'fuerza' && supersets(d.title)) body = `<div class="ssx">${supersets(d.title).map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   else if (pp.type === 'fuerza' && d.sport) { body = `<div class="pt-kv">${d.ckm ? `<div><b>${nf2(d.ckm)}<small> km</small></b><span>distancia</span></div>` : ''}${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; meta = 'no suma km de carrera'; }
-  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`; meta = [(d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
+  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${RG ? `<div class="lad-t">${RG.length} rondas</div>${RG.map((g) => `<div class="rg"><div class="rg-h">Ronda ${g.n}</div>${rows(g.items)}</div>`).join('')}` : `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`}`; meta = [RG ? `${RG.length} rondas` : (d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
   else if (pp.type === 'amrap' && ladderRows(x)) { body = ladderHtml(ladderRows(x)); meta = `${d.min || ''}' · ${d.rounds} rondas`; }
   else if (pp.type === 'amrap' || pp.type === 'emom') { const sb2 = splitBlocks(d.work || ''); body = rows(sb2.blocks.length ? sb2.blocks : [d.work || '']); meta = pp.type === 'amrap' ? `AMRAP ${d.min || ''}'${d.rounds ? ` · ${d.rounds} rondas` : ''}` : `EMOM ${d.min || ''}'`; }
   else if (['rodaje', 'larga', 'fartlek'].includes(pp.type) && d.km) { const LP = runLaps(x); body = `${LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<button class="sx-laps pt-laps" data-pl="${i}" type="button"><div class="sx-lstrip">${LP.map((l, k) => `<i class="${P[k] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[k] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></button>`; })() : ''}<div class="pt-kv"><div><b>${nf2(d.km)}<small> km</small></b><span>distancia</span></div>${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div><div><b>${fmtVal(d.secs / d.km, 'time')}</b><span>min/km</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; }
@@ -3416,10 +3438,18 @@ document.addEventListener('click', (e) => {
   e.stopPropagation(); e.preventDefault(); haptic(8); morphOpen(el, () => openSummary(x));
 }, true);
 
+// Corrige la carga del trineo guardada como «75 kg añadidos + peso del trineo» (sin desglose) en sesiones propias
+async function fixSled() {
+  const me = myId(); for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.id === 960)) {
+    const t = JSON.stringify(x.data); if (!/75 kg añadidos \+ peso del trineo|HYOX/.test(t)) continue;
+    const data = JSON.parse(t.replace(/75 kg añadidos \+ peso del trineo/g, '75 kg en discos (3 × 25 kg) + peso del trineo').replace(/HYOX/g, 'HYROX'));
+    const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) x.data = data;
+  }
+}
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
