@@ -846,7 +846,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 162</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 163</p>`;
 }
 
 function openSessionForm() {
@@ -2527,13 +2527,17 @@ function streakDays() {
   while (days.has(d)) { n++; d = addDays(d, -1); } return n;
 }
 function hoyChips() {
-  const out = []; const st = streakDays();
-  if (st >= 2 && !/días seguidos/.test(warmLine())) out.push(`<span class="hc hc-fire">${li('fire')}<b>${st}</b> días seguidos</span>`);
+  const rows = [];
+  // Quién ha entrenado hoy y qué
+  const today = iso(new Date()), F = (S.fses || []).filter((x) => x.day === today && S.profiles.some((p) => p.id === x.user_id));
+  const ids = [...new Set(F.map((x) => x.user_id))];
+  if (ids.length) { const x = F.find((z) => z.user_id === ids[0]), more = ids.length - 1;
+    rows.push(`<button class="hr2" data-act="${ids.length === 1 ? 'friend-day' : 'friend-list'}" data-u="${ids[0]}"><span class="hr2-av">${ids.slice(0, 3).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span><span class="hr2-t"><b>${esc(shortName(ids[0]))}${more ? ` <em>y ${more} más</em>` : ''} ${more ? 'han' : 'ha'} entrenado</b><span>${esc(sessionTitle(x))}</span></span><span class="hr2-r">›</span></button>`); }
+  // Próximo reto
   const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
-  if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`; out.push(`<button class="hc hc-reto" data-tab="retos">${li('target')}${esc(r.title)} · <b data-cds="${at}">${cdShort(at)}</b></button>`); }
-  { const fc = friendChip(); if (fc) out.unshift(fc); }
-  if (XMAS) { const xc = xmasCount(); if (xc) out.push(`<span class="hc hc-xmas">${esc(xc)}</span>`); }
-  return out.length ? `<div class="hcs">${out.join('')}</div>` : '';
+  if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`;
+    rows.push(`<button class="hr2" data-tab="retos"><span class="hr2-ic">${li('target')}</span><span class="hr2-t"><b>Próximo reto</b><span>${esc(r.title)}</span></span><span class="hr2-r"><b data-cds="${at}">${cdShort(at)}</b></span></button>`); }
+  return rows.length ? `<div class="hr2s">${rows.join('')}</div>` : '';
 }
 function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m).padStart(2, '0')}m`; }
 setInterval(() => document.querySelectorAll('[data-cds]').forEach((el) => { el.textContent = cdShort(el.dataset.cds); }), 30000);
