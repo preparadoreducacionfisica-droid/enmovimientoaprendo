@@ -846,7 +846,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 166</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 167</p>`;
 }
 
 function openSessionForm() {
@@ -2527,18 +2527,14 @@ function streakDays() {
   while (days.has(d)) { n++; d = addDays(d, -1); } return n;
 }
 function hoyChips() {
-  const rows = [];
-  const today = iso(new Date()), F = (S.fses || []).filter((x) => x.day === today && S.profiles.some((p) => p.id === x.user_id));
-  const ids = [...new Set(F.map((x) => x.user_id))];
-  if (ids.length) { const x = F.find((z) => z.user_id === ids[0]), more = ids.length - 1;
-    rows.push(`<button class="hr2" data-act="${ids.length === 1 ? 'friend-day' : 'friend-list'}" data-u="${ids[0]}"><span class="hr2-av">${ids.slice(0, 3).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span><span class="hr2-t"><b>${esc(shortName(ids[0]))}${more ? ` +${more}` : ''}</b><span>${esc(sessionTitle(x))}</span></span><span class="hr2-r">›</span></button>`); }
+  const out = [];
+  { const fc = friendChip(); if (fc) out.push(fc); }
   const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
-  if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`;
-    rows.push(`<button class="hr2" data-tab="retos"><span class="hr2-ic">${li('target')}</span><span class="hr2-t"><b>${esc(r.title)}</b></span><span class="hr2-r"><b data-cds="${at}">${cdShort(at)}</b></span></button>`); }
-  return rows.length ? `<div class="hr2s">${rows.join('')}</div>` : '';
+  if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`; out.push(`<button class="hc hc-reto" data-tab="retos">${li('target')}${esc(r.title)} · <b class="cd-live" data-cds="${at}">${cdShort(at)}</b></button>`); }
+  return out.length ? `<div class="hcs">${out.join('')}</div>` : '';
 }
-function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m).padStart(2, '0')}m`; }
-setInterval(() => document.querySelectorAll('[data-cds]').forEach((el) => { el.textContent = cdShort(el.dataset.cds); }), 30000);
+function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); ms -= m * 6e4; const sec = Math.floor(ms / 1000), p = (n) => String(n).padStart(2, '0'); return d > 0 ? `${d}d ${p(h)}h ${p(m)}m` : `${p(h)}:${p(m)}:${p(sec)}`; }
+setInterval(() => document.querySelectorAll('[data-cds]').forEach((el) => { el.textContent = cdShort(el.dataset.cds); }), 1000);
 
 // ---------- Logros (insignias) ----------
 const BADGES = [

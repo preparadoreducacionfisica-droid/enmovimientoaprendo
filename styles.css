@@ -2090,3 +2090,4 @@ body.run-mode .hr2-ic { color: #5cc8ff; background: rgba(92,200,255,.1); } body.
 .hx-min .hx-hi { font-size: 22px !important; gap: 9px; margin-bottom: 2px; }
 .hx-min .hx-av { width: 34px !important; height: 34px !important; }
 .hx-min .hx-av img { width: 100%; height: 100%; }
+.hc-reto .cd-live { font-variant-numeric: tabular-nums; letter-spacing: .01em; min-width: 7ch; display: inline-block; }
