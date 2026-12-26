@@ -370,6 +370,22 @@ function legendFor() {
   const types = [...new Set(S.sessions.filter((x) => x.user_id === S.me.id).slice(0, 80).map((x) => x.type))].filter((t) => STYPES[t]).slice(0, 5);
   return `<div class="legend">${types.map((t) => `<span><i class="dot" style="background:${STYPES[t].color}"></i>${esc(STYPES[t].label)}</span>`).join('')}<span><i class="dot pl"></i>Plan</span><span><i class="dot carrera"></i>Carrera</span><span><i class="dot tdo"></i>Tarea</span></div>`;
 }
+// ---------- Agenda: días de reto ----------
+const retoOn = (d) => (S.retos || []).filter((r) => r.day === d);
+const retoMine = (d) => retoOn(d).some((r) => r.user_id === S.me?.id);
+function retoBanner(list, big) {
+  if (!list.length) return '';
+  const r = list.find((z) => z.user_id === S.me?.id) || list[0], cat = retoCat(r), [c1, c2, ic] = RETO_C[cat] || RETO_C.Otros;
+  const at = `${r.day}T${(r.hora || '09:00').slice(0, 5)}:00`, past = new Date(at) < Date.now() && r.day < iso(new Date());
+  const who = [...new Set(list.map((z) => z.user_id))];
+  const dd = parseDay(r.day), dlabel = dd.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<button class="rban ${big ? 'big' : ''}" style="--r1:${retoMine(r.day) ? '#f5c76b' : c1};--r2:${retoMine(r.day) ? '#d9893a' : c2}" ${big ? 'data-tab="retos"' : `data-act="day" data-d="${r.day}"`}>
+    <span class="rban-glow"></span>
+    <span class="rban-ic">${ic}</span>
+    <span class="rban-t"><em>${past ? 'Reto' : 'Día de reto'} · ${esc(cat)}</em><b>${esc(r.title)}</b><small class="cap1">${esc(dlabel)}${r.hora ? ` · ${esc(r.hora.slice(0, 5))}` : ''}</small></span>
+    <span class="rban-r">${past ? '' : `<b data-cds="${at}">${cdShort(at)}</b>`}<span class="rban-av">${who.slice(0, 4).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span></span>
+  </button>`;
+}
 function viewCal() {
   const today = iso(new Date());
   let grid = '';
@@ -377,7 +393,7 @@ function viewCal() {
     const mon = mondayOf(S.selDay);
     grid = `<div class="mhead"><button data-act="wk" data-n="-7">‹</button><b>${shortDate(mon)} – ${shortDate(addDays(mon, 6))}</b><button data-act="wk" data-n="7">›</button></div>
       <div class="week">${[0,1,2,3,4,5,6].map((n) => { const d = addDays(mon, n);
-        return `<div class="wday ${d === S.selDay ? 'sel' : ''} ${d === today ? 'today' : ''}" data-act="day" data-d="${d}"><div class="d">${DOW[n]}</div><div class="n">${parseDay(d).getDate()}</div>${(() => { const k = S.sessions.filter((z) => z.day === d).reduce((a, z) => a + sesKm(z), 0); return k ? `<div class="wkm">${k.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</div>` : ''; })()}<div class="dots">${dotsFor(d)}</div></div>`; }).join('')}</div>`;
+        return `<div class="wday ${d === S.selDay ? 'sel' : ''} ${d === today ? 'today' : ''} ${retoOn(d).length ? 'reto' : ''} ${retoMine(d) ? 'mine' : ''}" data-act="day" data-d="${d}">${retoOn(d).length ? `<span class="rtag">${li('target')}</span>` : ''}<div class="d">${DOW[n]}</div><div class="n">${parseDay(d).getDate()}</div>${(() => { const k = S.sessions.filter((z) => z.day === d).reduce((a, z) => a + sesKm(z), 0); return k ? `<div class="wkm">${k.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</div>` : ''; })()}<div class="dots">${dotsFor(d)}</div></div>`; }).join('')}</div>`;
   } else {
     const m0 = parseDay(S.monthRef), start = mondayOf(S.monthRef);
     let cells = DOW.map((d) => `<div class="h">${d}</div>`).join('');
@@ -385,7 +401,7 @@ function viewCal() {
       const d = addDays(start, n); const dd = parseDay(d);
       if (n >= 35 && dd.getMonth() !== m0.getMonth()) break;
       const heat = (() => { const L = S.sessions.filter((z) => z.day === d); if (!L.length) return 0; const m = L.reduce((a, z) => a + (sesMin(z) || sesKm(z) * 5.5), 0); return Math.min(1, 0.25 + m / 120); })();
-      cells += `<div class="mday ${dd.getMonth() !== m0.getMonth() ? 'out' : ''} ${d === today ? 'today' : ''} ${d === S.selDay ? 'sel' : ''} ${heat ? 'hot' : ''}" style="${heat ? `--h:${heat.toFixed(2)}` : ''}" data-act="day" data-d="${d}">${dd.getDate()}${(() => { const k = S.sessions.filter((z) => z.day === d).reduce((a, z) => a + sesKm(z), 0); return k ? `<div class="mkm">${k.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</div>` : ''; })()}<div class="dots">${dotsFor(d)}</div></div>`;
+      cells += `<div class="mday ${dd.getMonth() !== m0.getMonth() ? 'out' : ''} ${d === today ? 'today' : ''} ${d === S.selDay ? 'sel' : ''} ${heat ? 'hot' : ''} ${retoOn(d).length ? 'reto' : ''} ${retoMine(d) ? 'mine' : ''}" style="${heat ? `--h:${heat.toFixed(2)}` : ''}" data-act="day" data-d="${d}">${dd.getDate()}${(() => { const k = S.sessions.filter((z) => z.day === d).reduce((a, z) => a + sesKm(z), 0); return k ? `<div class="mkm">${k.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</div>` : ''; })()}<div class="dots">${dotsFor(d)}</div></div>`;
     }
     grid = `<div class="mhead"><button data-act="mo" data-n="-1">‹</button><b class="cap1">${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button data-act="mo" data-n="1">›</button></div><div class="month">${cells}</div>`;
   }
@@ -393,11 +409,15 @@ function viewCal() {
   return `<h1>Agenda</h1>
     <div class="seg"><button data-act="mode" data-m="semana" class="${S.calMode === 'semana' ? 'on' : ''}">Semana</button><button data-act="mode" data-m="mes" class="${S.calMode === 'mes' ? 'on' : ''}">Mes</button></div>
     ${grid}
+    ${(() => { const a = S.calMode === 'semana' ? mondayOf(S.selDay) : iso(new Date(parseDay(S.monthRef).getFullYear(), parseDay(S.monthRef).getMonth(), 1)), b = S.calMode === 'semana' ? addDays(a, 6) : iso(new Date(parseDay(S.monthRef).getFullYear(), parseDay(S.monthRef).getMonth() + 1, 0));
+      const days = [...new Set((S.retos || []).filter((r) => r.day >= a && r.day <= b && r.day >= today && r.day !== S.selDay).map((r) => r.day))].sort();
+      return days.map((d) => retoBanner(retoOn(d))).join(''); })()}
     ${legendFor(S.calMode === 'mes' ? null : start)}${S.progs.length ? `<div class="legend pg-leg">${[['pend', 'To do'], ['done', 'Done'], ['mdone', 'Moved · done'], ['bad', 'Missed / moved']].map(([k, t]) => `<span><i class="dot pgd pg-${k}"></i>${t}</span>`).join('')}</div>` : ''}
     <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
+    ${retoOn(S.selDay).length ? retoBanner(retoOn(S.selDay), true) : ''}
     ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}${items.length || S.pitems.some((i) => i.day === S.selDay) ? '<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>' : ''}` : ''}
     ${pgDayHtml(S.selDay)}
-    ${items.length ? items.map(itemCard).join('') : S.pitems.some((i) => i.day === S.selDay) || S.sessions.some((x) => x.day === S.selDay) ? '' : `<div class="card empty">Nada planificado este día.</div>`}
+    ${items.length ? items.map(itemCard).join('') : S.pitems.some((i) => i.day === S.selDay) || S.sessions.some((x) => x.day === S.selDay) || retoOn(S.selDay).length ? '' : `<div class="card empty">Nada planificado este día.</div>`}
     ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''; })()}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
@@ -846,7 +866,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 167</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 168</p>`;
 }
 
 function openSessionForm() {
