@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 158</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 159</p>`;
 }
 
 function openSessionForm() {
@@ -1089,8 +1089,8 @@ function openSummary(x, fresh) {
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day).replace(/^(\w{3})\w*,/, '$1,').replace(/ de (\w{3})\w+/, ' $1'))}</div></div>
         ${x.rpe ? `<div class="sx-rpe2" title="Esfuerzo percibido ${x.rpe}/10">${rpeBadge(x.rpe)}<span>Esfuerzo</span></div>` : ''}</div>
       <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>
-      <div class="sx-kpis">${kpis.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
-      ${RG0 ? `<div class="sx-tot">${groupTotals(RG0).map((o) => `<span><b>${o.unit === 'm' && o.q >= 1000 ? nf(o.q / 1000, 2) + '<small> km</small>' : o.q.toLocaleString('es-ES') + (o.unit ? `<small> ${o.unit}</small>` : '')}</b>${esc(o.name)}</span>`).join('')}</div>` : vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
+      <div class="sx-kpis" style="grid-template-columns:repeat(${Math.max(1, kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).length)},1fr)">${kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
+      ${RG0 ? `<div class="sx-tot">${groupTotals(RG0).filter((o) => !kpis.some(([, l]) => String(l).toLowerCase().includes(String(o.name).toLowerCase()))).map((o) => `<span><i class="sx-ti">${blockIcon(o.name)}</i><b>${o.unit === 'm' && o.q >= 1000 ? nf(o.q / 1000, 2) + '<small> km</small>' : o.q.toLocaleString('es-ES') + (o.unit ? `<small> ${o.unit}</small>` : '')}</b><em>${esc(o.name)}</em></span>`).join('')}</div>` : vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
       <div class="sx-motiv">${motiv}</div>
       ${lapStrip}

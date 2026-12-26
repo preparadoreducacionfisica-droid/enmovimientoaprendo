@@ -2027,3 +2027,14 @@ html[lang="en"] #app .quote { display: none; }
 /* Título del resumen: minimalista y elegante */
 .sx-title, .sx-title.sm { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; font-size: clamp(24px, 7vw, 28px) !important; font-weight: 700 !important; letter-spacing: -.02em !important; line-height: 1.15 !important; margin: 12px 0 14px !important; background: none !important; color: #f4f1ea !important; -webkit-text-fill-color: #f4f1ea; text-wrap: balance; }
 body.run-mode .sx-title { font-size: clamp(26px, 7.6vw, 30px) !important; text-shadow: none; }
+/* Totales compactos con icono pequeño */
+.sx-tot { grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 12px 0 4px; }
+.sx-tot span { display: grid; grid-template-columns: 18px auto 1fr; align-items: center; column-gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 12px; text-transform: none; white-space: nowrap; overflow: hidden; }
+.sx-tot b { font-size: 15px; } .sx-tot span { text-overflow: ellipsis; }
+.sx-ti { width: 18px; height: 18px; display: grid; place-items: center; opacity: .85; font-style: normal; }
+.sx-ti img, .sx-ti svg { width: 18px !important; height: 18px !important; }
+.sx-tot span { grid-template-columns: 20px 1fr; grid-template-rows: auto auto; column-gap: 9px; row-gap: 0; white-space: normal; }
+.sx-tot .sx-ti { grid-row: 1 / 3; }
+.sx-tot em { font-style: normal; font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-tot em::first-letter { text-transform: uppercase; }
+.sx-tot em { white-space: normal; overflow: visible; line-height: 1.2; }
