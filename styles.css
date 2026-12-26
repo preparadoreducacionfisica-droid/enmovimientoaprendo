@@ -2004,3 +2004,10 @@ html[lang="en"] #app .quote { display: none; }
 .st-n > span { display: block; }
 .st-p { display: block; margin: 1px 0 0; padding: 0; background: none; font-size: 11.5px; font-weight: 600; white-space: normal; }
 .st { padding: 7px 0; } .st.run { padding: 2px 0; } .st.run .st-i { transform: scale(.75); }
+/* Estaciones: etiquetas de carga y reparto */
+.st-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.st-tags em { font-style: normal; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px; line-height: 1.25; }
+.st-tags .st-w { color: #ffd98f; background: rgba(242,196,109,.13); border: 1px solid rgba(242,196,109,.28); margin: 0; }
+.st-tags .st-p { color: #c9cddb; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); margin: 0; display: inline-flex; }
+.run-mode .st-tags .st-w { color: #bfe9ff; background: rgba(92,200,255,.13); border-color: rgba(92,200,255,.3); }
+.st-n > span { font-weight: 700; }

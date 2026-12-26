@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 154</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 155</p>`;
 }
 
 function openSessionForm() {
@@ -938,10 +938,14 @@ function roundsHtml(G) {
   const row = (b) => { const run = /^(carrera|run|correr)/i.test(b.name) || /carrera/i.test(b.name) && b.unit !== '';
     const q = b.qty != null ? `${fmtQty(b.qty, '')}<small>${b.unit && b.unit !== 'x' ? b.unit : ''}</small>` : '';
     if (run) return `<div class="st run"><span class="st-i">${i3('shoe')}</span><b class="st-q">${q}</b><span class="st-n">${esc(b.name.replace(/^carrera\s*/i, 'Carrera '))}</span></div>`;
-    return `<div class="st"><span class="st-i">${blockIcon(b.name)}</span><b class="st-q">${q}</b><div class="st-n"><span>${esc(b.name)}</span>${b.per ? `<em class="st-p">${esc(b.per)}</em>` : ''}${b.weight ? `<div class="st-w">${esc(b.weight)}</div>` : ''}</div></div>`; };
+    const ppl = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8.2 5 2.2 5 5.4"/></svg>', kgI = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l2 12H4z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>';
+    return `<div class="st"><span class="st-i">${blockIcon(b.name)}</span><b class="st-q">${q}</b><div class="st-n"><span>${esc(b.name)}</span>${b.per || b.weight ? `<div class="st-tags">${b.per ? `<em class="st-p">${ppl}${esc(b.per.replace(/\s*por persona/i, ' por persona'))}</em>` : ''}${b.weight ? `<em class="st-w">${kgI}${esc(b.weight)}</em>` : ''}</div>` : ''}</div></div>`; };
   return `<div class="rgs">${G.map((g) => { const L = g.items.map(parseBlock), km = L.filter((b) => /carrera|run/i.test(b.name)).reduce((a, b) => a + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0), nst = L.filter((b) => !/carrera|run/i.test(b.name)).length;
     return `<div class="rg2"><div class="rg2-h"><span class="rg2-n">${g.n}</span><b>Ronda ${g.n}</b><small>${[km ? `${nf1(km)} km` : '', nst ? `${nst} ${nst === 1 ? 'estación' : 'estaciones'}` : ''].filter(Boolean).join(' · ')}</small></div>${L.map(row).join('')}</div>`; }).join('')}</div>`;
 }
+// Libras a los kilos habituales del box (14 lb → 6 kg, 20 lb → 9 kg…)
+const LB_KG = { 6: 3, 8: 4, 10: 4, 12: 5, 14: 6, 15: 7, 16: 7, 18: 8, 20: 9, 25: 11, 26: 12, 30: 14, 35: 16, 40: 18, 44: 20, 45: 20, 50: 22, 53: 24, 55: 25, 62: 28, 70: 32, 88: 40 };
+const lbToKg = (lb) => LB_KG[lb] ?? Math.round(lb * 0.4536);
 const effRounds = (blocks, r) => (roundGroups(blocks) ? 1 : r || 1);
 const RONDA_RE = /^Ronda\s+(\d+)\s*[·:.\-–]\s*/i;
 // Agrupa bloques «Ronda N · …» en rondas distintas (cada una hecha una vez)
@@ -969,7 +973,7 @@ function parseBlock0(raw) { const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d
   if (m && !m[3] && (unit === 'km' || unit === 'm')) name = unit === 'km' ? 'Carrera' : 'Distancia';
   if (/^(run|running|correr)$/i.test(name.trim())) name = 'Carrera';
   name = name.charAt(0).toUpperCase() + name.slice(1);
-  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/\b(dos|2)\s+(kettlebells?|kbs?|mancuernas?|pesas?)\b|\b2\s*x\s*\d/i.test(raw) ? '2×' : '')) + w[2] + (/^(lb|libra)/i.test(w[3]) ? ' lb' : ' kg') : '';
+  const weight = w ? (w[1] ? w[1].replace(/\s/g, '').replace('x', '×') : (/\b(dos|2)\s+(kettlebells?|kbs?|mancuernas?|pesas?)\b|\b2\s*x\s*\d/i.test(raw) ? '2×' : '')) + (/^(lb|libra)/i.test(w[3]) ? lbToKg(Number(w[2].replace(',', '.'))) : w[2]) + ' kg' : '';
   return { raw, qty, unit, name: name || raw, weight };
 }
 function blockIcon(name) {
@@ -1143,6 +1147,7 @@ JERGA (el audio puede venir mal transcrito, interprétalo):
 - «AMRAP», «amrap», «an rap», «a.m.rap», «todas las rondas que puedas en X minutos» → amrap.
 - «For time», «por tiempo», «RFT», «X rondas por tiempo», «chipper» → hibrido con su "tiempo" total y sus bloques.
 - Si las rondas son distintas entre sí (cada ronda con otras estaciones), NO pongas «rondas» como repetición: escribe cada bloque con su ronda delante, en orden y con las estaciones repetidas tal cual: «Ronda 1 · 500 m de carrera», «Ronda 2 · 50 m sled pull (25 m por persona), 75 kg en discos (3 × 25 kg) + peso del trineo»… y pon «rondas» = número de rondas distintas. En pareja, el reparto va entre paréntesis («(25 m por persona)»).
+- Pesos siempre en kg: si te dicen libras, pon los kilos habituales del box (14 lb = 6 kg, 20 lb = 9 kg, 10 lb = 4 kg, 35 lb = 16 kg, 53 lb = 24 kg, 70 lb = 32 kg).
 - Trineo (sled push/pull): la carga es la de los discos más el trineo. Escríbela así: «75 kg en discos (3 × 25 kg) + peso del trineo». No multipliques la carga por el número de tramos y no calcules un total si no te dicen cuánto pesa el trineo vacío.
 - «Tabata» → emom con nota "Tabata 20/10" (8 rondas de 20 s trabajo y 10 s descanso por ejercicio).
 - «Superserie», «subserie», «biserie», «series de X de A + X de B», «emparejado con» → fuerza. En "titulo" pon cada bloque así: «3×(6 press banca inclinado 60 kg + 6 dominadas supinas) + 2×(8 press banca inclinado 70 kg + 8 dominadas pronas)». Si no dice minutos, calcula unos 4 min por serie.
@@ -3450,8 +3455,8 @@ document.addEventListener('click', (e) => {
 // Corrige la carga del trineo guardada como «75 kg añadidos + peso del trineo» (sin desglose) en sesiones propias
 async function fixSled() {
   const me = myId(); for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.id === 960)) {
-    const t = JSON.stringify(x.data); if (!/75 kg añadidos \+ peso del trineo|HYOX/.test(t)) continue;
-    const data = JSON.parse(t.replace(/75 kg añadidos \+ peso del trineo/g, '75 kg en discos (3 × 25 kg) + peso del trineo').replace(/HYOX/g, 'HYROX'));
+    const t = JSON.stringify(x.data); if (!/75 kg añadidos \+ peso del trineo|HYOX|14 lb/.test(t)) continue;
+    const data = JSON.parse(t.replace(/75 kg añadidos \+ peso del trineo/g, '75 kg en discos (3 × 25 kg) + peso del trineo').replace(/HYOX/g, 'HYROX').replace(/balón de 14 lb/g, 'balón de 6 kg'));
     const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) x.data = data;
   }
 }
