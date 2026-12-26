@@ -2017,3 +2017,10 @@ html[lang="en"] #app .quote { display: none; }
 .sx-tot { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0 4px; }
 .sx-tot span { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07); font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: capitalize; line-height: 1.2; }
 .sx-tot b { font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; text-transform: none; } .sx-tot b small { font-size: 11px; color: var(--muted); margin-left: 2px; }
+
+.rg2-set .rg2-h { gap: 10px; margin-bottom: 6px; }
+.rg2-m { min-width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; grid-auto-flow: column; gap: 1px; font-size: 19px; font-weight: 900; letter-spacing: -.02em; color: #1a1207; background: linear-gradient(160deg, #f8d58a, #d9963f); box-shadow: 0 4px 14px rgba(217,150,63,.25); }
+.rg2-m i { font-style: normal; font-size: 13px; opacity: .75; }
+.run-mode .rg2-m { background: linear-gradient(160deg, #d4f1ff, #5cc8ff); color: #04121f; }
+.rg2-t { display: flex; flex-direction: column; line-height: 1.15; }
+.rg2-t b { font-size: 14px; } .rg2-t span { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }

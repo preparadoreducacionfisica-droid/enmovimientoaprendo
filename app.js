@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 156</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 157</p>`;
 }
 
 function openSessionForm() {
@@ -942,6 +942,8 @@ function roundsHtml(G) {
     return `<div class="st"><span class="st-i">${blockIcon(b.name)}</span><b class="st-q">${q}</b><div class="st-n"><span>${esc(b.name)}</span>${b.per || b.weight ? `<div class="st-tags">${b.per ? `<em class="st-p">${ppl}${esc(b.per.replace(/\s*por persona/i, ' por persona'))}</em>` : ''}${b.weight ? `<em class="st-w">${kgI}${esc(b.weight)}</em>` : ''}</div>` : ''}</div></div>`; };
   return `<div class="rgs">${G.map((g) => { const L = g.items.map(parseBlock), km = L.filter((b) => /carrera|run/i.test(b.name)).reduce((a, b) => a + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0), nst = L.filter((b) => !/carrera|run/i.test(b.name)).length;
     const M = g.mult || 1, tot = L.filter((b) => b.qty != null && b.unit === 'm').sort((a, b) => b.qty - a.qty)[0];
+    if (g.set) { const R = M === 1 ? '1 ronda' : `${M} rondas`, sub = tot ? `${(tot.qty * M / 1000).toLocaleString("es-ES", { maximumFractionDigits: 2 })} km ${esc(tot.name.toLowerCase())}` : '';
+      return `<div class="rg2 rg2-set"><div class="rg2-h"><span class="rg2-m">${M}<i>×</i></span><div class="rg2-t"><b>${esc(g.label)}</b><span>${R} de</span></div>${sub ? `<small>${sub}</small>` : ''}</div>${L.map(row).join('')}</div>`; }
     return `<div class="rg2"><div class="rg2-h"><span class="rg2-n">${g.n}</span><b>${esc(g.label || 'Ronda ' + g.n)}</b>${M > 1 ? `<span class="rg2-x">× ${M} rondas</span>` : ''}<small>${M > 1 ? (tot ? `${(tot.qty * M).toLocaleString('es-ES')} m ${esc(tot.name.toLowerCase())}` : '') : [km ? `${nf1(km)} km` : '', nst ? `${nst} ${nst === 1 ? 'estación' : 'estaciones'}` : ''].filter(Boolean).join(' · ')}</small></div>${L.map(row).join('')}</div>`; }).join('')}</div>`;
 }
 // Libras a los kilos habituales del box (14 lb → 6 kg, 20 lb → 9 kg…)
@@ -958,8 +960,8 @@ const BLOQ_RE = /^Bloque\s+(\d+)\s*\((\d+)\s*rondas?\)\s*[·:.\-–]\s*/i, NRD_R
 // Bloques con sus propias rondas: «Bloque 1 (4 rondas) · …» o «4 rondas de: A + B»
 function setGroups(blocks) {
   const L = (blocks || []).map(String);
-  if (L.filter((b) => BLOQ_RE.test(b)).length >= 2) { const G = []; L.forEach((b) => { const m = b.match(BLOQ_RE); const n = m ? Number(m[1]) : G[G.length - 1]?.n || 1; let g = G.find((x) => x.n === n); if (!g) G.push((g = { n, mult: m ? Number(m[2]) : 1, items: [], label: `Bloque ${n}` })); g.items.push(b.replace(BLOQ_RE, '')); }); return G.sort((a, b) => a.n - b.n); }
-  if (L.length >= 2 && L.every((b) => NRD_RE.test(b))) return L.map((b, i) => ({ n: i + 1, mult: Number(b.match(NRD_RE)[1]), items: b.replace(NRD_RE, '').split(/\s+\+\s+/).map((z) => z.trim()).filter(Boolean), label: `Bloque ${i + 1}` }));
+  if (L.filter((b) => BLOQ_RE.test(b)).length >= 2) { const G = []; L.forEach((b) => { const m = b.match(BLOQ_RE); const n = m ? Number(m[1]) : G[G.length - 1]?.n || 1; let g = G.find((x) => x.n === n); if (!g) G.push((g = { n, mult: m ? Number(m[2]) : 1, items: [], label: `Bloque ${n}`, set: true })); g.items.push(b.replace(BLOQ_RE, '')); }); return G.sort((a, b) => a.n - b.n); }
+  if (L.length >= 2 && L.every((b) => NRD_RE.test(b))) return L.map((b, i) => ({ n: i + 1, mult: Number(b.match(NRD_RE)[1]), items: b.replace(NRD_RE, '').split(/\s+\+\s+/).map((z) => z.trim()).filter(Boolean), label: `Bloque ${i + 1}`, set: true }));
   return null;
 }
 const groupsOf = (blocks) => roundGroups(blocks) || setGroups(blocks);
@@ -1009,7 +1011,7 @@ function blockIcon(name) {
   if (/calent|movilidad|estira|calma/.test(n)) return i3('wave');
   return i3('flame');
 }
-const fmtQty = (q, u) => (u === 'km' ? `${q.toLocaleString('es-ES')} km` : u === 'm' ? (q >= 1000 ? `${(q / 1000).toLocaleString('es-ES')} km` : `${q} m`) : u === 'cal' ? `${q} cal` : `${q}`);
+const fmtQty = (q, u) => (u === 'km' ? `${q.toLocaleString('es-ES')} km` : u === 'm' ? (q >= 1000 ? `${(q / 1000).toLocaleString('es-ES')} km` : `${q.toLocaleString('es-ES')} m`) : u === 'cal' ? `${q} cal` : `${q.toLocaleString('es-ES')}`);
 function openSummary(x, fresh) {
   const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
   const nf = (n, dec = 1) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: dec });
