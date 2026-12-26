@@ -1,5 +1,5 @@
 // Service worker: abre al instante desde caché y actualiza en segundo plano.
-const CACHE = 'ema-v166';
+const CACHE = 'ema-v168';
 const SHELL = ['/', '/index.html', '/dist/styles.min.css', '/dist/app.min.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -17,4 +17,14 @@ self.addEventListener('fetch', (e) => {
     const net = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit || c.match('/index.html'));
     return hit || net; // caché al instante; la red refresca para la próxima vez
   }));
+});
+// Avisos push del grupo
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'EnMovimientoAprendo', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'EnMovimientoAprendo', { body: d.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: d.tag || 'grupo', renotify: false, data: { url: d.url || '/' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { for (const c of cs) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } } return self.clients.openWindow(url); }));
 });

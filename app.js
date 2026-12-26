@@ -307,6 +307,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
           <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${S.run ? (paceW > 0 && isFinite(paceW) ? `<div class="hx-rpe"><b>${fmtVal(paceW, 'time')}</b><span>min/km</span></div>` : '') : rpe ? `<div class="hx-rpe"><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
         </div>
       </div>
+      ${ergChips(wk)}
       <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
         return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? 'km' : has ? 'gym' : 'z'}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
       <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
@@ -845,7 +846,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 160</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 162</p>`;
 }
 
 function openSessionForm() {
@@ -3587,12 +3588,14 @@ openSettings = function () {
   box.innerHTML = `<div class="st-row"><span>${t$('Idioma')}</span><div class="st-seg" id="st-lang"><button data-l="es" class="${LANG === 'es' ? 'on' : ''}">Español</button><button data-l="en" class="${LANG === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="st-row"><span>${t$('El grupo ve mis entrenos')}</span><button class="st-tg ${me.share_sessions !== false ? 'on' : ''}" id="st-shs"><i></i></button></div>
     <div class="st-row"><span>${t$('Mis marcas salen en el ranking')}</span><button class="st-tg ${me.share_records !== false ? 'on' : ''}" id="st-shr"><i></i></button></div>
+    ${PUSH_READY ? '' : '<!--'}<div class="st-row"><span>${t$('Avisarme cuando entrene el grupo')}</span><button class="st-tg ${pushOn() ? 'on' : ''}" id="st-push"><i></i></button></div>${PUSH_READY ? '' : '-->'}
     <button class="st-row" id="st-exp"><span style="color:#fff">${t$('Exportar mis datos')}</span><span class="muted">JSON · CSV ›</span></button>`;
   save.parentNode.insertBefore(box, save.nextSibling);
   const tg = (id, col) => { bg.querySelector(id).onclick = async (e) => { const b = e.currentTarget, on = !b.classList.contains('on'); b.classList.toggle('on', on); const { error } = await sb.from('profiles').update({ [col]: on }).eq('id', me.id); if (error) { b.classList.toggle('on', !on); return toast(t$('No se pudo guardar')); } me[col] = on; toast(on ? t$('Visible para el grupo') : t$('Solo lo ves tú')); }; };
   tg('#st-shs', 'share_sessions'); tg('#st-shr', 'share_records');
   bg.querySelector('#st-lang').onclick = async (e) => { const b = e.target.closest('[data-l]'); if (!b || b.dataset.l === LANG) return; try { localStorage.setItem('ema-lang', b.dataset.l); } catch {} try { await sb.from('profiles').update({ lang: b.dataset.l }).eq('id', me.id); } catch {} location.reload(); };
   bg.querySelector('#st-exp').onclick = exportData;
+  if (bg.querySelector('#st-push')) bg.querySelector('#st-push').onclick = async (e) => { const b = e.currentTarget; if (b.classList.contains('on')) { await pushUnsubscribe(); b.classList.remove('on'); } else if (await pushSubscribe()) { b.classList.add('on'); toast(t$('Avisos activados')); } };
 };
 async function exportData() {
   const me = myId(); toast(t$('Preparando tus datos…'));
@@ -3611,3 +3614,81 @@ const _render = render;
 render = function () { _render(); try { if (S.tab === 'hoy' && S.me) { const q = document.querySelector('#app .quote'); if (q && !document.querySelector('#app .fd') && S.feed?.length) q.insertAdjacentHTML('beforebegin', feedHtml()); const top = document.querySelector('#app .hx'); if (top && !document.querySelector('#app .wrap-chip')) { const c = wrapChip(); if (c) top.insertAdjacentHTML('beforebegin', c); } if (top && !document.querySelector('#app .act')) { const a = activityHtml(); if (a) top.insertAdjacentHTML('beforebegin', a); } } badgeCards(document.getElementById('app')); featCheck(); if (LANG === 'en') i18nApply(document.getElementById('app')); } catch (err) { console.error(err); } };
 let feedT = 0; setInterval(() => { if (S.session && Date.now() - feedT > 60000 && document.visibilityState === 'visible') { feedT = Date.now(); loadFeed().then(() => { if (S.tab === 'hoy' && !document.querySelector('.sheet-bg')) render(); }); } }, 2000);
 setTimeout(() => { if (S.me) onboarding(); }, 1500);
+
+// ---------- Avisos push: «X ya ha entrenado. ¿Y tú?» ----------
+const VAPID_PUBLIC = 'BG-2kLwXjFtyZ1rZrfTPjzDQdmXMXPbEu-zi3jmLtWGMec3EPIALSbaUMh4x-psD2oqZbsXn5qkkIwKfj8PR-cU';
+const PUSH_READY = false; // se activa cuando estén las tablas y la clave en Vercel
+const pushOk = () => PUSH_READY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushSubscribe() {
+  if (!pushOk()) { toast(t$('Tu móvil no admite avisos. En iPhone, añade la app a la pantalla de inicio.')); return false; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast(t$('Avisos bloqueados. Actívalos en los ajustes del móvil.')); return false; }
+  const reg = await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+  const j = sub.toJSON();
+  const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.me.id, sub: j });
+  if (error) { toast(t$('No se pudieron activar los avisos')); return false; }
+  try { localStorage.setItem('ema-push', 'on'); } catch {}
+  return true;
+}
+async function pushUnsubscribe() {
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch {}
+  try { localStorage.setItem('ema-push', 'off'); } catch {}
+}
+const pushOn = () => pushOk() && Notification.permission === 'granted' && (() => { try { return localStorage.getItem('ema-push') === 'on'; } catch { return false; } })();
+// Tras guardar un entreno de hoy, avisa al grupo (el servidor decide a quién: solo a quien no ha entrenado hoy, un aviso al día)
+let pushT = 0;
+function pushGroup() { if (!PUSH_READY) return;
+  clearTimeout(pushT);
+  pushT = setTimeout(async () => { try { const tk = S.session?.access_token || (await sb.auth.getSession()).data.session?.access_token; if (tk) fetch('/api/notify', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }); } catch {} }, 2500);
+}
+{ const of = window.fetch; window.fetch = async (...a) => {
+    const r = await of(...a);
+    try { const u = String(a[0]?.url || a[0] || ''), o = a[1] || {}; if (r.ok && /\/rest\/v1\/sessions(\?|$)/.test(u) && /POST/i.test(o.method || a[0]?.method || '') && String(o.body || '').includes(iso(new Date()))) pushGroup(); } catch {}
+    return r; }; }
+// Invitación única para activar los avisos
+function pushInvite() {
+  if (!pushOk() || Notification.permission !== 'default' || !S.me) return;
+  try { if (localStorage.getItem('ema-push')) return; } catch { return; }
+  if (document.querySelector('#pushinv')) return;
+  const d = document.createElement('div'); d.id = 'pushinv';
+  d.innerHTML = `<div class="pi-t"><b>${t$('¿Te avisamos cuando entrene el grupo?')}</b><span>${t$('Un aviso como mucho al día, solo si tú aún no has entrenado.')}</span></div><div class="pi-b"><button class="pi-no">${t$('Ahora no')}</button><button class="pi-si">${t$('Activar')}</button></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
+  d.querySelector('.pi-no').onclick = () => { try { localStorage.setItem('ema-push', 'off'); } catch {} close(); };
+  d.querySelector('.pi-si').onclick = async () => { close(); if (await pushSubscribe()) toast(t$('Avisos activados')); };
+}
+setTimeout(pushInvite, 6000);
+// Al abrir desde un aviso, ir a lo del grupo
+if (/[?&]ver=grupo/.test(location.search)) { try { history.replaceState(null, '', '/'); } catch {} setTimeout(() => { if (typeof S !== 'undefined') { S.tab = 'ses'; try { render(); } catch {} } }, 1200); }
+
+// ---------- Ergómetros y wall balls de la semana (pantalla de inicio, solo Quique) ----------
+const ERG_ME = '99c4aef7-352b-4fe9-aded-58c75a4980b2';
+function sesItems(x) {
+  const out = [], d = x.data || {};
+  const add = (name, unit, q) => { if (q > 0) out.push({ name, unit, q }); };
+  const one = (type, dd) => {
+    if (type === 'hibrido' && dd.parts) return dd.parts.forEach((pp) => one(pp.type, pp.data || {}));
+    if (type === 'fuerza' && dd.sport) { const n = CARDIO[dd.sport] || ''; if (dd.ckm) add(n, 'm', dd.ckm * 1000); return; }
+    if (type === 'hibrido') return partTotals([{ type, data: dd }]).forEach((o) => add(o.name, o.unit, o.q));
+    if (type === 'amrap' && ladderRows({ type, data: dd })) return partTotals([{ type, data: dd }]).forEach((o) => add(o.name, o.unit, o.q));
+    if (type === 'emom' || type === 'amrap') { const R = type === 'emom' ? (dd.rounds ?? Math.floor((dd.min || 0) / emomEvery(dd))) : dd.rounds || 1; splitBlocks(dd.work || '').blocks.map(parseBlock).forEach((b) => b.qty != null && add(b.name, b.unit, b.qty * R)); }
+  };
+  one(x.type, d);
+  return out;
+}
+function ergWeek(list) {
+  const T = { ski: 0, remo: 0, bike: 0, wb: 0 };
+  list.forEach((x) => sesItems(x).forEach((o) => { const n = o.name.toLowerCase(), m = o.unit === 'km' ? o.q * 1000 : o.unit === 'm' ? o.q : 0;
+    if (/ski/.test(n)) T.ski += m; else if (/\bremo\b|rowing|\brow\b|rower/.test(n)) T.remo += m; else if (/bike ?erg|assault|echo bike|air ?bike|bicicleta|bici\b/.test(n)) T.bike += m;
+    else if (/wall ?balls?/.test(n) && (!o.unit || o.unit === 'x' || o.unit === 'reps')) T.wb += o.q; }));
+  return T;
+}
+function ergChips(wk) {
+  if (S.me?.id !== ERG_ME) return '';
+  const T = ergWeek(wk), f = (m) => (m >= 1000 ? `${(m / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })}<small> km</small>` : `${Math.round(m)}<small> m</small>`);
+  const L = [T.ski >= 1500 && ['SkiErg', f(T.ski), 'ski'], T.remo >= 1500 && ['Remo', f(T.remo), 'remo'], T.bike >= 1500 && ['Bike', f(T.bike), 'bike erg'], T.wb > 0 && ['Wall balls', `${Math.round(T.wb)}`, 'wall balls']].filter(Boolean);
+  if (!L.length) return '';
+  return `<div class="hx-erg">${L.map(([l, v, ic]) => `<div><i>${blockIcon(ic)}</i><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+}
