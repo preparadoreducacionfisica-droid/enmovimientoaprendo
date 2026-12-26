@@ -845,7 +845,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 153</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 154</p>`;
 }
 
 function openSessionForm() {
@@ -932,6 +932,15 @@ function emomEvery(d) {
   let ev = d.every || 1;
   if (ev === 1 && d.rounds && d.min && d.rounds < d.min && d.min % d.rounds === 0) ev = d.min / d.rounds; // datos antiguos sin «cada»
   return ev;
+}
+// Rondas distintas en formato compacto: tramos de carrera finos y estaciones con icono, reparto y carga
+function roundsHtml(G) {
+  const row = (b) => { const run = /^(carrera|run|correr)/i.test(b.name) || /carrera/i.test(b.name) && b.unit !== '';
+    const q = b.qty != null ? `${fmtQty(b.qty, '')}<small>${b.unit && b.unit !== 'x' ? b.unit : ''}</small>` : '';
+    if (run) return `<div class="st run"><span class="st-i">${i3('shoe')}</span><b class="st-q">${q}</b><span class="st-n">${esc(b.name.replace(/^carrera\s*/i, 'Carrera '))}</span></div>`;
+    return `<div class="st"><span class="st-i">${blockIcon(b.name)}</span><b class="st-q">${q}</b><div class="st-n"><span>${esc(b.name)}</span>${b.per ? `<em class="st-p">${esc(b.per)}</em>` : ''}${b.weight ? `<div class="st-w">${esc(b.weight)}</div>` : ''}</div></div>`; };
+  return `<div class="rgs">${G.map((g) => { const L = g.items.map(parseBlock), km = L.filter((b) => /carrera|run/i.test(b.name)).reduce((a, b) => a + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0), nst = L.filter((b) => !/carrera|run/i.test(b.name)).length;
+    return `<div class="rg2"><div class="rg2-h"><span class="rg2-n">${g.n}</span><b>Ronda ${g.n}</b><small>${[km ? `${nf1(km)} km` : '', nst ? `${nst} ${nst === 1 ? 'estación' : 'estaciones'}` : ''].filter(Boolean).join(' · ')}</small></div>${L.map(row).join('')}</div>`; }).join('')}</div>`;
 }
 const effRounds = (blocks, r) => (roundGroups(blocks) ? 1 : r || 1);
 const RONDA_RE = /^Ronda\s+(\d+)\s*[·:.\-–]\s*/i;
@@ -1038,7 +1047,7 @@ function openSummary(x, fresh) {
   const compact = (x.type === 'amrap' || x.type === 'emom') && pb.length;
   if (compact) extra = `<div class="cmp"><div class="lad-t">${x.type === 'emom' ? (emomEvery(d) > 1 ? `Cada ${emomEvery(d)} minutos` : 'Cada minuto') : 'Cada ronda'}${rounds > 1 ? ` <span>× ${rounds}</span>` : ''}</div>${pb.map((b) => `<div class="ssx-r"><b>${b.qty != null ? fmtQty(b.qty, '') : ''}${b.unit ? '<small> ' + b.unit + '</small>' : ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div>` + extra;
   const RG0 = x.type === 'hibrido' ? roundGroups(blocks) : null;
-  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.length} rondas</div>${RG0.map((g) => `<div class="rg"><div class="rg-h">Ronda ${g.n}</div>${g.items.map(parseBlock).map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span><div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.per ? `<div class="sx-bw per">${esc(b.per)}</div>` : ''}${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>${b.qty != null ? `<div class="sx-bq"><b>${fmtQty(b.qty, b.unit)}</b></div>` : ''}</div>`).join('')}</div>`).join('')}</div>`
+  const blocksHtml = RG0 && !compact ? `<div class="sx-sec"><div class="sx-h">${RG0.length} rondas</div>${roundsHtml(RG0)}</div>`
     : pb.length && !compact ? `<div class="sx-sec"><div class="sx-h">${rounds > 1 ? `Cada ronda <span>× ${rounds}</span>` : 'Bloques'}</div>
     ${pb.map((b, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(b.name)}</span>
       <div class="grow"><div class="sx-bn">${esc(b.name)}</div>${b.per ? `<div class="sx-bw per">${esc(b.per)}</div>` : ''}${b.weight ? `<div class="sx-bw">${esc(b.weight)}</div>` : ''}</div>
@@ -3027,13 +3036,13 @@ function partHtml(pp, i) {
   const RG = pp.type === 'hibrido' ? roundGroups(d.blocks) : null;
   if (pp.type === 'fuerza' && supersets(d.title)) body = `<div class="ssx">${supersets(d.title).map((g) => `<div class="ssx-g"><div class="ssx-k">${g.sets}<small>×</small></div><div class="ssx-l">${g.items.map((b) => `<div class="ssx-r"><b>${b.qty ?? ''}</b><span>${esc(b.name)}</span>${b.weight ? `<em>${esc(b.weight)}</em>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   else if (pp.type === 'fuerza' && d.sport) { body = `<div class="pt-kv">${d.ckm ? `<div><b>${nf2(d.ckm)}<small> km</small></b><span>distancia</span></div>` : ''}${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; meta = 'no suma km de carrera'; }
-  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${RG ? `<div class="lad-t">${RG.length} rondas</div>${RG.map((g) => `<div class="rg"><div class="rg-h">Ronda ${g.n}</div>${rows(g.items)}</div>`).join('')}` : `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`}`; meta = [RG ? `${RG.length} rondas` : (d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
+  else if (pp.type === 'hibrido') { body = `${d.format ? `<div class="pt-f">${esc(d.format)}</div>` : ''}${RG ? roundsHtml(RG) : `${(d.rounds || 1) > 1 ? `<div class="lad-t">Cada ronda <span>× ${d.rounds}</span></div>` : ''}${rows(d.blocks || [])}`}`; meta = [RG ? `${RG.length} rondas` : (d.rounds || 1) > 1 ? `${d.rounds} rondas` : '', d.secs ? fmtVal(d.secs, 'time') : '', d.hr ? `FC ${d.hr} ppm` : '', d.km ? `${nf1(d.km)} km carrera` : ''].filter(Boolean).join(' · '); }
   else if (pp.type === 'amrap' && ladderRows(x)) { body = ladderHtml(ladderRows(x)); meta = `${d.min || ''}' · ${d.rounds} rondas`; }
   else if (pp.type === 'amrap' || pp.type === 'emom') { const sb2 = splitBlocks(d.work || ''); body = rows(sb2.blocks.length ? sb2.blocks : [d.work || '']); meta = pp.type === 'amrap' ? `AMRAP ${d.min || ''}'${d.rounds ? ` · ${d.rounds} rondas` : ''}` : `EMOM ${d.min || ''}'`; }
   else if (['rodaje', 'larga', 'fartlek'].includes(pp.type) && d.km) { const LP = runLaps(x); body = `${LP ? (() => { const P = LP.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P); return `<button class="sx-laps pt-laps" data-pl="${i}" type="button"><div class="sx-lstrip">${LP.map((l, k) => `<i class="${P[k] === lo ? 'best' : ''}" style="--h:${Math.round(35 + 65 * (1 - (P[k] - lo) / ((hi - lo) || 1)))}%;flex:${Math.max(l.km, 0.25)}"></i>`).join('')}</div><div class="sx-lcta">Ver ritmo por kilómetro <span>›</span></div></button>`; })() : ''}<div class="pt-kv"><div><b>${nf2(d.km)}<small> km</small></b><span>distancia</span></div>${d.secs ? `<div><b>${fmtVal(d.secs, 'time')}</b><span>tiempo</span></div><div><b>${fmtVal(d.secs / d.km, 'time')}</b><span>min/km</span></div>` : ''}${d.hr ? `<div><b>${d.hr}<small> ppm</small></b><span>FC media</span></div>` : ''}</div>`; }
   else if (['rodaje', 'larga', 'fartlek', 'series'].includes(pp.type)) body = `<div class="pt-s">${esc(sessionTitle(x))}</div>`;
   else { const fb = splitBlocks(d.title || ''); body = fb.blocks.length > 1 ? rows(fb.blocks) : `<div class="pt-s">${esc(d.title || '')}</div>`; meta = d.min ? `${d.min}'` : ''; }
-  return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><span class="pt-t">${esc(d.label || (pp.type === 'amrap' && ladderRows(x) ? 'AMRAP escalera' : partName(pp, i === 0)))}</span>${meta ? `<span class="pt-m">${esc(meta)}</span>` : ''}</div><div class="pt-b">${body}${pp.note ? `<div class="pt-no">${esc(pp.note)}</div>` : ''}</div></div>`;
+  return `<div class="pt" style="--c:${t.color}"><div class="pt-h"><span class="pt-n">${i + 1}</span><div class="pt-hx"><span class="pt-t">${esc(d.label || (pp.type === 'amrap' && ladderRows(x) ? 'AMRAP escalera' : partName(pp, i === 0)))}</span>${meta ? `<span class="pt-chips">${meta.split(' · ').filter(Boolean).map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</div></div><div class="pt-b">${body}${pp.note ? `<div class="pt-no">${esc(pp.note)}</div>` : ''}</div></div>`;
 }
 
 function friendChip() {
