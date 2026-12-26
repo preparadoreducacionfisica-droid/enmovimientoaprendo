@@ -295,7 +295,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
   const R = 54, C = 2 * Math.PI * R;
   const last = all[0];
   const sCard = sesMini;
-  return `<div class="hx-head"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
+  return `<div class="hx-head${S.me?.id === ERG_ME ? " hx-min" : ""}"><div class="brand light bl">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
       <h1 class="hx-hi"><span class="hx-avw"><span class="hx-av" data-act="settings">${avatarOf(S.me.id)}</span>${XMAS ? '<i class="xm-hat" aria-hidden="true"></i>' : ''}</span><span class="hx-gw">${greetWord()}${first ? ', ' + esc(first) : ''}</span></h1><p class="hx-warm">${warmLine()}</p><p class="hero-date">${(() => { const x = parseDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</p>${hoyChips()}</div>
     <div class="hx" data-tilt="s">
       <div class="hx-top">
@@ -846,7 +846,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 164</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 165</p>`;
 }
 
 function openSessionForm() {

@@ -2085,3 +2085,8 @@ body.run-mode .hr2-ic { color: #5cc8ff; background: rgba(92,200,255,.1); } body.
 .hx-ergs i { align-self: center; width: 18px; height: 18px; display: grid; place-items: center; font-style: normal; } .hx-ergs i img, .hx-ergs i svg { width: 18px !important; height: 18px !important; }
 .hx-ergs b { font-size: 16px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; } .hx-ergs b small { font-size: 10.5px; color: var(--muted); }
 .hx-ergs span { font-size: 11.5px; color: var(--muted); font-weight: 600; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Cabecera mínima (Quique): sin frase ni fecha, saludo más pequeño */
+.hx-min .hx-warm, .hx-min .hero-date { display: none !important; }
+.hx-min .hx-hi { font-size: 22px !important; gap: 9px; margin-bottom: 2px; }
+.hx-min .hx-av { width: 34px !important; height: 34px !important; }
+.hx-min .hx-av img { width: 100%; height: 100%; }
