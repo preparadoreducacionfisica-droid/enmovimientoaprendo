@@ -846,7 +846,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 165</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 166</p>`;
 }
 
 function openSessionForm() {
@@ -3673,6 +3673,7 @@ function sesItems(x) {
   const one = (type, dd) => {
     if (type === 'hibrido' && dd.parts) return dd.parts.forEach((pp) => one(pp.type, pp.data || {}));
     if (type === 'fuerza' && dd.sport) { const n = CARDIO[dd.sport] || ''; if (dd.ckm) add(n, 'm', dd.ckm * 1000); return; }
+    if (type === 'fuerza') { const G = supersets(dd.title || ''); if (G) G.forEach((g) => g.items.forEach((b) => b.qty != null && add(b.name, b.unit || '', b.qty * (g.sets || 1)))); return; }
     if (type === 'hibrido') return partTotals([{ type, data: dd }]).forEach((o) => add(o.name, o.unit, o.q));
     if (type === 'amrap' && ladderRows({ type, data: dd })) return partTotals([{ type, data: dd }]).forEach((o) => add(o.name, o.unit, o.q));
     if (type === 'emom' || type === 'amrap') { const R = type === 'emom' ? (dd.rounds ?? Math.floor((dd.min || 0) / emomEvery(dd))) : dd.rounds || 1; splitBlocks(dd.work || '').blocks.map(parseBlock).forEach((b) => b.qty != null && add(b.name, b.unit, b.qty * R)); }
@@ -3683,7 +3684,7 @@ function sesItems(x) {
 function ergWeek(list) {
   const T = { ski: 0, remo: 0, bike: 0, wb: 0 };
   list.forEach((x) => sesItems(x).forEach((o) => { const n = o.name.toLowerCase(), m = o.unit === 'km' ? o.q * 1000 : o.unit === 'm' ? o.q : 0;
-    if (/ski/.test(n)) T.ski += m; else if (/\bremo\b|rowing|\brow\b|rower/.test(n)) T.remo += m; else if (/bike ?erg|assault|echo bike|air ?bike|bicicleta|bici\b/.test(n)) T.bike += m;
+    if (/ski/.test(n) && /\bremo\b|row/.test(n)) { T.ski += m / 2; T.remo += m / 2; } else if (/ski/.test(n)) T.ski += m; else if (/\bremo\b|rowing|\brow\b|rower/.test(n)) T.remo += m; else if (/bike ?erg|assault|echo bike|air ?bike|bicicleta|bici\b/.test(n)) T.bike += m;
     else if (/wall ?balls?/.test(n) && (!o.unit || o.unit === 'x' || o.unit === 'reps')) T.wb += o.q; }));
   return T;
 }
