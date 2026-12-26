@@ -304,10 +304,10 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
           <div class="hx-km"><b data-count="${km}">${fmt1(km)}</b><span>km semana</span></div></div>
         <div class="hx-side">
           ${kmPrevFull > 0 || kmPrev > 0 ? `<div class="hx-delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${fmt1(Math.abs(diff))} km<small>vs. semana pasada a estas alturas</small></div>` : `<div class="hx-delta up">${km > 0 ? '¡Semana en marcha!' : 'Semana por estrenar'}<small>la semana pasada no registraste km</small></div>`}
-          <div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${S.run ? (paceW > 0 && isFinite(paceW) ? `<div class="hx-rpe"><b>${fmtVal(paceW, 'time')}</b><span>min/km</span></div>` : '') : rpe ? `<div class="hx-rpe"><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>
+          ${S.me?.id === ERG_ME ? ergSide(wk) : `<div class="hx-mini"><div><b data-count="${wk.length}">${wk.length}</b><span>sesiones</span></div><div><b>${hm(mins)}</b><span>tiempo</span></div>${S.run ? (paceW > 0 && isFinite(paceW) ? `<div class="hx-rpe"><b>${fmtVal(paceW, 'time')}</b><span>min/km</span></div>` : '') : rpe ? `<div class="hx-rpe"><b>${fmt1(rpe)}</b><span>RPE</span></div>` : ''}</div>`}
         </div>
       </div>
-      ${ergChips(wk)}
+      ${S.me?.id === ERG_ME ? '' : ergChips(wk)}
       <div class="hx-bars">${days.map((d, i) => { const has = all.some((x) => x.day === d); const h = perKm[i] ? 14 + (perKm[i] / mx) * 86 : perMin[i] ? 10 + (perMin[i] / mxm) * 40 : has ? 16 : 3;
         return `<button class="hb ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${d > today ? 'fut' : ''}" data-act="home-day" data-d="${d}"><em>${perKm[i] ? fmt1(perKm[i]) : ''}</em><i style="--h:${h}%" class="${perKm[i] ? 'km' : has ? 'gym' : 'z'}"></i><span>${DOW[i]}</span></button>`; }).join('')}</div>
       <div class="hx-day"><div class="hx-dl">${sel === today ? 'Hoy' : esc(niceDate(sel))}</div>
@@ -846,7 +846,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 163</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 164</p>`;
 }
 
 function openSessionForm() {
@@ -2528,15 +2528,13 @@ function streakDays() {
 }
 function hoyChips() {
   const rows = [];
-  // Quién ha entrenado hoy y qué
   const today = iso(new Date()), F = (S.fses || []).filter((x) => x.day === today && S.profiles.some((p) => p.id === x.user_id));
   const ids = [...new Set(F.map((x) => x.user_id))];
   if (ids.length) { const x = F.find((z) => z.user_id === ids[0]), more = ids.length - 1;
-    rows.push(`<button class="hr2" data-act="${ids.length === 1 ? 'friend-day' : 'friend-list'}" data-u="${ids[0]}"><span class="hr2-av">${ids.slice(0, 3).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span><span class="hr2-t"><b>${esc(shortName(ids[0]))}${more ? ` <em>y ${more} más</em>` : ''} ${more ? 'han' : 'ha'} entrenado</b><span>${esc(sessionTitle(x))}</span></span><span class="hr2-r">›</span></button>`); }
-  // Próximo reto
+    rows.push(`<button class="hr2" data-act="${ids.length === 1 ? 'friend-day' : 'friend-list'}" data-u="${ids[0]}"><span class="hr2-av">${ids.slice(0, 3).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span><span class="hr2-t"><b>${esc(shortName(ids[0]))}${more ? ` +${more}` : ''}</b><span>${esc(sessionTitle(x))}</span></span><span class="hr2-r">›</span></button>`); }
   const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
   if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`;
-    rows.push(`<button class="hr2" data-tab="retos"><span class="hr2-ic">${li('target')}</span><span class="hr2-t"><b>Próximo reto</b><span>${esc(r.title)}</span></span><span class="hr2-r"><b data-cds="${at}">${cdShort(at)}</b></span></button>`); }
+    rows.push(`<button class="hr2" data-tab="retos"><span class="hr2-ic">${li('target')}</span><span class="hr2-t"><b>${esc(r.title)}</b></span><span class="hr2-r"><b data-cds="${at}">${cdShort(at)}</b></span></button>`); }
   return rows.length ? `<div class="hr2s">${rows.join('')}</div>` : '';
 }
 function cdShort(at) { let ms = new Date(at) - Date.now(); if (ms <= 0) return '¡hoy!'; const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m).padStart(2, '0')}m`; }
@@ -3688,6 +3686,11 @@ function ergWeek(list) {
     if (/ski/.test(n)) T.ski += m; else if (/\bremo\b|rowing|\brow\b|rower/.test(n)) T.remo += m; else if (/bike ?erg|assault|echo bike|air ?bike|bicicleta|bici\b/.test(n)) T.bike += m;
     else if (/wall ?balls?/.test(n) && (!o.unit || o.unit === 'x' || o.unit === 'reps')) T.wb += o.q; }));
   return T;
+}
+function ergSide(wk) {
+  const T = ergWeek(wk), f = (m) => (m >= 1000 ? `${(m / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })}<small> km</small>` : `${Math.round(m)}<small> m</small>`);
+  const L = [T.ski >= 1500 && ['SkiErg', f(T.ski), 'ski'], T.remo >= 1500 && ['Remo', f(T.remo), 'remo'], T.bike >= 1500 && ['Bike', f(T.bike), 'bike erg'], T.wb > 0 && ['Wall balls', `${Math.round(T.wb)}`, 'wall balls']].filter(Boolean);
+  return L.length ? `<div class="hx-ergs">${L.map(([l, v, ic]) => `<div><i>${blockIcon(ic)}</i><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : '';
 }
 function ergChips(wk) {
   if (S.me?.id !== ERG_ME) return '';
