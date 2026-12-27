@@ -884,7 +884,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 174</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 175</p>`;
 }
 
 function openSessionForm() {
@@ -2461,7 +2461,7 @@ async function shareCard({ kind, color = '#f5c76b', label, title, big, sub, kpis
   c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(90, sy - 70, W - 180, 2);
   drawBrandMark(c, 84, sy - 6, 132, '#fff');
   c.fillStyle = '#fff'; c.font = F(700, 64).replace('-apple-system', 'ui-rounded, "SF Pro Rounded", "Nunito", -apple-system'); c.fillText('enmovimientoaprendo', 234, sy + 62);
-  c.fillStyle = color; c.font = F(800, 26); c.letterSpacing = '7px'; c.fillText('ENTRENA · MIDE · MEJORA', 238, sy + 110); c.letterSpacing = '0px';
+  
   const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
   const file = new File([blob], `enmovimientoaprendo-${kind}-${Date.now()}.png`, { type: 'image/png' });
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'EnMovimientoAprendo' }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
@@ -2535,7 +2535,6 @@ async function shareSession(bg, x) { const nf = (n, dec = 1) => Number(n).toLoca
     if (lines.length && room > 0) { const L = lines.slice(0, room); L.forEach((l, i) => { const ly = y + 54 + i * 84; if (l.h) { c.fillStyle = color; c.font = F(800, 28); track('4px'); c.fillText(l.h.toUpperCase(), M, ly + 4); track('0px'); return; } c.fillStyle = color; c.font = F(900, 44); c.fillText(clip(c, l.q, 170), M, ly); c.fillStyle = '#fff'; c.font = F(600, 40); c.fillText(clip(c, l.n, l.w ? 560 : 720), M + 190, ly); if (l.w) { c.fillStyle = 'rgba(255,255,255,.6)'; c.font = F(700, 34); c.textAlign = 'right'; c.fillText(l.w, W - M, ly); c.textAlign = 'left'; } c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(M, ly + 26, W - 2 * M, 2); });
       if (lines.length > L.length) { c.fillStyle = 'rgba(255,255,255,.5)'; c.font = F(600, 32); c.fillText(`+${lines.length - L.length} más`, M, y + 54 + L.length * 84); } } }
   // Pie
-  c.fillStyle = 'rgba(255,255,255,.45)'; c.font = F(700, 26); track('8px'); c.textAlign = 'center'; c.fillText('ENTRENA · MIDE · MEJORA', W / 2, H - 120); c.textAlign = 'left'; track('0px');
   const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
   const file = new File([blob], `enmovimientoaprendo-${x.day}.png`, { type: 'image/png' });
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'EnMovimientoAprendo' }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
