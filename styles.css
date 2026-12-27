@@ -2139,3 +2139,5 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
 .rres-t { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; } .rres-t b { font-size: 19px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; } .rres-t small { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 .rres-e { font-size: 13px; color: var(--muted); padding: 4px 2px; }
 .rres:not(.big) { padding: 13px; } .rres:not(.big) .rres-h b { font-size: 16px; }
+.rres-r .fd-rx { display: none !important; }
+.rres-r { padding: 8px 12px; } .rres-l { gap: 5px; }

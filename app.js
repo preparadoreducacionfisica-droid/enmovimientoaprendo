@@ -72,6 +72,7 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&am
 function fmtVal(v, kind) {
   v = Number(v);
   if (kind === 'time') {
+    v = Math.round(v);
     const h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), s = Math.round(v % 60);
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
@@ -132,7 +133,7 @@ async function loadAll() {
     Promise.resolve(sb.from('retos').select('*').gte('day', today).order('day').order('id')).catch(() => ({ data: [] })),
     Promise.resolve(sb.from('todos').select('*').eq('user_id', uid).or(`day.eq.${today},done.eq.false`).order('id')).catch(() => ({ data: [] })),
   ]);
-  S.profiles = p.data || []; applyAv(); S.tests = t.data || []; S.records = r.data || [];
+  S.profiles = p.data || []; applyAv(); S.tests = t.data || []; S.records = r.data || []; mergeAliasTests();
   S.me = S.profiles.find((x) => x.id === uid) || { id: uid, name: S.session.user.email, is_admin: false };
   S.sessions = ses.data || []; S.retos = rt?.data || []; S.todos = td?.data || [];
   Promise.all(side).then(() => { applyAv(); if (!document.querySelector('.sheet-bg')) render(); });
@@ -164,6 +165,16 @@ const nameOf = (uid) => { const p = S.profiles.find((x) => x.id === uid); return
 const avatarOf = (uid) => { const p = S.profiles.find((x) => x.id === uid); if (p?.avatar) return `<img class="avimg" src="${p.avatar}" alt="">`;
   return esc((nameOf(uid) || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()); };
 
+// Pruebas duplicadas con nombre de lugar («5K Alboraya») cuentan como la distancia base («5K»)
+function mergeAliasTests() {
+  const base = (t) => { const m = t.kind === 'time' && String(t.name).trim().match(/^(\d+(?:[.,]\d+)?)\s*k(?:m)?\s+\S/i); if (!m) return null; const k = m[1].replace(',', '.'); return S.tests.find((b) => b.id !== t.id && b.kind === 'time' && new RegExp(`^${k.replace('.', '[.,]')}\\s*k(m)?$`, 'i').test(String(b.name).trim())); };
+  const alias = new Map(); S.tests.forEach((t) => { const b = base(t); if (b) alias.set(t.id, b.id); });
+  if (!alias.size) return;
+  S.tests = S.tests.filter((t) => !alias.has(t.id));
+  const seen = new Set(), out = [];
+  S.records.map((r) => (alias.has(r.test_id) ? { ...r, test_id: alias.get(r.test_id) } : r)).forEach((r) => { const k = `${r.user_id}|${r.test_id}|${r.day}`; const prev = out.findIndex((o) => `${o.user_id}|${o.test_id}|${o.day}` === k); if (prev < 0) return out.push(r); if (r.note || r.splits) out[prev] = r; });
+  S.records = out;
+}
 // Mejor marca por (usuario, prueba)
 function bests(uid) {
   const out = new Map();
@@ -884,7 +895,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 178</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 179</p>`;
 }
 
 function openSessionForm() {
@@ -3517,7 +3528,7 @@ document.addEventListener('click', (e) => {
 }, true);
 function badgeCards(root) {
   root?.querySelectorAll('[data-act="open-session"][data-id], [data-act="feed-open"][data-id]').forEach((el) => {
-    if (el.querySelector('.fd-rx')) return; const h = rxSummary(Number(el.dataset.id)); if (!h) return;
+    if (el.querySelector('.fd-rx') || el.classList.contains('rres-r')) return; const h = rxSummary(Number(el.dataset.id)); if (!h) return;
     const host = el.querySelector('.s3d-title, .hx-sn, .fd-t')?.parentNode || el; host.insertAdjacentHTML('beforeend', h);
   });
 }
@@ -3608,9 +3619,15 @@ async function fixRace() {
     const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) { x.data = data; try { render(); } catch {} }
   }
 }
+async function fixEsther5k() {
+  const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return;
+  const r = S.records.find((z) => z.id === 107 && z.user_id === me && Math.abs(Number(z.value) - 1160.4) < 0.5); if (!r) return;
+  const { error } = await sb.from('records').update({ value: 1174, note: 'San Silvestre Alboraya' }).eq('id', 107).eq('user_id', me); if (!error) { r.value = 1174; try { render(); } catch {} }
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
-  if (S.records.some((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27')) return;
+  const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
+  if (ex) { if (!ex.splits) { const sp = { segs: [204, 217, 224, 226, 219] }; const { error } = await sb.from('records').update({ splits: sp, note: ex.note || '5K San Silvestre · Alboraya' }).eq('id', ex.id).eq('user_id', me); if (!error) { ex.splits = sp; try { render(); } catch {} } } return; }
   const { data, error } = await sb.from('records').insert({ user_id: me, test_id: t.id, value: 1093, day: '2026-12-27', note: '5K San Silvestre · Alboraya', splits: { segs: [204, 217, 224, 226, 219] } }).select().single();
   if (!error && data) { S.records.push(data); try { render(); } catch {} }
 }
@@ -3624,7 +3641,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
