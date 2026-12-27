@@ -326,7 +326,7 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
     <div class="quote"><div class="qmark">“</div><p>${esc(q)}</p><div class="row"><span class="grow">— ${esc(who)}</span><button class="qnext" data-act="next-quote">Otra ↻</button></div></div>`;
 }
 
-function sesMini(x) { const t = STYPES[x.type] || STYPES.fuerza, f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+function sesMini(x) { const t = stOf(x), f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   return `<div class="hx-ses" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div></div>${sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small> min</small></b>` : ''}</div>`; }
 
 function newPlanBlock(today) {
@@ -361,7 +361,7 @@ function countUp() {
 }
 
 function dotsFor(day) {
-  const ses = S.sessions.filter((x) => x.day === day).slice(0, 3).map((x) => `<span class="dot ses" style="background:${(STYPES[x.type] || STYPES.fuerza).color}"></span>`).join('');
+  const ses = S.sessions.filter((x) => x.day === day).slice(0, 3).map((x) => `<span class="dot ses" style="background:${(stOf(x)).color}"></span>`).join('');
   const tdot = (S.todos || []).some((t) => t.day === day && !t.done) ? '<span class="dot tdo"></span>' : '';
   return tdot + pgDots(day) + ses + S.plan.filter((i) => i.day === day).slice(0, 4 - Math.min(3, S.sessions.filter((x) => x.day === day).length)).map((i) => `<span class="dot ${i.kind} ${i.done ? 'ok' : ''}"></span>`).join('');
 }
@@ -762,7 +762,9 @@ const STYPES = {
   emom: { label: 'EMOM', icon: i3('timer'), color: '#c9e264' },
   amrap: { label: 'AMRAP', icon: i3('flame'), color: '#ff9f4a' },
   fuerza: { label: 'Fuerza / Otro', icon: i3('dumbbell'), color: '#c7cbd6' },
+  carrera: { label: 'Carrera', icon: i3('medal'), color: '#f5c76b' },
 };
+const stOf = (x) => (x?.data?.race ? STYPES.carrera : STYPES[x?.type] || STYPES.fuerza);
 
 const pace = (secs, km) => (km > 0 && secs > 0 ? `${fmtVal(secs / km, 'time')}/km` : '—');
 const parseTimes = (str) => String(str || '').split(/[\s,;]+/).map((x) => parseVal(x, 'time')).filter((x) => isFinite(x) && x > 0);
@@ -800,6 +802,7 @@ function supersets(title) {
 function ssShort(ss) { return ss.map((g) => `${g.sets}×(${g.items.map((b) => `${b.qty ?? ''} ${b.name.split(' ')[0].toLowerCase()}`.trim()).join(' + ')})`).join(' + '); }
 function sessionTitle(x) {
   const d = x.data || {};
+  if (d.race && d.name) return d.name;
   if (x.type === 'rodaje' || x.type === 'larga') return d.km ? `${nf2(d.km)} km · ${pace(d.secs, d.km)}` : d.secs ? `${fmtVal(d.secs, 'time')} · sin distancia` : 'Rodaje';
   if (x.type === 'series') return `${d.reps} × ${d.dist} m`;
   if (x.type === 'emom') { const ev = emomEvery(d); return `${ev > 1 ? 'E' + ev + 'MOM' : 'EMOM'} ${d.min}' · ${d.rounds ?? Math.floor(d.min / ev)} rondas`; }
@@ -817,6 +820,7 @@ function sessionTitle(x) {
 const runKm = (blocks) => blocks.filter(isRun).reduce((a, b) => { const m = b.match(/(\d+(?:[.,]\d+)?)\s*(km|m)\b/i); if (!m) return a; const v = Number(m[1].replace(',', '.')); return a + (m[2].toLowerCase() === 'km' ? v : v / 1000); }, 0);
 function runTitle(x) {
   const d = x.data || {};
+  if (d.race && d.name) return d.name;
   if (['rodaje', 'larga', 'fartlek'].includes(x.type) && d.km) return (x.note && x.note.length < 34 ? x.note : `${d.km.toLocaleString('es-ES')} km`);
   return '';
 }
@@ -847,7 +851,7 @@ function viewSes() {
   const perDay = days.map((d) => SES.filter((x) => x.day === d).reduce((a, x) => a + sesMin(x) + 1, 0));
   const max = Math.max(30, ...perDay);
   const groups = []; SES.forEach((x) => { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.items.push(x); else groups.push({ day: x.day, items: [x] }); });
-  const card = (x) => { const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
+  const card = (x) => { const t = stOf(x), d = x.data || {};
     const blocksOf = x.type === 'fuerza' ? (supersets(d.title) ? [] : splitBlocks(d.title).blocks) : d.blocks;
     const chips = (x.type === 'hibrido' || (x.type === 'fuerza' && blocksOf.length > 2)) ? (blocksOf || []).slice(0, 5).map((b) => `<span class="bk ${isRun(b) ? 'run' : ''}">${esc(b)}</span>`).join('') + ((blocksOf || []).length > 5 ? `<span class="bk">+${blocksOf.length - 5}</span>` : '') : '';
     const title = x.type === 'fuerza' && !supersets(d.title) && (d.title || '').length > 40 ? d.title.slice(0, 38) + '…' : sessionTitle(x);
@@ -866,7 +870,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 168</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 169</p>`;
 }
 
 function openSessionForm() {
@@ -1034,11 +1038,11 @@ function blockIcon(name) {
 }
 const fmtQty = (q, u) => (u === 'km' ? `${q.toLocaleString('es-ES')} km` : u === 'm' ? (q >= 1000 ? `${(q / 1000).toLocaleString('es-ES')} km` : `${q.toLocaleString('es-ES')} m`) : u === 'cal' ? `${q} cal` : `${q.toLocaleString('es-ES')}`);
 function openSummary(x, fresh) {
-  const t = STYPES[x.type] || STYPES.fuerza, d = x.data || {};
+  const t = stOf(x), d = x.data || {};
   const nf = (n, dec = 1) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: dec });
   let head = sessionTitle(x), kpis = [], blocks = [], rounds = 1, extra = '';
   if (['rodaje', 'larga', 'fartlek'].includes(x.type)) {
-    head = d.km ? `${nf(d.km, 2)} km` : d.secs ? fmtVal(d.secs, 'time') : t.label;
+    head = d.race && d.name ? d.name : d.km ? `${nf(d.km, 2)} km` : d.secs ? fmtVal(d.secs, 'time') : t.label;
     kpis = d.km ? [[d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.secs ? fmtVal(d.secs / d.km, 'time') : '—', 'min/km'], [d.secs ? nf(d.km / (d.secs / 3600), 1) : '—', 'km/h']] : [[d.secs ? fmtVal(d.secs, 'time') : '—', 'tiempo'], [d.hr ? d.hr : '—', 'ppm'], [x.rpe || '—', 'esfuerzo']];
     if (x.type === 'fartlek' && (d.changes || d.detail)) extra = `<div class="sx-chip">${d.changes ? d.changes + ' cambios' : ''}${d.changes && d.detail ? ' · ' : ''}${esc(d.detail || '')}</div>`;
   } else if (x.type === 'series') {
@@ -2453,7 +2457,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w
 function clip(c, t, max) { if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; }
 function wrap(c, t, x, y, max, lh, maxLines) { const words = String(t).split(' '); let line = '', n = 0; for (const w of words) { const test = line ? line + ' ' + w : w; if (c.measureText(test).width > max && line) { c.fillText(line, x, y + n * lh); line = w; n++; if (n >= maxLines - 1) { line = words.slice(words.indexOf(w)).join(' '); break; } } else line = test; } c.fillText(clip(c, line, max), x, y + n * lh); }
 function shareFromSummary(bg, x) {
-  const t = STYPES[x.type] || STYPES.fuerza;
+  const t = stOf(x);
   const kpis = [...bg.querySelectorAll('.sx-kpis > div')].map((d) => [d.querySelector('b')?.textContent || '', d.querySelector('span')?.textContent || '']);
   const lines = [...bg.querySelectorAll('.ssx-r, .sx-b')].map((r) => { const k = r.closest('.ssx-g')?.querySelector('.ssx-k')?.textContent.replace('×', ''); const o = r.classList.contains('sx-b') ? { q: r.querySelector('.sx-bq b')?.textContent || '', n: r.querySelector('.sx-bn')?.textContent || '', w: r.querySelector('.sx-bw')?.textContent || '' } : { q: r.querySelector('b')?.textContent || '', n: r.querySelector('span')?.textContent || '', w: r.querySelector('em')?.textContent || '' }; if (k) o.q = `${k}×${o.q}`; return o; });
   shareCard({ kind: 'entreno', color: t.color && t.color !== '#94a3b8' ? t.color : '#f5c76b', label: typeLabel(x, t), title: bg.querySelector('.sx-title')?.textContent || '', kpis, lines, day: x.day });
@@ -2508,7 +2512,7 @@ function deleteTodo(id) {
 
 function openQuick(id) {
   const x = S.sessions.find((z) => z.id === id); if (!x) return;
-  const t = STYPES[x.type] || STYPES.fuerza;
+  const t = stOf(x);
   const bg = sheet(`<div class="qm"><div class="qm-h"><span class="s3d-ic">${t.icon}</span><div class="grow"><div class="qm-k">${esc(typeLabel(x, t))} · ${esc(niceDate(x.day))}</div><div class="qm-t">${esc(sessionTitle(x))}</div></div></div>
     <button class="qm-b" data-q="again">${G.timer || ''}<span>Repetir hoy</span><small>Lo añade a hoy tal cual</small></button>
     <button class="qm-b" data-q="share">${G.share}<span>Compartir</span><small>Imagen para Instagram o WhatsApp</small></button>
@@ -3374,7 +3378,7 @@ function rxSummary(id) {
 function feedHtml() {
   const L = (S.feed || []).filter((x) => !S.run || RUN_TYPES.includes(x.type) || (x.type !== 'fuerza' && sesKm(x) > 0)).slice(0, 8); if (!L.length) return '';
   const when = (d) => { const n = Math.round((parseDay(iso(new Date())) - parseDay(d)) / 864e5); return n === 0 ? t$('hoy') : n === 1 ? t$('ayer') : LANG === 'en' ? n + ' days ago' : 'hace ' + n + ' días'; };
-  return `<h2>${t$('Del grupo')}</h2><div class="fd">${L.map((x) => { const t = STYPES[x.type] || STYPES.fuerza, km = sesKm(x), mn = sesMin(x);
+  return `<h2>${t$('Del grupo')}</h2><div class="fd">${L.map((x) => { const t = stOf(x), km = sesKm(x), mn = sesMin(x);
     return `<button class="fd-it rv-skip" data-act="feed-open" data-id="${x.id}" style="--c:${t.color}"><span class="fd-av">${avatarOf(x.user_id)}</span>
       <span class="fd-b"><span class="fd-w"><b>${esc(shortName(x.user_id))}</b> · ${esc(when(x.day))}</span><span class="fd-t">${esc(typeLabel(x, t))} · ${esc(runTitle?.(x) || sessionTitle(x))}</span>${rxSummary(x.id)}</span>
       <span class="fd-n">${km ? `<b>${nf1(km)}</b><small>km</small>` : mn ? `<b>${Math.round(mn)}</b><small>min</small>` : ''}</span></button>`; }).join('')}</div>`;
@@ -3490,6 +3494,12 @@ document.addEventListener('click', (e) => {
 }, true);
 
 // Corrige la carga del trineo guardada como «75 kg añadidos + peso del trineo» (sin desglose) en sesiones propias
+async function fixRace() {
+  const me = myId(); for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.id === 966 && !z.data?.race)) {
+    const data = { ...x.data, race: true, name: '5K San Silvestre' };
+    const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) { x.data = data; try { render(); } catch {} }
+  }
+}
 async function fixSled() {
   const me = myId(); for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.id === 960)) {
     const t = JSON.stringify(x.data); if (!/75 kg añadidos \+ peso del trineo|HYOX|14 lb/.test(t)) continue;
@@ -3500,7 +3510,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
