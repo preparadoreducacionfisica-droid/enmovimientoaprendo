@@ -171,7 +171,7 @@ function bests(uid) {
     if (uid && r.user_id !== uid) continue;
     const t = testById(r.test_id); if (!t) continue;
     const k = `${r.user_id}|${r.test_id}`; const cur = out.get(k);
-    if (!cur || better(t, Number(r.value), Number(cur.value))) out.set(k, r);
+    if (!cur || better(t, Number(r.value), Number(cur.value)) || (Number(r.value) === Number(cur.value) && r.day > cur.day)) out.set(k, r);
   }
   return out;
 }
@@ -884,7 +884,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 177</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 178</p>`;
 }
 
 function openSessionForm() {
@@ -1996,7 +1996,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'badge') { const b = badges().find((z) => z.id === el.dataset.b); if (b) showBadge(b, false); return; }
   if (a === 'reto-focus') { S.retoFocus = el.dataset.k; S.retoFocusUser = true; if (navigator.vibrate) navigator.vibrate(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.rth')?.classList.add('pop'); return; }
   if (a === 'split-add') openSplitForm();
-  if (a === 'rec-sp') { const r = S.records.find((x) => x.id === Number(el.dataset.id)); if (r?.splits) openSplits(r); else if (r) { if (navigator.vibrate) navigator.vibrate(5); toast('Esta carrera no tiene parciales'); } return; }
+  if (a === 'rec-sp') { const r = S.records.find((x) => x.id === Number(el.dataset.id)); if (r?.splits) openSplits(r); else if (r) { const x = [...(S.sessions || []), ...(S.fses || [])].find((z) => z.user_id === r.user_id && z.day === r.day && RUN_TYPES.includes(z.type) && z.data?.laps?.length); if (x) openSummary(x); else { if (navigator.vibrate) navigator.vibrate(5); toast('Esta carrera no tiene parciales'); } } return; }
   if (a === 'sp-view') openSplits(S.records.find((r) => r.id === Number(el.dataset.id)));
   if (a === 'cmp-swap') { [S.cmpA, S.cmpB] = [S.cmpB, S.cmpA]; render(); }
   if (a === 'reto-join') { const g = retoGroups().find((x) => x.k === el.dataset.k); if (!g) return; const r0 = g.list[0];
@@ -3608,6 +3608,12 @@ async function fixRace() {
     const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) { x.data = data; try { render(); } catch {} }
   }
 }
+async function fixRec5k() {
+  const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
+  if (S.records.some((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27')) return;
+  const { data, error } = await sb.from('records').insert({ user_id: me, test_id: t.id, value: 1093, day: '2026-12-27', note: '5K San Silvestre · Alboraya', splits: { segs: [204, 217, 224, 226, 219] } }).select().single();
+  if (!error && data) { S.records.push(data); try { render(); } catch {} }
+}
 async function fixSled() {
   const me = myId(); for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.id === 960)) {
     const t = JSON.stringify(x.data); if (!/75 kg añadidos \+ peso del trineo|HYOX|14 lb/.test(t)) continue;
@@ -3618,7 +3624,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
