@@ -397,7 +397,7 @@ function retoBanner(list, big) {
     <span class="rban-glow"></span>
     <span class="rban-ic">${ic}</span>
     <span class="rban-t"><em>${past ? 'Reto' : 'Día de reto'} · ${esc(cat)}</em><b>${esc(r.title)}</b><small class="cap1">${esc(dlabel)}${r.hora ? ` · ${esc(r.hora.slice(0, 5))}` : ''}</small></span>
-    <span class="rban-r">${past ? '' : `<b data-cds="${at}">${cdShort(at)}</b>`}<span class="rban-av">${who.slice(0, 4).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span></span>
+    <span class="rban-r">${(() => { const g0 = { day: r.day, list }, mineR = retoResults(g0).find((o) => o.uid === S.me?.id); return mineR ? `<b>${fmtVal(mineR.secs, 'time')}</b>` : past ? '' : `<b data-cds="${at}">${cdShort(at)}</b>`; })()}<span class="rban-av">${who.slice(0, 4).map((id) => `<i>${avatarOf(id)}</i>`).join('')}</span></span>
   </button>`;
 }
 function viewCal() {
@@ -884,7 +884,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 175</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 176</p>`;
 }
 
 function openSessionForm() {
@@ -2164,13 +2164,33 @@ function retoGroups() {
 }
 const RETO_C = { Running: ['#a9bde2', '#2a3a63', li('run')], Hyrox: ['#f5c76b', '#d9893a', li('kettle')], DEKA: ['#ff9c8a', '#c2412d', li('bolt')], 'Hybrid Day': ['#d3b4ff', '#7c5cd6', li('hybrid')], Otros: ['#9fe3c0', '#2f9e74', li('star')] };
 function retoCat(r) { const t = `${r.title} ${r.note || ''}`; return /hybrid|champions/i.test(t) ? 'Hybrid Day' : /hyrox/i.test(t) ? 'Hyrox' : /deka/i.test(t) ? 'DEKA' : /\d\s*k\b|km|marat|media|carrera|run|trail|san silvestre|cursa|volta/i.test(t) ? 'Running' : 'Otros'; }
+// ---------- Resultados de un reto: la marca de cada participante ese día ----------
+function retoResults(g) {
+  const ALL = [...(S.sessions || []), ...(S.fses || [])], seen = new Set();
+  return g.list.map((r) => { if (seen.has(r.user_id)) return null; seen.add(r.user_id);
+    const L = ALL.filter((x) => x.user_id === r.user_id && x.day === g.day && RUN_TYPES.includes(x.type) && x.data?.km > 0 && x.data?.secs > 0);
+    const x = L.find((z) => z.data.race) || L.find((z) => z.note && /\d\s*k|carrera|silvestre|\bmedia\b|marat/i.test(z.note)) || L.sort((a, b) => b.data.km - a.data.km)[0];
+    return x ? { uid: r.user_id, x, secs: x.data.secs, km: x.data.km } : null; }).filter(Boolean).sort((a, b) => a.secs / a.km - b.secs / b.km);
+}
+function retoGroupsPast(days = 30) {
+  const m = new Map(), today = iso(new Date()), from = addDays(today, -days);
+  (S.retos || []).filter((r) => r.day >= from && r.day <= today).forEach((r) => { const k = `${r.day}|${r.title.trim().toLowerCase()}`; if (!m.has(k)) m.set(k, { k, day: r.day, list: [] }); m.get(k).list.push(r); });
+  return [...m.values()].filter((g) => g.list.some((r) => r.user_id === S.me?.id) && (g.day < today || retoHecho(g))).sort((a, b) => b.day.localeCompare(a.day));
+}
+function retoResHtml(g, big) {
+  const R = retoResults(g), r0 = g.list[0], d = parseDay(g.day), [c1, c2, ic] = RETO_C[retoCat(r0)] || RETO_C.Otros;
+  return `<div class="rres ${big ? 'big' : ''}" style="--c1:${c1};--c2:${c2}">
+    <div class="rres-h"><span class="rres-ic">${ic}</span><div class="grow"><em>${esc(retoCat(r0))} · completado</em><b>${esc(r0.title)}</b><small class="cap1">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</small></div><span class="rres-ok">${li('star')}</span></div>
+    ${R.length ? `<div class="rres-l">${R.map((o, i) => `<button class="rres-r" data-act="open-session" data-id="${o.x.id}"><span class="rres-n">${i + 1}</span><span class="rres-av">${avatarOf(o.uid)}</span><span class="rres-nm">${o.uid === S.me?.id ? 'Tú' : esc(nameOf(o.uid))}</span><span class="rres-t"><b>${fmtVal(o.secs, 'time')}</b><small>${fmtVal(o.secs / o.km, 'time')}/km · ${o.km.toLocaleString('es-ES', { maximumFractionDigits: 2 })} km</small></span></button>`).join('')}</div>` : `<div class="rres-e">Aún no hay marcas registradas de este reto.</div>`}
+  </div>`;
+}
 function viewRetos() {
   const seg = `<div class="seg rt-seg"><button class="${S.retoSeg !== 'car' ? 'on' : ''}" data-act="reto-seg" data-k="mis">Mis retos</button><button class="${S.retoSeg === 'car' ? 'on' : ''}" data-act="reto-seg" data-k="car">Próximas carreras</button></div>`;
   if (S.retoSeg === 'car') return seg + viewCarreras();
   const G2 = retoGroups(), today = iso(new Date());
   const days = (d) => Math.round((parseDay(d) - parseDay(today)) / 864e5);
   const cd = (d) => { const n = days(d); return n === 0 ? '¡Hoy!' : n === 1 ? 'Mañana' : `En ${n} días`; };
-  const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id));
+  const mine = G2.filter((g) => g.list.some((r) => r.user_id === S.me.id) && !retoHecho(g)), others = G2.filter((g) => !g.list.some((r) => r.user_id === S.me.id) && g.day > today), done = retoGroupsPast();
   if (!S.retoFocusUser || !mine.find((g) => g.k === S.retoFocus)) S.retoFocus = mine[0]?.k;
   const hero = mine.find((g) => g.k === S.retoFocus), restMine = mine.filter((g) => g !== hero);
   const at = (g) => `${g.day}T${g.list[0].hora || '09:00'}:00`;
@@ -2182,13 +2202,14 @@ function viewRetos() {
       <div class="rth-t">${esc(r0.title)}</div>${r0.note ? `<div class="rth-n">${esc(r0.note)}</div>` : ''}
       <div class="rth-d">${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}${r0.hora ? ` · ${esc(r0.hora)}` : ''}</div>
       <div class="rt-cnt big" data-cd="${at(hero)}">${cdText(at(hero))}</div>
-      ${people(hero)}${retoLast(r0)}<button class="rt-out" data-act="reto-del" data-id="${me.id}">Desapuntarme de este reto</button></div>`; })() : `<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>Sin retos a la vista</b><span>Apunta tu próxima carrera o competición y verás la cuenta atrás.</span></div>`;
+      ${people(hero)}${retoLast(r0)}<button class="rt-out" data-act="reto-del" data-id="${me.id}">Desapuntarme de este reto</button></div>`; })() : done.length ? '' : `<div class="emp-il"><img src="icons/ema/sin-retos.webp" alt=""><b>Sin retos a la vista</b><span>Apunta tu próxima carrera o competición y verás la cuenta atrás.</span></div>`;
   const mini = (g, join) => { const r0 = g.list[0], d = parseDay(g.day), c = colors(g), n = days(g.day);
     return `<div class="rtc" style="${c.st}" ${join ? '' : `data-act="reto-focus" data-k="${esc(g.k)}"`}>
       <div class="rtc-d"><b>${d.getDate()}</b><span>${MONTHS_S[d.getMonth()]}</span></div>
       <div class="rtc-b"><b>${c.e} ${esc(r0.title)}</b><span>${r0.note ? esc(r0.note) + ' · ' : ''}${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div>
       ${join ? `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>` : `<div class="rtc-n"><b>${n}</b><span>${n === 1 ? 'día' : 'días'}</span></div>`}</div>`; };
-  return `${seg}${heroH}
+  return `${seg}${done.length && done[0].day === today ? retoResHtml(done[0], true) : ''}${heroH}
+    ${done.filter((g, i) => !(i === 0 && g.day === today)).length ? `<div class="hx-dl" style="margin:18px 2px 8px">Completados</div>${done.filter((g, i) => !(i === 0 && g.day === today)).map((g) => retoResHtml(g)).join('')}` : ''}
     ${restMine.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Después</div><div class="rtc-l">${restMine.map((g) => mini(g)).join('')}</div>` : ''}
     ${others.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Del grupo</div><div class="rtc-l">${others.map((g) => mini(g, true)).join('')}</div>` : ''}
     <button class="btn block big" data-act="reto-new" style="margin-top:16px">+ Añadir reto</button>`;
@@ -2377,7 +2398,7 @@ function retoLast(r0) {
     <span>¿Qué hiciste en tu último ${esc(lbl)}?</span><b>${fmtVal(last.value, 'time')} · ${shortDate(last.day)}${best.id !== last.id ? ` <i>· mejor ${fmtVal(best.value, 'time')}</i>` : ' <i>· tu mejor</i>'}</b>${last.splits ? '<em>⏱ Ver parciales ›</em>' : '<em>Ver historial ›</em>'}</button>`;
 }
 
-function nextRetoDays() { const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id)); if (!g) return null; return Math.max(0, Math.round((parseDay(g.day) - parseDay(iso(new Date()))) / 864e5)); }
+function nextRetoDays() { const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id) && !retoHecho(x)); if (!g) return null; return Math.max(0, Math.round((parseDay(g.day) - parseDay(iso(new Date()))) / 864e5)); }
 
 function amrapLadder(x) {
   const d = x.data || {}; let start = d.start, inc = d.inc, end = d.end;
