@@ -329,10 +329,11 @@ function homeTop(today, mon, first, items, upcoming, q, who) {
 
 // ¿Este entreno de carrera es récord en alguna distancia?
 function sesPB(x) {
-  const d = x.data || {}; if (!['rodaje', 'larga', 'fartlek'].includes(x.type) || !(d.km > 0 && d.secs > 0) || x.user_id !== S.me?.id) return null;
+  const d = x.data || {}; if (!['rodaje', 'larga', 'fartlek'].includes(x.type) || !(d.km > 0 && d.secs > 0)) return null;
+  const ALL = [...(S.sessions || []), ...(S.fses || [])];
   for (const t of S.tests || []) { const k = testKm(t); if (!k || d.km < k * 0.995 || d.km > k * 1.035) continue;
     const inR = (z) => ['rodaje', 'larga', 'fartlek'].includes(z.type) && z.user_id === x.user_id && z.data?.secs > 0 && z.data.km >= k * 0.995 && z.data.km <= k * 1.035;
-    if (S.sessions.some((z) => z.id !== x.id && inR(z) && z.data.secs / z.data.km * k < d.secs / d.km * k && z.day <= x.day)) continue;
+    if (ALL.some((z) => z.id !== x.id && inR(z) && z.data.secs / z.data.km * k < d.secs / d.km * k && z.day <= x.day)) continue;
     if (S.records.some((r) => r.user_id === x.user_id && r.test_id === t.id && r.day < x.day && Number(r.value) < d.secs)) continue;
     return t.short || t.name; }
   return null;
@@ -883,7 +884,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 172</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 174</p>`;
 }
 
 function openSessionForm() {
@@ -1126,8 +1127,8 @@ function openSummary(x, fresh) {
   const bg = sheet(`<div class="sx-hero ${LP ? 'tap' : ''}" style="--c:${t.color}" ${LP ? 'role="button" tabindex="0"' : ''}>
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day).replace(/^(\w{3})\w*,/, '$1,').replace(/ de (\w{3})\w+/, ' $1'))}</div></div>
         ${x.rpe ? `<div class="sx-rpe2" title="Esfuerzo percibido ${x.rpe}/10">${rpeBadge(x.rpe)}<span>Esfuerzo</span></div>` : ''}</div>
-      <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>${d.place ? `<div class="sx-place">${li('pin')}<span>${esc(d.place)}</span></div>` : ''}
-      <div class="sx-kpis" style="grid-template-columns:repeat(${Math.max(1, kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).length)},1fr)">${kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
+      <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>${(() => { const pbx = sesPB(x); return pbx ? `<div class="sx-pb"><span class="pb-tag">${i3('trophy')}Récord ${esc(pbx)}</span></div>` : ''; })()}${d.place ? `<div class="sx-place">${li('pin')}<span>${esc(d.place)}</span></div>` : ''}
+      <div class="sx-kpis" style="grid-template-columns:repeat(${Math.max(1, kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).length)},1fr)">${kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).map(([v, l]) => `<div><b data-v="${esc(String(v))}">${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
       ${RG0 ? `<div class="sx-tot">${groupTotals(RG0).filter((o) => !kpis.some(([, l]) => String(l).toLowerCase().includes(String(o.name).toLowerCase()))).map((o) => `<span><i class="sx-ti">${blockIcon(o.name)}</i><b>${o.unit === 'm' && o.q >= 1000 ? nf(o.q / 1000, 2) + '<small> km</small>' : o.q.toLocaleString('es-ES') + (o.unit ? `<small> ${o.unit}</small>` : '')}</b><em>${esc(o.name)}</em></span>`).join('')}</div>` : vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
       ${lapStrip}
@@ -2469,7 +2470,78 @@ async function shareCard({ kind, color = '#f5c76b', label, title, big, sub, kpis
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function clip(c, t, max) { if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; }
 function wrap(c, t, x, y, max, lh, maxLines) { const words = String(t).split(' '); let line = '', n = 0; for (const w of words) { const test = line ? line + ' ' + w : w; if (c.measureText(test).width > max && line) { c.fillText(line, x, y + n * lh); line = w; n++; if (n >= maxLines - 1) { line = words.slice(words.indexOf(w)).join(' '); break; } } else line = test; } c.fillText(clip(c, line, max), x, y + n * lh); }
-function shareFromSummary(bg, x) {
+// ---------- Tarjeta para compartir (historia 1080×1920), pensada para Instagram y WhatsApp ----------
+async function shareSession(bg, x) { const nf = (n, dec = 1) => Number(n).toLocaleString("es-ES", { maximumFractionDigits: dec });
+  const t = stOf(x), d = x.data || {}, run = ['rodaje', 'larga', 'fartlek'].includes(x.type) && d.km > 0;
+  const color = d.race || sesPB(x) ? '#f5c76b' : t.color && t.color !== '#94a3b8' ? t.color : '#f5c76b';
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const SANS = '-apple-system, "SF Pro Display", "Helvetica Neue", Inter, Arial, sans-serif', F = (w, sz) => `${w} ${sz}px ${SANS}`;
+  const fit = (txt, w, max, min, maxW) => { let sz = max; c.font = F(w, sz); while (sz > min && c.measureText(txt).width > maxW) { sz -= 4; c.font = F(w, sz); } return sz; };
+  const track = (px) => { try { c.letterSpacing = px; } catch {} };
+  // Fondo: foto oscura + viñeta + brillo de color
+  c.fillStyle = '#06070b'; c.fillRect(0, 0, W, H);
+  const bgi = await loadImg(`icons/ema/${d.race || sesPB(x) ? 'story-obsidiana' : run ? 'story-pista' : 'story-malla'}.jpg`);
+  if (bgi) { c.globalAlpha = .55; c.drawImage(bgi, 0, 0, W, H); c.globalAlpha = 1; }
+  let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(6,7,11,.55)'); g.addColorStop(.45, 'rgba(6,7,11,.35)'); g.addColorStop(1, 'rgba(6,7,11,.92)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  g = c.createRadialGradient(W * .82, 300, 30, W * .82, 300, 900); g.addColorStop(0, color + '55'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const M = 84; let y = 150;
+  // Cabecera: marca + fecha
+  drawBrandMark(c, M - 4, y - 46, 64, '#fff');
+  c.fillStyle = '#fff'; c.font = F(700, 34); c.fillText('enmovimientoaprendo', M + 76, y);
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.font = F(600, 32); c.textAlign = 'right'; c.fillText(parseDay(x.day).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''), W - M, y); c.textAlign = 'left';
+  // Atleta
+  y = 290; const p = S.profiles.find((z) => z.id === x.user_id), nm = (p?.nick || shortName(x.user_id) || '').trim();
+  const av = p?.avatar ? await loadImg(p.avatar) : null;
+  c.save(); c.beginPath(); c.arc(M + 40, y, 40, 0, Math.PI * 2); c.clip(); if (av) c.drawImage(av, M, y - 40, 80, 80); else { c.fillStyle = '#2a2a33'; c.fillRect(M, y - 40, 80, 80); c.fillStyle = color; c.font = F(800, 34); c.textAlign = 'center'; c.fillText((nm[0] || '?').toUpperCase(), M + 40, y + 12); c.textAlign = 'left'; } c.restore();
+  c.strokeStyle = color; c.lineWidth = 4; c.beginPath(); c.arc(M + 40, y, 42, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#fff'; c.font = F(700, 38); c.fillText(nm, M + 104, y - 4);
+  c.fillStyle = color; c.font = F(800, 26); track('5px'); c.fillText(typeLabel(x, t).toUpperCase(), M + 104, y + 38); track('0px');
+  // Cifra protagonista
+  const pb = sesPB(x), hero = run ? (d.race || pb ? fmtVal(d.secs, 'time') : `${nf(d.km, 2)}`) : '', heroU = run ? (d.race || pb ? '' : 'km') : '';
+  y = 420;
+  if (pb) { c.font = F(900, 30); track('4px'); const tx = `RÉCORD ${String(pb).toUpperCase()}`, tw = c.measureText(tx).width; rr(c, M, y, tw + 96, 64, 32); c.fillStyle = color; c.fill(); const tr = await loadImg('icons/ema/i36.webp'); if (tr) c.drawImage(tr, M + 14, y + 6, 52, 52); c.fillStyle = '#1a1207'; c.fillText(tx, M + 74, y + 43); track('0px'); y += 100; }
+  if (hero) { const sz = fit(hero, 900, d.race || pb ? 220 : 260, 150, W - 2 * M - (heroU ? 170 : 0)); const gg = c.createLinearGradient(0, y, 0, y + sz); gg.addColorStop(0, '#ffffff'); gg.addColorStop(1, color); c.fillStyle = gg; c.font = F(900, sz); c.fillText(hero, M - 8, y + sz * .86); if (heroU) { const hw = c.measureText(hero).width; c.fillStyle = 'rgba(255,255,255,.7)'; c.font = F(800, 80); c.fillText(heroU, M + hw + 14, y + sz * .86); } y += sz + 30; }
+  // Título y lugar
+  const title = bg?.querySelector('.sx-title')?.textContent || sessionTitle(x);
+  if (!run || d.race || d.name) { const tsz = fit(title, 900, hero ? 76 : 120, 56, W - 2 * M); c.fillStyle = '#fff'; c.font = F(900, tsz); wrap(c, title, M, y + tsz, W - 2 * M, tsz * 1.08, 2); y += tsz * (c.measureText(title).width > W - 2 * M ? 2.2 : 1.25); }
+  if (d.place) { y += 10; c.fillStyle = color; c.beginPath(); const px = M + 14, py = y + 6; c.arc(px, py, 13, Math.PI, 0); c.lineTo(px, py + 30); c.closePath(); c.fill(); c.fillStyle = '#06070b'; c.beginPath(); c.arc(px, py, 5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.8)'; c.font = F(600, 38); c.fillText(d.place, M + 44, y + 28); y += 76; }
+  y += 20;
+  // Panel de datos
+  let K = [];
+  if (run) { K = [[nf(d.km, 2), 'km', 'Distancia'], [fmtVal(d.secs / d.km, 'time'), '/km', 'Ritmo'], [fmtVal(d.secs, 'time'), '', 'Tiempo']];
+    const sp = (d.km / (d.secs / 3600)); K.push([nf(sp, 1), 'km/h', 'Velocidad']); if (d.hr) K.push([String(d.hr), 'ppm', 'FC media']); if (x.rpe) K.push([String(x.rpe), '/10', 'Esfuerzo']); }
+  else { K = [...(bg?.querySelectorAll('.sx-kpis > div') || [])].map((e) => [e.querySelector('b')?.dataset.v || e.querySelector('b')?.textContent || '', '', e.querySelector('span')?.textContent || '']).filter((k) => k[0] && !/^[—–-]$/.test(k[0].trim())); if (x.rpe) K.push([String(x.rpe), '/10', 'Esfuerzo']); }
+  K = K.slice(0, 6);
+  if (K.length) { const cols = K.length <= 4 && K.length !== 3 ? 2 : 3, rows = Math.ceil(K.length / cols), cw = (W - 2 * M) / cols, rh = 150;
+    rr(c, M - 24, y, W - 2 * M + 48, rows * rh + 40, 40); c.fillStyle = 'rgba(255,255,255,.06)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.stroke();
+    K.forEach(([v, u, l], i) => { const cx = M + (i % cols) * cw + 10, cy = y + 40 + Math.floor(i / cols) * rh;
+      c.fillStyle = 'rgba(255,255,255,.5)'; c.font = F(700, 26); track('3px'); c.fillText(String(l).toUpperCase(), cx, cy + 30); track('0px');
+      const vs = fit(String(v), 900, 76, 40, cw - 30 - (u ? c.measureText(u).width + 20 : 0)); c.fillStyle = '#fff'; c.font = F(900, vs); c.fillText(String(v), cx, cy + 104); const vw = c.measureText(String(v)).width;
+      if (u) { c.fillStyle = 'rgba(255,255,255,.6)'; c.font = F(700, 32); c.fillText(u, cx + vw + 8, cy + 104); } });
+    y += rows * rh + 80; }
+  // Parciales por km
+  const LP = run ? runLaps(x) : null;
+  if (LP && y < H - 380) { const L = LP.slice(0, 21), P = L.map((l) => l.secs / l.km), lo = Math.min(...P), hi = Math.max(...P), bw = (W - 2 * M) / L.length, ch = Math.min(320, H - 200 - y - 30);
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.font = F(700, 26); track('3px'); c.fillText('PARCIALES', M, y); track('0px'); y += 30;
+    L.forEach((l, i) => { const pv = P[i], hgt = 40 + (hi > lo ? (hi - pv) / (hi - lo) : 1) * (ch - 90), bx = M + i * bw + 8, by = y + ch - 40 - hgt;
+      rr(c, bx, by, Math.max(6, bw - 16), hgt, Math.min(14, (bw - 16) / 2)); c.fillStyle = pv === lo ? color : 'rgba(255,255,255,.22)'; c.fill();
+      c.textAlign = 'center'; if (L.length <= 10 || pv === lo || pv === hi) { c.fillStyle = pv === lo ? color : 'rgba(255,255,255,.85)'; c.font = F(800, L.length > 10 ? 24 : 28); c.fillText(paceTxt(pv), bx + (bw - 16) / 2, by - 12); }
+      if (L.length <= 12 || i % 2 === 0 || i === L.length - 1) { c.fillStyle = 'rgba(255,255,255,.45)'; c.font = F(700, 24); c.fillText(`${i + 1}`, bx + (bw - 16) / 2, y + ch - 4); } c.textAlign = 'left'; });
+    y += ch + 30; }
+  // Ejercicios (fuerza, híbrido…)
+  if (!run) { const lines = [...(bg?.querySelectorAll('.rg2-h, .ssx-r, .st, .sx-b') || [])].map((r) => r.classList.contains('rg2-h') ? { h: ((r.querySelector('.rg2-t b, b')?.textContent || '') + ' · ' + (r.querySelector('.rg2-t span')?.textContent.replace(/\s*de$/, '') || r.querySelector('.rg2-x')?.textContent || '')).replace(/ · $/, ''), n: 'h' } : ({ q: (r.querySelector('.st-q, .sx-bq b, .ssx-q')?.textContent || '').trim(), n: ((r.querySelector('.st-n > span') || r.querySelector('.st-n, .sx-bn, .ssx-n'))?.textContent || r.textContent || '').trim(), w: (r.querySelector('.st-w, .sx-bw, .ssx-w')?.textContent || '').trim() })).filter((l) => l.n);
+    const room = Math.floor((H - 420 - y) / 84);
+    if (lines.length && room > 0) { const L = lines.slice(0, room); L.forEach((l, i) => { const ly = y + 54 + i * 84; if (l.h) { c.fillStyle = color; c.font = F(800, 28); track('4px'); c.fillText(l.h.toUpperCase(), M, ly + 4); track('0px'); return; } c.fillStyle = color; c.font = F(900, 44); c.fillText(clip(c, l.q, 170), M, ly); c.fillStyle = '#fff'; c.font = F(600, 40); c.fillText(clip(c, l.n, l.w ? 560 : 720), M + 190, ly); if (l.w) { c.fillStyle = 'rgba(255,255,255,.6)'; c.font = F(700, 34); c.textAlign = 'right'; c.fillText(l.w, W - M, ly); c.textAlign = 'left'; } c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(M, ly + 26, W - 2 * M, 2); });
+      if (lines.length > L.length) { c.fillStyle = 'rgba(255,255,255,.5)'; c.font = F(600, 32); c.fillText(`+${lines.length - L.length} más`, M, y + 54 + L.length * 84); } } }
+  // Pie
+  c.fillStyle = 'rgba(255,255,255,.45)'; c.font = F(700, 26); track('8px'); c.textAlign = 'center'; c.fillText('ENTRENA · MIDE · MEJORA', W / 2, H - 120); c.textAlign = 'left'; track('0px');
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+  const file = new File([blob], `enmovimientoaprendo-${x.day}.png`, { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'EnMovimientoAprendo' }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Imagen descargada');
+}
+function shareFromSummary(bg, x) { return shareSession(bg, x);
   const t = stOf(x);
   const kpis = [...bg.querySelectorAll('.sx-kpis > div')].map((d) => [d.querySelector('b')?.textContent || '', d.querySelector('span')?.textContent || '']);
   const lines = [...bg.querySelectorAll('.ssx-r, .sx-b')].map((r) => { const k = r.closest('.ssx-g')?.querySelector('.ssx-k')?.textContent.replace('×', ''); const o = r.classList.contains('sx-b') ? { q: r.querySelector('.sx-bq b')?.textContent || '', n: r.querySelector('.sx-bn')?.textContent || '', w: r.querySelector('.sx-bw')?.textContent || '' } : { q: r.querySelector('b')?.textContent || '', n: r.querySelector('span')?.textContent || '', w: r.querySelector('em')?.textContent || '' }; if (k) o.q = `${k}×${o.q}`; return o; });

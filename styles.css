@@ -2122,3 +2122,4 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
 .hx-time { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .hx-time small { font-size: 11.5px !important; color: var(--muted); font-weight: 700; margin-top: 3px; }
 .hx-pl { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); margin-top: 2px; } .hx-pl svg { width: 12px; height: 12px; color: #f2c46d; }
+.sx-pb { margin: -6px 0 12px; } .sx-pb .pb-tag { margin-left: 0; font-size: 12px; padding: 4px 11px 4px 5px; } .sx-pb .pb-tag img { width: 18px; height: 18px; }
