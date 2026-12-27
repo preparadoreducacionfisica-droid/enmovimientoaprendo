@@ -2112,3 +2112,13 @@ body.run-mode .hr2-ic { color: #5cc8ff; background: rgba(92,200,255,.1); } body.
 .rban-r b { font-size: 15px; font-weight: 900; color: var(--r1); font-variant-numeric: tabular-nums; }
 .rban-av { display: flex; } .rban-av i { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; border: 2px solid #111; display: grid; place-items: center; background: #2a2a33; font-size: 10px; font-weight: 800; font-style: normal; color: #f2c46d; } .rban-av i + i { margin-left: -7px; } .rban-av i img { width: 100%; height: 100%; object-fit: cover; }
 .rban.big { padding: 18px 16px; margin-top: 6px; } .rban.big .rban-ic { width: 52px; height: 52px; border-radius: 15px; } .rban.big .rban-ic svg { width: 26px; height: 26px; } .rban.big .rban-t b { font-size: 19px; white-space: normal; } .rban.big .rban-r b { font-size: 18px; }
+.sx-place { display: inline-flex; align-items: center; gap: 6px; margin: -8px 0 14px; font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.68); }
+.sx-place svg { width: 15px; height: 15px; color: #f2c46d; flex: none; }
+body.run-mode .sx-place svg { color: #5cc8ff; }
+/* Tarjeta de entreno: récord y carrera */
+.hx-ses.pb { border-color: rgba(245,199,107,.45) !important; background: linear-gradient(120deg, rgba(245,199,107,.14), rgba(255,255,255,.02) 55%) !important; box-shadow: 0 8px 26px rgba(217,137,58,.18); }
+.pb-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px 2px 4px; border-radius: 999px; background: linear-gradient(160deg, #f8d58a, #d9963f); color: #1a1207; font-size: 10px; font-weight: 900; letter-spacing: .04em; text-transform: none; vertical-align: 1px; }
+.pb-tag img { width: 14px; height: 14px; }
+.hx-time { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.hx-time small { font-size: 11.5px !important; color: var(--muted); font-weight: 700; margin-top: 3px; }
+.hx-pl { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); margin-top: 2px; } .hx-pl svg { width: 12px; height: 12px; color: #f2c46d; }
