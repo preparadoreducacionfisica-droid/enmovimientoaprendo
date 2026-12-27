@@ -883,7 +883,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 171</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 172</p>`;
 }
 
 function openSessionForm() {
@@ -2563,10 +2563,13 @@ function streakDays() {
   const days = new Set((S.sessions || []).map((x) => x.day)); let d = iso(new Date()); if (!days.has(d)) d = addDays(d, -1); let n = 0;
   while (days.has(d)) { n++; d = addDays(d, -1); } return n;
 }
+// Un reto ya está hecho si es hoy (o antes) y ya has registrado una carrera ese día, o si empezó hace más de 4 h
+function retoHecho(g) { const r = g.list[0], at = new Date(`${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`);
+  return (g.day <= iso(new Date()) && S.sessions.some((x) => x.user_id === S.me?.id && x.day === g.day && (x.data?.race || RUN_TYPES.includes(x.type)))) || Date.now() - at > 4 * 36e5; }
 function hoyChips() {
   const out = [];
   { const fc = friendChip(); if (fc) out.push(fc); }
-  const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id));
+  const g = retoGroups().find((x) => x.list.some((r) => r.user_id === S.me?.id) && !retoHecho(x));
   if (g) { const r = g.list[0]; const at = `${g.day}T${(r.hora || '09:00').slice(0, 5)}:00`; out.push(`<button class="hc hc-reto" data-tab="retos">${li('target')}${esc(r.title)} · <b class="cd-live" data-cds="${at}">${cdShort(at)}</b></button>`); }
   return out.length ? `<div class="hcs">${out.join('')}</div>` : '';
 }
