@@ -366,12 +366,14 @@ function newPlanBlock(today) {
 function todoBlock(today) {
   const L = (S.todos || []).filter((t) => t.day === today || (t.day < today && !t.done));
   const next = (S.todos || []).filter((t) => t.day > today && !t.done).sort((a, b) => a.day.localeCompare(b.day));
+  const nod = (S.todos || []).filter((t) => !t.day && !t.done);
   const tom = addDays(today, 1), dl = (d) => (d === tom ? 'Mañana' : parseDay(d).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }));
   const done = L.filter((t) => t.done).length;
   return `<div class="td"><div class="td-h"><b>Mis tareas de hoy</b>${L.length ? `<span>${done}/${L.length}</span>` : ''}</div>
     ${L.length ? `<div class="td-bar"><i style="width:${(done / L.length) * 100}%"></i></div>` : ''}
     ${L.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}${t.day < today ? '<em>de antes</em>' : ''}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}
     ${next.length ? `<div class="td-nx"><div class="td-nh">Próximas</div>${next.slice(0, 6).map((t) => `<div class="td-r td-f" data-sw="todo" data-id="${t.id}"><span class="td-dl cap1">${dl(t.day)}</span><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''}
+    ${nod.length ? `<div class="td-nx"><div class="td-nh">Pendientes</div>${nod.map((t) => `<div class="td-r" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha"></button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''}
     <form class="td-add" data-form="todo"><input id="td-in" placeholder="Añadir tarea…" maxlength="120" autocomplete="off"><button type="submit" aria-label="Añadir">${ms('plus')}</button></form></div>`;
 }
 
@@ -895,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 179</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 180</p>`;
 }
 
 function openSessionForm() {
@@ -1996,7 +1998,7 @@ $app.addEventListener('click', async (e) => {
   if (a === 'mo') { const d = parseDay(S.monthRef); d.setMonth(d.getMonth() + Number(el.dataset.n)); S.monthRef = iso(d); render(); }
   if (a === 'new-record') openRecordForm();
   if (a === 'np-see' || a === 'np-ok') { const mx = Math.max(0, ...S.plan.map((i) => i.id)); try { localStorage.setItem('ema-seen-plan-' + S.me.id, String(mx)); } catch {} if (a === 'np-see') S.tab = 'cal'; render(); window.scrollTo(0, 0); return; }
-  if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { if (t.day < iso(new Date())) t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
+  if (a === 'todo-t') { const t = S.todos.find((z) => z.id === Number(el.dataset.id)); if (!t) return; t.done = !t.done; if (t.done) { if (!t.day || t.day < iso(new Date())) t.day = iso(new Date()); if (navigator.vibrate) navigator.vibrate(12); }
     render(); const { error } = await sb.from('todos').update({ done: t.done, day: t.day }).eq('id', t.id); if (error) { t.done = !t.done; render(); toast('No se pudo guardar'); }
     else { const td = iso(new Date()), L = S.todos.filter((z) => z.day === td || (z.day < td && !z.done)); if (t.done && L.length && L.every((z) => z.done)) { toast('Día redondo: todo hecho'); confetti({ count: 90, power: .8 }); haptic(30); } else if (t.done) { const r = document.querySelector(`[data-sw="todo"][data-id="${t.id}"]`); r?.classList.add('just'); } } }
   if (a === 'todo-d') deleteTodo(Number(el.dataset.id));
