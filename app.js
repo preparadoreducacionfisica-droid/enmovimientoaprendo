@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 181</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 182</p>`;
 }
 
 function openSessionForm() {
@@ -3631,8 +3631,8 @@ async function addRemoParejas() {
   if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-29' && x.data?.name === NAME)) return;
   try { if (localStorage.getItem('ema-add-remo-0b')) return; localStorage.setItem('ema-add-remo-0b', '1'); } catch {}
   const data = { name: NAME, title: NAME, blocks: [], rounds: 1, parts: [
-    { type: 'hibrido', note: 'Mientras uno rema 300 m, el otro hace las sentadillas y las zancadas; luego se cambian. 10 rondas, +1 repetición por ronda (de 11 a 20).', data: { label: 'For time · 6.000 m remo en pareja', blocks: ['3000 m remo (10 × 300 m)', '155 sentadillas profundas con saco 20 kg (de 11 a 20)', '155 zancadas con saco 20 kg (de 11 a 20)'], rounds: 1 } },
-    { type: 'hibrido', note: 'Mientras yo remo 600 m, el otro hace 20 burpees; luego él rema 400 m y yo hago 20 burpees. 4 rondas.', data: { label: 'For time · 4.000 m remo en pareja', blocks: ['2400 m remo (4 × 600 m)', '80 burpees (4 × 20)'], rounds: 1 } },
+    { type: 'hibrido', note: '10 rondas de 300 m remo; mientras uno rema, el otro hace sentadillas y zancadas, +1 repetición por ronda (de 11 a 20).', data: { label: 'For time · 6.000 m remo en pareja', blocks: ['3000 m remo', '155 sentadillas profundas con saco 20 kg', '155 zancadas con saco 20 kg'], rounds: 1 } },
+    { type: 'hibrido', note: '4 rondas: yo 600 m remo mientras el otro hace 20 burpees; él 400 m mientras yo hago 20 burpees.', data: { label: 'For time · 4.000 m remo en pareja', blocks: ['2400 m remo', '80 burpees'], rounds: 1 } },
   ] };
   const note = 'Segunda sesión del día, en pareja. Bloque 1: 6.000 m de remo entre los dos; mientras uno rema 300 m, el otro hace sentadillas profundas con saco de 20 kg y zancadas, subiendo una repetición por ronda (yo de 11 a 20). Descanso. Bloque 2: 4.000 m de remo; yo remaba 600 m mientras el otro hacía 20 burpees, y él 400 m mientras yo hacía 20 burpees.';
   const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2026-12-29', type: 'hibrido', data, rpe: null, note }).select().single();
