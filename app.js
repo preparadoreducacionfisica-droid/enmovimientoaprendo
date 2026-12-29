@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 180</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 181</p>`;
 }
 
 function openSessionForm() {
@@ -3626,6 +3626,18 @@ async function fixEsther5k() {
   const r = S.records.find((z) => z.id === 107 && z.user_id === me && Math.abs(Number(z.value) - 1160.4) < 0.5); if (!r) return;
   const { error } = await sb.from('records').update({ value: 1174, note: 'San Silvestre Alboraya' }).eq('id', 107).eq('user_id', me); if (!error) { r.value = 1174; try { render(); } catch {} }
 }
+async function addRemoParejas() {
+  const me = myId(); if (me !== ERG_ME) return; const NAME = 'Remo por parejas 6K + 4K';
+  if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-29' && x.data?.name === NAME)) return;
+  try { if (localStorage.getItem('ema-add-remo-0b')) return; localStorage.setItem('ema-add-remo-0b', '1'); } catch {}
+  const data = { name: NAME, title: NAME, blocks: [], rounds: 1, parts: [
+    { type: 'hibrido', note: 'Mientras uno rema 300 m, el otro hace las sentadillas y las zancadas; luego se cambian. 10 rondas, +1 repetición por ronda (de 11 a 20).', data: { label: 'For time · 6.000 m remo en pareja', blocks: ['3000 m remo (10 × 300 m)', '155 sentadillas profundas con saco 20 kg (de 11 a 20)', '155 zancadas con saco 20 kg (de 11 a 20)'], rounds: 1 } },
+    { type: 'hibrido', note: 'Mientras yo remo 600 m, el otro hace 20 burpees; luego él rema 400 m y yo hago 20 burpees. 4 rondas.', data: { label: 'For time · 4.000 m remo en pareja', blocks: ['2400 m remo (4 × 600 m)', '80 burpees (4 × 20)'], rounds: 1 } },
+  ] };
+  const note = 'Segunda sesión del día, en pareja. Bloque 1: 6.000 m de remo entre los dos; mientras uno rema 300 m, el otro hace sentadillas profundas con saco de 20 kg y zancadas, subiendo una repetición por ronda (yo de 11 a 20). Descanso. Bloque 2: 4.000 m de remo; yo remaba 600 m mientras el otro hacía 20 burpees, y él 400 m mientras yo hacía 20 burpees.';
+  const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2026-12-29', type: 'hibrido', data, rpe: null, note }).select().single();
+  if (!error && row) { S.sessions.push(row); try { render(); } catch {} } else { try { localStorage.removeItem('ema-add-remo-0b'); } catch {} }
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
   const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
@@ -3643,7 +3655,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await addRemoParejas(); } catch {} try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
