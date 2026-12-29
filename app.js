@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 182</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 183</p>`;
 }
 
 function openSessionForm() {
@@ -3638,6 +3638,24 @@ async function addRemoParejas() {
   const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2026-12-29', type: 'hibrido', data, rpe: null, note }).select().single();
   if (!error && row) { S.sessions.push(row); try { render(); } catch {} } else { try { localStorage.removeItem('ema-add-remo-0b'); } catch {} }
 }
+// Entreno compartido: Quique lo apuntó por Esther; a ella se le pregunta si lo quiere en sus entrenos
+function offerRemoEsther() {
+  const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return; const NAME = 'Remo por parejas 6K + 4K';
+  if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-29' && x.data?.name === NAME)) return;
+  try { if (localStorage.getItem('ema-offer-remo')) return; } catch {}
+  const d = document.createElement('div'); d.id = 'pushinv';
+  d.innerHTML = `<div class="pi-t"><b>Quique ha apuntado el entreno que hicisteis juntos el martes 29</b><span>Remo por parejas 6K + 4K · tu parte: 3.000 m remo, 110 sentadillas y 110 zancadas con saco 20 kg; luego 1.600 m remo y 80 burpees.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Añadir a mis entrenos</button></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const close = () => { try { localStorage.setItem('ema-offer-remo', '1'); } catch {} d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
+  d.querySelector('.pi-no').onclick = close;
+  d.querySelector('.pi-si').onclick = async () => { close();
+    const data = { name: NAME, title: NAME, blocks: [], rounds: 1, parts: [
+      { type: 'hibrido', note: '10 rondas de 300 m remo; mientras una rema, el otro hace sentadillas y zancadas (11 por ronda).', data: { label: 'For time · 6.000 m remo en pareja', blocks: ['3000 m remo', '110 sentadillas profundas con saco 20 kg', '110 zancadas con saco 20 kg'], rounds: 1 } },
+      { type: 'hibrido', note: '4 rondas: 400 m remo mientras el otro hace 20 burpees; él 600 m mientras tú haces 20 burpees.', data: { label: 'For time · 4.000 m remo en pareja', blocks: ['1600 m remo', '80 burpees'], rounds: 1 } } ] };
+    const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2026-12-29', type: 'hibrido', data, rpe: null, note: 'En pareja con Quique. Bloque 1: 6.000 m de remo entre los dos, con sentadillas profundas y zancadas con saco de 20 kg mientras el otro rema. Bloque 2: 4.000 m de remo, con burpees mientras el otro rema.' }).select().single();
+    if (!error && row) { S.sessions.push(row); render(); toast('Entreno añadido'); } else toast('No se pudo añadir');
+  };
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
   const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
@@ -3655,7 +3673,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await addRemoParejas(); } catch {} try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await addRemoParejas(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
