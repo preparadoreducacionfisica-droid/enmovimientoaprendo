@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 183</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 184</p>`;
 }
 
 function openSessionForm() {
@@ -3639,10 +3639,16 @@ async function addRemoParejas() {
   if (!error && row) { S.sessions.push(row); try { render(); } catch {} } else { try { localStorage.removeItem('ema-add-remo-0b'); } catch {} }
 }
 // Entreno compartido: Quique lo apuntó por Esther; a ella se le pregunta si lo quiere en sus entrenos
+async function dedupeRemo() {
+  const me = myId(), L = S.sessions.filter((x) => x.user_id === me && x.day === '2026-12-29' && x.data?.name === 'Remo por parejas 6K + 4K').sort((a, b) => a.id - b.id);
+  for (const x of L.slice(1)) { const { error } = await sb.from('sessions').delete().eq('id', x.id).eq('user_id', me); if (!error) S.sessions = S.sessions.filter((z) => z.id !== x.id); }
+  if (L.length > 1) { try { render(); } catch {} }
+}
 function offerRemoEsther() {
   const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return; const NAME = 'Remo por parejas 6K + 4K';
   if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-29' && x.data?.name === NAME)) return;
-  try { if (localStorage.getItem('ema-offer-remo')) return; } catch {}
+  try { if (localStorage.getItem('ema-offer-remo')) return; localStorage.setItem('ema-offer-remo', '1'); } catch {}
+  if (document.querySelector('#pushinv')) return;
   const d = document.createElement('div'); d.id = 'pushinv';
   d.innerHTML = `<div class="pi-t"><b>Quique ha apuntado el entreno que hicisteis juntos el martes 29</b><span>Remo por parejas 6K + 4K · tu parte: 3.000 m remo, 110 sentadillas y 110 zancadas con saco 20 kg; luego 1.600 m remo y 80 burpees.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Añadir a mis entrenos</button></div>`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
@@ -3673,7 +3679,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await addRemoParejas(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
