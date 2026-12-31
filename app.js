@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 188</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 189</p>`;
 }
 
 function openSessionForm() {
@@ -3699,27 +3699,27 @@ async function syncRaceRecords() {
   }
 }
 // Circuit 2027: Quique se apunta (lo pidió él); a Esther se le propone
-const CIRCUIT27 = [['2027-01-17', 'XXVIII Carrera Popular Galápagos 3F'], ['2027-01-31', 'XII Carrera Never Stop Running · Nunca te rindas'], ['2027-02-14', 'VIII Volta a Peu Runners Ciutat de València'], ['2027-04-10', 'VIII Volta a Peu per la Discapacitat']];
+const CIRCUIT27 = [['2027-01-17', 'XXVIII Carrera Popular Galápagos 3F'], ['2027-01-31', 'XII Carrera Never Stop Running · Nunca te rindas'], ['2027-02-14', 'VIII Volta a Peu Runners Ciutat de València'], ['2027-04-10', 'VIII Volta a Peu per la Discapacitat'], ['2027-05-09', 'XII Carrera José Antonio Redolat'], ['2027-05-30', 'IX Carrera Marta Fernández de Castro'], ['2027-09-19', 'XLIX Volta a Peu als Barris de Sant Marcel·lí i Sant Isidre'], ['2027-10-03', 'XVII Volta a Peu de les Falles']];
 async function joinCircuit(me) {
   let n = 0; for (const [day, title] of CIRCUIT27) {
     if (S.retos.some((r) => r.user_id === me && r.day === day && r.title.trim().toLowerCase() === title.toLowerCase())) continue;
-    const { data, error } = await sb.from('retos').insert({ user_id: me, day, hora: null, title, note: 'Circuit 2027' }).select().single();
+    const { data, error } = await sb.from('retos').insert({ user_id: me, day, hora: null, title, note: 'Circuit Caixa Popular Ciutat de València 2027' }).select().single();
     if (!error && data) { S.retos.push(data); n++; }
   }
   if (n) { try { render(); } catch {} } return n;
 }
 async function circuitQuique() {
   const me = myId(); if (me !== ERG_ME) return;
-  try { if (localStorage.getItem('ema-circuit27')) return; localStorage.setItem('ema-circuit27', '1'); } catch {}
+  try { if (localStorage.getItem('ema-circuit27b')) return; localStorage.setItem('ema-circuit27b', '1'); } catch {}
   await joinCircuit(me);
 }
 function circuitEsther() {
   const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return;
   if (CIRCUIT27.every(([day, title]) => S.retos.some((r) => r.user_id === me && r.day === day && r.title.toLowerCase() === title.toLowerCase()))) return;
   if (document.querySelector('#pushinv')) return;
-  try { if (localStorage.getItem('ema-offer-circuit27')) return; localStorage.setItem('ema-offer-circuit27', '1'); } catch {}
+  try { if (localStorage.getItem('ema-offer-circuit27b')) return; localStorage.setItem('ema-offer-circuit27b', '1'); } catch {}
   const d = document.createElement('div'); d.id = 'pushinv';
-  d.innerHTML = `<div class="pi-t"><b>Quique te propone las carreras del Circuit 2027</b><span>17 ene · Galápagos 3F — 31 ene · Never Stop Running — 14 feb · Volta a Peu Runners Ciutat de València — 10 abr · Volta a Peu per la Discapacitat. Se apuntan en tus retos de la app.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Apuntarme</button></div>`;
+  d.innerHTML = `<div class="pi-t"><b>Quique te propone las carreras del Circuit Ciutat de València 2027</b><span>${CIRCUIT27.length} carreras, del 17 de enero (Galápagos 3F) al 3 de octubre (Volta a Peu de les Falles). Se apuntan en tus retos de la app.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Apuntarme</button></div>`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
   const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
   d.querySelector('.pi-no').onclick = close;
