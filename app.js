@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 189</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 190</p>`;
 }
 
 function openSessionForm() {
@@ -3714,7 +3714,7 @@ async function circuitQuique() {
   await joinCircuit(me);
 }
 function circuitEsther() {
-  const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return;
+  const me = myId(); if (!['0a1dc99a-ea0c-4e98-9094-59ee20bf815a', '9704b253-dc20-475e-bbde-c89210a1d942'].includes(me)) return;
   if (CIRCUIT27.every(([day, title]) => S.retos.some((r) => r.user_id === me && r.day === day && r.title.toLowerCase() === title.toLowerCase()))) return;
   if (document.querySelector('#pushinv')) return;
   try { if (localStorage.getItem('ema-offer-circuit27b')) return; localStorage.setItem('ema-offer-circuit27b', '1'); } catch {}
@@ -3723,7 +3723,7 @@ function circuitEsther() {
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
   const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
   d.querySelector('.pi-no').onclick = close;
-  d.querySelector('.pi-si').onclick = async () => { close(); const n = await joinCircuit(me); toast(n ? `Apuntada a ${n} carreras` : 'Ya estabas apuntada'); };
+  d.querySelector('.pi-si').onclick = async () => { close(); const n = await joinCircuit(me); toast(n ? `${n} carreras añadidas a tus retos` : 'Ya las tenías todas'); };
 }
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
