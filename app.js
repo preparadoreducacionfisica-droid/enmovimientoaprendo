@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 187</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 188</p>`;
 }
 
 function openSessionForm() {
@@ -3698,6 +3698,33 @@ async function syncRaceRecords() {
     if (!error && data) { S.records.push(data); mergeAliasTests(); try { render(); } catch {} }
   }
 }
+// Circuit 2027: Quique se apunta (lo pidió él); a Esther se le propone
+const CIRCUIT27 = [['2027-01-17', 'XXVIII Carrera Popular Galápagos 3F'], ['2027-01-31', 'XII Carrera Never Stop Running · Nunca te rindas'], ['2027-02-14', 'VIII Volta a Peu Runners Ciutat de València'], ['2027-04-10', 'VIII Volta a Peu per la Discapacitat']];
+async function joinCircuit(me) {
+  let n = 0; for (const [day, title] of CIRCUIT27) {
+    if (S.retos.some((r) => r.user_id === me && r.day === day && r.title.trim().toLowerCase() === title.toLowerCase())) continue;
+    const { data, error } = await sb.from('retos').insert({ user_id: me, day, hora: null, title, note: 'Circuit 2027' }).select().single();
+    if (!error && data) { S.retos.push(data); n++; }
+  }
+  if (n) { try { render(); } catch {} } return n;
+}
+async function circuitQuique() {
+  const me = myId(); if (me !== ERG_ME) return;
+  try { if (localStorage.getItem('ema-circuit27')) return; localStorage.setItem('ema-circuit27', '1'); } catch {}
+  await joinCircuit(me);
+}
+function circuitEsther() {
+  const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return;
+  if (CIRCUIT27.every(([day, title]) => S.retos.some((r) => r.user_id === me && r.day === day && r.title.toLowerCase() === title.toLowerCase()))) return;
+  if (document.querySelector('#pushinv')) return;
+  try { if (localStorage.getItem('ema-offer-circuit27')) return; localStorage.setItem('ema-offer-circuit27', '1'); } catch {}
+  const d = document.createElement('div'); d.id = 'pushinv';
+  d.innerHTML = `<div class="pi-t"><b>Quique te propone las carreras del Circuit 2027</b><span>17 ene · Galápagos 3F — 31 ene · Never Stop Running — 14 feb · Volta a Peu Runners Ciutat de València — 10 abr · Volta a Peu per la Discapacitat. Se apuntan en tus retos de la app.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Apuntarme</button></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
+  d.querySelector('.pi-no').onclick = close;
+  d.querySelector('.pi-si').onclick = async () => { close(); const n = await joinCircuit(me); toast(n ? `Apuntada a ${n} carreras` : 'Ya estabas apuntada'); };
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
   const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
@@ -3715,7 +3742,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
