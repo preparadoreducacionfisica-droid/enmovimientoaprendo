@@ -3647,8 +3647,8 @@ async function dedupeRemo() {
 function offerRomaEsther() {
   const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return;
   if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-31' && x.data?.name === '10K Roma')) return;
-  try { if (localStorage.getItem('ema-offer-roma')) return; localStorage.setItem('ema-offer-roma', '1'); } catch {}
   if (document.querySelector('#pushinv')) return;
+  try { if (localStorage.getItem('ema-offer-roma')) return; localStorage.setItem('ema-offer-roma', '1'); } catch {}
   const d = document.createElement('div'); d.id = 'pushinv';
   d.innerHTML = `<div class="pi-t"><b>Quique ha apuntado tu 10K de Roma de hoy</b><span>10,06 km en 41:40 · 4:09/km · ↑ 103 m de desnivel + · 180 ppm, con tus parciales por km.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Añadir a mis entrenos</button></div>`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
