@@ -2141,3 +2141,7 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
 .rres:not(.big) { padding: 13px; } .rres:not(.big) .rres-h b { font-size: 16px; }
 .rres-r .fd-rx { display: none !important; }
 .rres-r { padding: 8px 12px; } .rres-l { gap: 5px; }
+.sx-place { flex-wrap: wrap; row-gap: 4px; }
+.sx-elev { margin-left: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(92,200,255,.12); border: 1px solid rgba(92,200,255,.3); color: rgba(255,255,255,.75); font-size: 12.5px; }
+.sx-elev b { color: #8fdcff; font-weight: 900; }
+.hx-el { margin-left: 8px; color: #8fdcff; font-weight: 800; }

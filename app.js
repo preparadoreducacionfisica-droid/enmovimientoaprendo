@@ -352,7 +352,7 @@ function sesPB(x) {
 function sesMini(x) { const t = stOf(x), f = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 }), d = x.data || {};
   const pb = sesPB(x), pro = (pb || d.race) && d.km > 0 && d.secs > 0;
   const right = pro ? `<b class="hx-time">${fmtVal(d.secs, 'time')}<small>${pace(d.secs, d.km)}</small></b>` : sesKm(x) ? `<b>${f(sesKm(x))}<small> km</small></b>` : sesMin(x) ? `<b>${Math.round(sesMin(x))}<small> min</small></b>` : '';
-  return `<div class="hx-ses${pb ? ' pb' : ''}" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}${pb ? `<span class="pb-tag">${i3('trophy')}Récord ${esc(pb)}</span>` : ''}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div>${d.place ? `<div class="hx-pl">${li('pin')}${esc(d.place)}</div>` : ''}</div>${right}</div>`; }
+  return `<div class="hx-ses${pb ? ' pb' : ''}" data-act="open-session" data-sw="ses" data-id="${x.id}" style="--c:${t.color}"><span class="hx-si">${t.icon}</span><div class="grow" style="min-width:0"><div class="hx-st">${esc(typeLabel(x, t))}${pb ? `<span class="pb-tag">${i3('trophy')}Récord ${esc(pb)}</span>` : ''}</div><div class="hx-sn">${esc(runTitle(x) || sessionTitle(x))}</div>${d.place || d.elev ? `<div class="hx-pl">${d.place ? `${li('pin')}${esc(d.place)}` : ''}${d.elev ? `<b class="hx-el">↑ ${d.elev} m D+</b>` : ''}</div>` : ''}</div>${right}</div>`; }
 
 function newPlanBlock(today) {
   let seen = 0; try { seen = Number(localStorage.getItem('ema-seen-plan-' + S.me.id) || 0); } catch {}
@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 184</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 185</p>`;
 }
 
 function openSessionForm() {
@@ -1140,7 +1140,7 @@ function openSummary(x, fresh) {
   const bg = sheet(`<div class="sx-hero ${LP ? 'tap' : ''}" style="--c:${t.color}" ${LP ? 'role="button" tabindex="0"' : ''}>
       <div class="sx-top"><span class="s3d-ic sx-ic">${t.icon}</span><div class="grow"><div class="sx-type">${esc(x.type === 'fuerza' && supersets(d.title) ? 'Fuerza' : t.label)}</div><div class="sx-date">${fresh ? '¡Registrado!' : esc(niceDate(x.day).replace(/^(\w{3})\w*,/, '$1,').replace(/ de (\w{3})\w+/, ' $1'))}</div></div>
         ${x.rpe ? `<div class="sx-rpe2" title="Esfuerzo percibido ${x.rpe}/10">${rpeBadge(x.rpe)}<span>Esfuerzo</span></div>` : ''}</div>
-      <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>${(() => { const pbx = sesPB(x); return pbx ? `<div class="sx-pb"><span class="pb-tag">${i3('trophy')}Récord ${esc(pbx)}</span></div>` : ''; })()}${d.place ? `<div class="sx-place">${li('pin')}<span>${esc(d.place)}</span></div>` : ''}
+      <div class="sx-title${String(head).length > 11 && !/^\d/.test(head) ? " sm" : ""}">${esc(head)}</div>${(() => { const pbx = sesPB(x); return pbx ? `<div class="sx-pb"><span class="pb-tag">${i3('trophy')}Récord ${esc(pbx)}</span></div>` : ''; })()}${d.place || d.elev ? `<div class="sx-place">${d.place ? `${li('pin')}<span>${esc(d.place)}</span>` : ''}${d.elev ? `<span class="sx-elev"><b>↑ ${d.elev} m</b> desnivel +${d.elevDown ? ` · ↓ ${d.elevDown} m` : ''}</span>` : ''}</div>` : ''}
       <div class="sx-kpis" style="grid-template-columns:repeat(${Math.max(1, kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).length)},1fr)">${kpis.filter(([v]) => !/^[—–-]?$/.test(String(v).trim())).map(([v, l]) => `<div><b data-v="${esc(String(v))}">${esc(String(v))}</b><span>${esc(String(v) === '1' ? ({ rondas: 'ronda', bloques: 'bloque', superseries: 'superserie', series: 'serie', sesiones: 'sesión' }[l] || l) : l)}</span></div>`).join('')}</div>
       ${RG0 ? `<div class="sx-tot">${groupTotals(RG0).filter((o) => !kpis.some(([, l]) => String(l).toLowerCase().includes(String(o.name).toLowerCase()))).map((o) => `<span><i class="sx-ti">${blockIcon(o.name)}</i><b>${o.unit === 'm' && o.q >= 1000 ? nf(o.q / 1000, 2) + '<small> km</small>' : o.q.toLocaleString('es-ES') + (o.unit ? `<small> ${o.unit}</small>` : '')}</b><em>${esc(o.name)}</em></span>`).join('')}</div>` : vol || reps ? `<div class="sx-vol">En total: ${vol ? `<b>${vol >= 1000 ? nf(vol / 1000, 2) + ' km' : vol + ' m'}</b> ${sesKm(x) > 0 && Math.abs(sesKm(x) * 1000 - vol) < 1 ? ' corriendo' : ` de distancia${sesKm(x) > 0 ? ` (${nf(sesKm(x), 1)} km corriendo)` : ''}`}` : ''}${vol && reps ? ' · ' : ''}${reps ? `<b>${reps} reps</b>` : ''}</div>` : ''}
       ${extra}
@@ -2544,7 +2544,7 @@ async function shareSession(bg, x) { const nf = (n, dec = 1) => Number(n).toLoca
   // Panel de datos
   let K = [];
   if (run) { K = [[nf(d.km, 2), 'km', 'Distancia'], [fmtVal(d.secs / d.km, 'time'), '/km', 'Ritmo'], [fmtVal(d.secs, 'time'), '', 'Tiempo']];
-    const sp = (d.km / (d.secs / 3600)); K.push([nf(sp, 1), 'km/h', 'Velocidad']); if (d.hr) K.push([String(d.hr), 'ppm', 'FC media']); if (x.rpe) K.push([String(x.rpe), '/10', 'Esfuerzo']); }
+    const sp = (d.km / (d.secs / 3600)); if (d.elev) K.push([String(d.elev), 'm', 'Desnivel +']); else K.push([nf(sp, 1), 'km/h', 'Velocidad']); if (d.hr) K.push([String(d.hr), 'ppm', 'FC media']); if (x.rpe) K.push([String(x.rpe), '/10', 'Esfuerzo']); }
   else { K = [...(bg?.querySelectorAll('.sx-kpis > div') || [])].map((e) => [e.querySelector('b')?.dataset.v || e.querySelector('b')?.textContent || '', '', e.querySelector('span')?.textContent || '']).filter((k) => k[0] && !/^[—–-]$/.test(k[0].trim())); if (x.rpe) K.push([String(x.rpe), '/10', 'Esfuerzo']); }
   K = K.slice(0, 6);
   if (K.length) { const cols = K.length <= 4 && K.length !== 3 ? 2 : 3, rows = Math.ceil(K.length / cols), cw = (W - 2 * M) / cols, rh = 150;
@@ -3662,6 +3662,12 @@ function offerRemoEsther() {
     if (!error && row) { S.sessions.push(row); render(); toast('Entreno añadido'); } else toast('No se pudo añadir');
   };
 }
+async function fixRoma() {
+  const me = myId(); for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.id === 996 && !z.data?.elev)) {
+    const data = { ...x.data, race: true, name: '10K Roma', place: 'Roma, Italia', elev: 113, elevDown: 189 };
+    const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) { x.data = data; try { render(); } catch {} }
+  }
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
   const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
@@ -3679,7 +3685,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
