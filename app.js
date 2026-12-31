@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 185</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 186</p>`;
 }
 
 function openSessionForm() {
@@ -3644,6 +3644,24 @@ async function dedupeRemo() {
   for (const x of L.slice(1)) { const { error } = await sb.from('sessions').delete().eq('id', x.id).eq('user_id', me); if (!error) S.sessions = S.sessions.filter((z) => z.id !== x.id); }
   if (L.length > 1) { try { render(); } catch {} }
 }
+function offerRomaEsther() {
+  const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return;
+  if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-31' && x.data?.name === '10K Roma')) return;
+  try { if (localStorage.getItem('ema-offer-roma')) return; localStorage.setItem('ema-offer-roma', '1'); } catch {}
+  if (document.querySelector('#pushinv')) return;
+  const d = document.createElement('div'); d.id = 'pushinv';
+  d.innerHTML = `<div class="pi-t"><b>Quique ha apuntado tu 10K de Roma de hoy</b><span>10,06 km en 41:40 · 4:09/km · ↑ 103 m de desnivel + · 180 ppm, con tus parciales por km.</span></div><div class="pi-b"><button class="pi-no">No, gracias</button><button class="pi-si">Añadir a mis entrenos</button></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
+  d.querySelector('.pi-no').onclick = close;
+  d.querySelector('.pi-si').onclick = async () => { close();
+    const P = [[248, 167], [238, 176], [241, 179], [242, 181], [283, 181], [256, 183], [241, 178], [259, 182], [246, 184], [234, 187]];
+    const laps = [...P.map(([secs, hr]) => ({ km: 1, secs, hr })), { km: 0.06, secs: 12, hr: 187 }];
+    const data = { km: 10.06, secs: 2500, min: 42, hr: 180, laps, race: true, name: '10K Roma', place: 'Roma, Italia', elev: 103 };
+    const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2026-12-31', type: 'rodaje', data, rpe: null, note: 'We Run Rome 10K' }).select().single();
+    if (!error && row) { S.sessions.push(row); render(); toast('Carrera añadida'); } else toast('No se pudo añadir');
+  };
+}
 function offerRemoEsther() {
   const me = myId(); if (me !== '0a1dc99a-ea0c-4e98-9094-59ee20bf815a') return; const NAME = 'Remo por parejas 6K + 4K';
   if (S.sessions.some((x) => x.user_id === me && x.day === '2026-12-29' && x.data?.name === NAME)) return;
@@ -3685,7 +3703,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
