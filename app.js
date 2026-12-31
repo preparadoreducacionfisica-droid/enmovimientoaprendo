@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 186</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 187</p>`;
 }
 
 function openSessionForm() {
@@ -3686,6 +3686,18 @@ async function fixRoma() {
     const { error } = await sb.from('sessions').update({ data }).eq('id', x.id).eq('user_id', me); if (!error) { x.data = data; try { render(); } catch {} }
   }
 }
+// Cada carrera (race) cuenta como marca en su distancia: si falta el registro, se crea con sus parciales
+async function syncRaceRecords() {
+  const me = myId();
+  for (const x of (S.sessions || []).filter((z) => z.user_id === me && z.data?.race && z.data.km > 0 && z.data.secs > 0)) {
+    const d = x.data, t = (S.tests || []).find((t) => t.kind === 'time' && testKm(t) && d.km >= testKm(t) * 0.995 && d.km <= testKm(t) * 1.035);
+    if (!t || S.records.some((r) => r.user_id === me && r.test_id === t.id && r.day === x.day)) continue;
+    const segs = (d.laps || []).filter((l) => l.secs > 0).map((l) => l.secs);
+    const row = { user_id: me, test_id: t.id, value: d.secs, day: x.day, note: [d.name, d.place].filter(Boolean).join(' · ') || null, splits: segs.length ? { segs } : null };
+    const { data, error } = await sb.from('records').insert(row).select().single();
+    if (!error && data) { S.records.push(data); mergeAliasTests(); try { render(); } catch {} }
+  }
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
   const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
@@ -3703,7 +3715,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
