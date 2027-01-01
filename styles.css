@@ -2171,3 +2171,20 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
   border: 1px solid rgba(255,255,255,.14) !important; box-shadow: 0 24px 48px -24px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.14) !important; }
 .sheet.has-scn .sh-grab::after { background: rgba(255,255,255,.55); }
 .sheet.has-scn .sh-x { background: rgba(12,14,20,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+/* Novedades */
+.nws-k { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-top: 4px; }
+.nws-h { font-size: 22px; font-weight: 900; letter-spacing: -.02em; margin: 4px 0 12px; color: #fff; }
+.nws-l { display: grid; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); overflow: hidden; }
+.nws-i { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid rgba(255,255,255,.06); animation: nwsin .5s cubic-bezier(.2,.9,.3,1) both; animation-delay: var(--d); }
+@keyframes nwsin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.nws-n { flex: none; width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 900; color: #0d0e14; background: var(--gold); }
+.nws-i:first-child { border-top: 0; }
+.nws-i b { display: block; font-size: 14px; color: #fff; letter-spacing: -.01em; }
+.nws-i p { margin: 2px 0 0; font-size: 12px; line-height: 1.35; color: #8e93a8; }
+.nws-f { margin-top: 16px; display: grid; gap: 8px; }
+.nws-f label { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6f7590; }
+.nws-f textarea { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: 16px; color: #fff; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); outline: none; }
+.nws-f textarea:focus { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.nws-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.nws-b .btn { min-width: 112px; }

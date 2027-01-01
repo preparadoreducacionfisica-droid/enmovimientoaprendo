@@ -898,7 +898,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 194</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 195</p>`;
 }
 
 function openSessionForm() {
@@ -3760,7 +3760,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addEntreno0101(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addEntreno0101(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); setTimeout(() => { try { showNews(); } catch {} }, 4000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
@@ -4044,3 +4044,32 @@ function sceneInto(bg, x) {
   amb();
 }
 { const _os2 = openSummary; openSummary = function (x, fresh) { const bg = _os2(x, fresh); try { sceneInto(bg, x); } catch (e) { console.error(e); } return bg; }; }
+
+// ---------- Novedades de la versión + buzón de sugerencias ----------
+const NEWS_ID = 'news-194';
+const NEWS = [
+  ['Cada entreno con su foto', 'La del ejercicio principal, o el mapa si es una carrera.'],
+  ['20 iconos nuevos', 'Press, dominadas, comba, trineo, SkiErg, remo…'],
+  ['Carreras de verdad', 'Con lugar y desnivel, y directas a tus marcas.'],
+  ['Retos con cuenta atrás', 'Y la clasificación en cuanto se corren.'],
+  ['Compartir renovado', 'Tarjeta para stories con parciales y récord.'],
+];
+function showNews(tries = 0) {
+  if (!S.me?.id) return;
+  try { if (localStorage.getItem('ema-' + NEWS_ID) || !localStorage.getItem('ema-onb') && !(S.sessions || []).some((x) => x.user_id === myId())) return; } catch { return; }
+  if (document.querySelector('.sheet-bg, .onb, #pushinv')) { if (tries < 6) setTimeout(() => showNews(tries + 1), 5000); return; }
+  try { localStorage.setItem('ema-' + NEWS_ID, '1'); } catch {}
+  const bg = sheet(`<div class="nws"><div class="nws-k">${t$('Novedades')}</div><h3 class="nws-h">${t$('Lo nuevo en la app')}</h3>
+    <div class="nws-l">${NEWS.map(([a, b], i) => `<div class="nws-i" style="--d:${i * 60}ms"><span class="nws-n">${i + 1}</span><div><b>${t$(a)}</b><p>${t$(b)}</p></div></div>`).join('')}</div>
+    <form class="nws-f"><label for="nws-t">${t$('¿Qué mejorarías?')}</label><textarea id="nws-t" rows="3" maxlength="2000" placeholder="${t$('Una idea, algo que falla, algo que echas en falta…')}"></textarea>
+    <div class="nws-b"><button type="button" class="btn ghost nws-x">${t$('Ahora no')}</button><button type="submit" class="btn nws-s">${t$('Enviar')}</button></div></form></div>`);
+  const f = bg.querySelector('.nws-f'), ta = f.querySelector('textarea');
+  bg.querySelector('.nws-x').onclick = () => bg.remove();
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const body = ta.value.trim(); if (!body) { bg.remove(); return; }
+    const btn = f.querySelector('.nws-s'); btn.disabled = true;
+    const { error } = await sb.from('feedback').insert({ body, version: NEWS_ID });
+    btn.disabled = false; if (error) return toast(t$('No se pudo enviar'));
+    bg.remove(); haptic(12); toast(t$('Recibido. Gracias'));
+  });
+}
