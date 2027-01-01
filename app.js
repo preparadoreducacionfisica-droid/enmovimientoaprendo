@@ -442,10 +442,10 @@ function viewCal() {
     ${legendFor(S.calMode === 'mes' ? null : start)}${S.progs.length ? `<div class="legend pg-leg">${[['pend', 'To do'], ['done', 'Done'], ['mdone', 'Moved · done'], ['bad', 'Missed / moved']].map(([k, t]) => `<span><i class="dot pgd pg-${k}"></i>${t}</span>`).join('')}</div>` : ''}
     <h2 class="cap1">${esc(niceDate(S.selDay))}</h2>
     ${retoOn(S.selDay).length ? retoBanner(retoOn(S.selDay), true) : ''}
-    ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 6px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}${items.length || S.pitems.some((i) => i.day === S.selDay) ? '<div class="hx-dl" style="margin:16px 2px 6px">Plan</div>' : ''}` : ''}
+    ${S.sessions.some((x) => x.day === S.selDay) ? `<div class="hx-dl" style="margin:4px 2px 8px">Hecho</div>${S.sessions.filter((x) => x.day === S.selDay).map(sesMini).join('')}${items.length || S.pitems.some((i) => i.day === S.selDay) ? '<div class="hx-dl" style="margin:16px 2px 8px">Plan</div>' : ''}` : ''}
     ${pgDayHtml(S.selDay)}
     ${items.length ? items.map(itemCard).join('') : S.pitems.some((i) => i.day === S.selDay) || S.sessions.some((x) => x.day === S.selDay) || retoOn(S.selDay).length ? '' : `<div class="card empty">Nada planificado este día.</div>`}
-    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 6px">Tareas</div><div class="td" style="margin:0 0 10px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''; })()}
+    ${(() => { const td = (S.todos || []).filter((t) => t.day === S.selDay); return td.length ? `<div class="hx-dl" style="margin:16px 2px 8px">Tareas</div><div class="td" style="margin:0 0 8px">${td.map((t) => `<div class="td-r ${t.done ? 'ok' : ''}" data-sw="todo" data-id="${t.id}"><button class="td-c" data-act="todo-t" data-id="${t.id}" aria-label="Hecha">${t.done ? G.check : ''}</button><span class="td-t">${esc(t.text)}</span><button class="td-d" data-act="todo-d" data-id="${t.id}" aria-label="Borrar">${G.x}</button></div>`).join('')}</div>` : ''; })()}
     <button class="btn block ghost" data-act="new-item">+ Añadir entreno este día</button>`;
 }
 
@@ -587,7 +587,7 @@ function viewRec() {
       <div class="rl-v"><b>${fmtVal(r.value, t.kind)}</b>${paceOf(t, r.value) ? `<span>${paceOf(t, r.value)}</span>` : ''}</div>
       <span class="rl-m">${medalB(rank)}</span></div>`).join('')}</div>
     ${!cards.length ? `<div class="emp-il"><img src="icons/ema/sin-marcas.webp" alt=""><b>Tu podio está vacío</b><span>Pulsa <b>+ Marca</b> para registrar la primera.</span></div>` : ''}
-    <button class="link small" data-act="rec-import" style="display:block;margin:18px auto 0;color:var(--gold)">${G.upload} Importar marcas (CSV)</button>`;
+    <button class="link small" data-act="rec-import" style="display:block;margin:16px auto 0;color:var(--gold)">${G.upload} Importar marcas (CSV)</button>`;
 }
 
 const REC_CATS = ['Running', 'Hyrox', 'DEKA', 'Hybrid Day', 'CrossFit', 'Otros'];
@@ -895,9 +895,9 @@ function viewSes() {
     <div class="row"><button class="btn big grow" data-act="new-session">+ Registrar sesión</button><button class="btn ai" data-act="ai-paste">${G.mic} IA</button></div>
     <div class="duo"><button class="duo-b" data-act="gen"><span class="tile3d">${i3('spark')}</span><b>Crear entreno</b><small>15–45 min con IA</small></button>
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
-    <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
+    <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 191</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 192</p>`;
 }
 
 function openSessionForm() {
@@ -1350,7 +1350,7 @@ function openAIPaste() {
       <label class="ai-big" for="ai-file"><span>${G.camera}</span>Subir foto</label><input type="file" id="ai-file" accept="image/*" hidden></div>
     <div id="ai-status" class="live"></div>
     <textarea id="ai-free" rows="2" style="margin-top:12px" placeholder="O escríbelo: «hoy rodaje de 8 km en 40 min» o «EMOM 20 cada 2 min: 15 wall balls y 250 m remo»"></textarea>
-    <details class="muted small" style="margin-top:10px"><summary>O pegar respuesta de ChatGPT/Claude</summary>
+    <details class="muted small" style="margin-top:8px"><summary>O pegar respuesta de ChatGPT/Claude</summary>
       <button class="btn block ghost" id="ai-copy" style="margin-top:8px">${G.copy} Copiar instrucciones para la IA</button>
       <textarea id="ai-txt" rows="5" style="margin-top:8px" placeholder='[{"tipo":"series","series":8,"metros":400,"tiempos":["1:22"]}]'></textarea></details>
     <div id="ai-prev"></div><div id="ai-err" class="err"></div>
@@ -1535,8 +1535,8 @@ function openSettings() {
     </div>
     <div id="st-err" class="err"></div>
     <button class="btn block big" id="st-save">Guardar cambios</button>
-    ${XMAS ? `<div class="st-box" style="margin-top:14px"><button class="st-row" id="st-snow"><span style="color:#fff;display:inline-flex;align-items:center;gap:8px">${ms('snow')} Nieve navideña</span><span class="muted">${snowOn() ? 'Activada' : 'Desactivada'}</span></button></div>` : ''}<div class="st-box" style="margin-top:14px"><button class="st-row" id="st-steps"><span style="color:#fff">Pasos del iPhone</span><span class="muted">${stepsLast() ? 'Conectado ›' : 'Conectar ›'}</span></button></div>
-    ${me.is_admin ? `<div class="st-box" style="margin-top:14px"><button class="st-row" data-act-admin="1" id="st-admin"><span style="color:#fff">Cargar planes</span><span class="muted">›</span></button></div>` : ''}`);
+    ${XMAS ? `<div class="st-box" style="margin-top:16px"><button class="st-row" id="st-snow"><span style="color:#fff;display:inline-flex;align-items:center;gap:8px">${ms('snow')} Nieve navideña</span><span class="muted">${snowOn() ? 'Activada' : 'Desactivada'}</span></button></div>` : ''}<div class="st-box" style="margin-top:16px"><button class="st-row" id="st-steps"><span style="color:#fff">Pasos del iPhone</span><span class="muted">${stepsLast() ? 'Conectado ›' : 'Conectar ›'}</span></button></div>
+    ${me.is_admin ? `<div class="st-box" style="margin-top:16px"><button class="st-row" data-act-admin="1" id="st-admin"><span style="color:#fff">Cargar planes</span><span class="muted">›</span></button></div>` : ''}`);
   bg.classList.add('st-sheet'); document.body.classList.add('st-open');
   new MutationObserver((m, o) => { if (!bg.isConnected) { document.body.classList.remove('st-open'); o.disconnect(); } }).observe(document.body, { childList: true });
   const adm = bg.querySelector('#st-admin'); if (adm) adm.onclick = () => { bg.remove(); S.tab = 'admin'; render(); window.scrollTo(0, 0); };
@@ -1564,7 +1564,7 @@ function openSettings() {
 function openRecordsImport() {
   const bg = sheet(`<h3>Importar marcas</h3>
     <p class="muted small">Sube un archivo <b>.csv</b> con una marca por línea: <b>prueba;tiempo;fecha;nota</b>. Ej.: <i>Hyrox Dobles;1:01:56;2025-03-22;Hyrox Málaga</i>. No se duplica lo que ya tengas.</p>
-    <label class="ai-big" for="ri-file" style="margin-top:14px"><span>${G.upload}</span>Elegir archivo CSV</label><input type="file" id="ri-file" accept=".csv,.txt,text/csv,text/plain" hidden>
+    <label class="ai-big" for="ri-file" style="margin-top:16px"><span>${G.upload}</span>Elegir archivo CSV</label><input type="file" id="ri-file" accept=".csv,.txt,text/csv,text/plain" hidden>
     <div id="ri-list"></div>`);
   bg.querySelector('#ri-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; const $l = bg.querySelector('#ri-list');
@@ -1577,7 +1577,7 @@ function openRecordsImport() {
       return { name, t, kind, v, d, note: note || null, ok: v > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d) && !dup, dup };
     });
     const ok = rows.filter((r) => r.ok);
-    $l.innerHTML = `<div class="sx-sec" style="margin-top:14px">${rows.map((r) => `<div class="rc-r"><span class="rc-pos">${r.ok ? G.check : G.x}</span><div class="grow"><div class="rc-v" style="font-size:16px">${esc(r.name)} · ${r.v > 0 ? fmtVal(r.v, r.kind) : esc('?')}</div><div class="rc-n">${esc(r.note || '')} · ${esc(r.d || 'sin fecha')}${r.dup ? ' · ya la tienes' : !r.ok ? ' · revisa tiempo o fecha' : ''}</div></div></div>`).join('')}</div>
+    $l.innerHTML = `<div class="sx-sec" style="margin-top:16px">${rows.map((r) => `<div class="rc-r"><span class="rc-pos">${r.ok ? G.check : G.x}</span><div class="grow"><div class="rc-v" style="font-size:16px">${esc(r.name)} · ${r.v > 0 ? fmtVal(r.v, r.kind) : esc('?')}</div><div class="rc-n">${esc(r.note || '')} · ${esc(r.d || 'sin fecha')}${r.dup ? ' · ya la tienes' : !r.ok ? ' · revisa tiempo o fecha' : ''}</div></div></div>`).join('')}</div>
       ${ok.length ? `<button class="btn block big" id="ri-go" style="margin-top:12px">Importar ${ok.length} marca${ok.length > 1 ? 's' : ''}</button>` : '<p class="muted small">No hay marcas nuevas para importar.</p>'}`;
     const go = bg.querySelector('#ri-go'); if (!go) return;
     go.onclick = async () => {
@@ -1595,7 +1595,7 @@ function openRecordsImport() {
 function openStravaImport() {
   const bg = sheet(`<h3>Importar actividades</h3>
     <p class="muted small">Sube el <b>activities.csv</b> de Strava o cualquier CSV de tu reloj o app con <b>fecha, distancia y tiempo</b>. No se duplica lo que ya tengas.</p>
-    <label class="ai-big" for="st-file" style="margin-top:14px"><span>${G.upload}</span>Elegir archivo CSV</label><input type="file" id="st-file" accept=".csv,text/csv" hidden>
+    <label class="ai-big" for="st-file" style="margin-top:16px"><span>${G.upload}</span>Elegir archivo CSV</label><input type="file" id="st-file" accept=".csv,text/csv" hidden>
     <div id="st-msg" class="live"></div>`);
   bg.querySelector('#st-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; const $m = bg.querySelector('#st-msg');
@@ -1795,7 +1795,7 @@ function openRoulette() {
   const showWod = (w) => {
     const best = (() => { const t = S.tests.find((z) => z.name === w.name); if (!t) return null; return bests(S.me.id).get(`${S.me.id}|${t.id}`); })();
     bg.querySelector('#rl-res').innerHTML = `<div class="sx-hero wod-card" style="--c:${WCOL[w.cat]}">
-      <div class="sx-type">${esc(w.cat)}</div><div class="sx-title" style="margin:6px 0 4px">${esc(w.name)}</div>
+      <div class="sx-type">${esc(w.cat)}</div><div class="sx-title" style="margin:8px 0 4px">${esc(w.name)}</div>
       <div class="sx-chip" style="margin-top:0">${esc(w.format)}</div>
       ${w.mide ? `<div class="wod-mide">${G.bolt} ${esc(w.mide)}</div>` : ''}
       <div class="sx-sec" style="margin-top:12px">${w.items.map((it, i) => `<div class="sx-b"><span class="sx-n">${i + 1}</span><span class="tile3d sx-bi">${blockIcon(it)}</span><div class="grow"><div class="sx-bn">${esc(it)}</div></div></div>`).join('')}</div>
@@ -1864,8 +1864,8 @@ function openGenerator() {
   };
   const showGen = (w) => {
     const main = (w.bloques || [])[0] || {};
-    bg.querySelector('#g-res').innerHTML = `<div class="sx-hero" style="--c:#f5c76b;margin-top:14px">
-      <div class="sx-type">${mins} min · ${esc(goal)}</div><div class="sx-title" style="margin:6px 0 4px">${esc(w.titulo || 'Tu entreno')}</div>
+    bg.querySelector('#g-res').innerHTML = `<div class="sx-hero" style="--c:#f5c76b;margin-top:16px">
+      <div class="sx-type">${mins} min · ${esc(goal)}</div><div class="sx-title" style="margin:8px 0 4px">${esc(w.titulo || 'Tu entreno')}</div>
       ${w.objetivo ? `<div class="sx-motiv" style="margin-top:4px">${esc(w.objetivo)}</div>` : ''}</div>
       ${w.calentamiento?.length ? `<div class="sx-sec"><div class="sx-h">Calentamiento</div><div class="sx-note">${w.calentamiento.map(esc).join(' · ')}</div></div>` : ''}
       ${(w.bloques || []).map((b) => `<div class="sx-sec"><div class="sx-h">${esc(b.nombre || 'Bloque')} <span>${esc([b.formato, b.cada ? 'cada ' + b.cada + "'" : '', b.minutos ? b.minutos + "'" : '', b.rondas ? b.rondas + ' rondas' : ''].filter(Boolean).join(' · '))}</span></div>
@@ -1928,7 +1928,7 @@ async function importPlan() {
 function renderAuth() {
   const signup = S.authMode === 'signup';
   $app.innerHTML = `<div style="padding-top:8vh">
-    <div class="brand bl" style="font-size:26px">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
+    <div class="brand bl" style="font-size:28px">${brandMarkSvg()}<span>enmovimientoaprendo</span></div>
     <p class="sub">Tus entrenos, tu calendario y tus récords.</p>
     <div class="card">
       ${signup ? '<label>Tu nombre</label><input id="a-name" autocomplete="name" placeholder="Ej.: Diego">' : ''}
@@ -2150,7 +2150,7 @@ function viewPred() {
       <div class="pr-v"><b>${fmtVal(v, 'time')}</b>${pb ? `<span class="small ${diff > 0 ? 'pr-up' : 'muted'}">${diff > 0 ? `tu marca ${fmtVal(pb.value, 'time')} · puedes bajar ${fmtVal(diff, 'time')}` : `tu marca ${fmtVal(pb.value, 'time')}`}</span>` : '<span class="small muted">sin marca aún</span>'}</div></div>`; }).join('');
   const src = [...base].sort((a, b) => a.km - b.km).map((b) => `${esc(b.t.name)} ${fmtVal(b.r.value, 'time')} <span class="muted">(${shortDate(b.r.day)})</span>`).join(' · ');
   return `<div class="card pr">${rows}</div>
-    <div class="muted small" style="margin:10px 4px 0;line-height:1.5">Calculado con tus mejores marcas del último año: ${src}. Usa la fórmula de Riegel, la estándar de calculadoras como las de Runna o Garmin. Es una estimación con buena preparación específica, sobre todo para maratón.</div>`;
+    <div class="muted small" style="margin:8px 4px 0;line-height:1.5">Calculado con tus mejores marcas del último año: ${src}. Usa la fórmula de Riegel, la estándar de calculadoras como las de Runna o Garmin. Es una estimación con buena preparación específica, sobre todo para maratón.</div>`;
 }
 
 // ---------- Un instante para ti (pregunta del día) ----------
@@ -2222,9 +2222,9 @@ function viewRetos() {
       <div class="rtc-b"><b>${c.e} ${esc(r0.title)}</b><span>${r0.note ? esc(r0.note) + ' · ' : ''}${g.list.map((r) => (r.user_id === S.me.id ? 'Tú' : esc(nameOf(r.user_id)))).join(', ')}</span></div>
       ${join ? `<button class="rt-j" data-act="reto-join" data-k="${esc(g.k)}">Me apunto</button>` : `<div class="rtc-n"><b>${n}</b><span>${n === 1 ? 'día' : 'días'}</span></div>`}</div>`; };
   return `${seg}${done.length && done[0].day === today ? retoResHtml(done[0], true) : ''}${heroH}
-    ${done.filter((g, i) => !(i === 0 && g.day === today)).length ? `<div class="hx-dl" style="margin:18px 2px 8px">Completados</div>${done.filter((g, i) => !(i === 0 && g.day === today)).map((g) => retoResHtml(g)).join('')}` : ''}
-    ${restMine.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Después</div><div class="rtc-l">${restMine.map((g) => mini(g)).join('')}</div>` : ''}
-    ${others.length ? `<div class="hx-dl" style="margin:18px 2px 8px">Del grupo</div><div class="rtc-l">${others.map((g) => mini(g, true)).join('')}</div>` : ''}
+    ${done.filter((g, i) => !(i === 0 && g.day === today)).length ? `<div class="hx-dl" style="margin:16px 2px 8px">Completados</div>${done.filter((g, i) => !(i === 0 && g.day === today)).map((g) => retoResHtml(g)).join('')}` : ''}
+    ${restMine.length ? `<div class="hx-dl" style="margin:16px 2px 8px">Después</div><div class="rtc-l">${restMine.map((g) => mini(g)).join('')}</div>` : ''}
+    ${others.length ? `<div class="hx-dl" style="margin:16px 2px 8px">Del grupo</div><div class="rtc-l">${others.map((g) => mini(g, true)).join('')}</div>` : ''}
     <button class="btn block big" data-act="reto-new" style="margin-top:16px">+ Añadir reto</button>`;
 }
 // inclinación 3D al tocar la tarjeta principal
@@ -2277,7 +2277,7 @@ function cmpRows(a, b) {
 }
 function viewCompare() {
   const L = splitRecs();
-  if (L.length < 2) return `<div class="card empty" style="margin-top:14px">Necesitas al menos dos carreras con parciales para comparar.</div>${addSplitBtn()}`;
+  if (L.length < 2) return `<div class="card empty" style="margin-top:16px">Necesitas al menos dos carreras con parciales para comparar.</div>${addSplitBtn()}`;
   const mine = L.filter((r) => r.user_id === S.me.id);
   if (!L.find((r) => r.id === S.cmpA)) S.cmpA = (mine[0] || L[0]).id;
   if (!L.find((r) => r.id === S.cmpB) || S.cmpB === S.cmpA) { const a = L.find((r) => r.id === S.cmpA); const same = mine.filter((r) => r.id !== a.id && r.test_id === a.test_id); S.cmpB = (same[0] || mine.find((r) => r.id !== a.id) || L.find((r) => r.id !== a.id)).id; }
@@ -2290,7 +2290,7 @@ function viewCompare() {
   const gains = [...st].sort((x, y) => (x.a - x.b) - (y.a - y.b)).filter((r) => r.a < r.b).slice(0, 2), loss = [...st].sort((x, y) => (y.a - y.b) - (x.a - x.b)).filter((r) => r.a > r.b).slice(0, 2);
   const groups = [...new Set(rows.map((r) => r.g))];
   const body = groups.map((g) => { const gr = rows.filter((r) => r.g === g); const mx = Math.max(...gr.map((r) => Math.max(r.a, r.b)), 1);
-    return `<div class="hx-dl" style="margin:16px 2px 6px">${g}</div><div class="cp">${gr.map((r) => { const d = r.a - r.b, cls = !r.a || !r.b ? '' : d < 0 ? 'up' : d > 0 ? 'dn' : '';
+    return `<div class="hx-dl" style="margin:16px 2px 8px">${g}</div><div class="cp">${gr.map((r) => { const d = r.a - r.b, cls = !r.a || !r.b ? '' : d < 0 ? 'up' : d > 0 ? 'dn' : '';
       return `<div class="cp-r ${r.big ? 'big' : ''}"><div class="cp-n">${esc(r.n)}</div>
         <div class="cp-bars"><div class="cp-b cpa" style="width:${(r.a / mx) * 100}%"></div><div class="cp-b cpb" style="width:${(r.b / mx) * 100}%"></div></div>
         <div class="cp-v"><b>${r.a ? fmtVal(r.a, 'time') : '—'}</b><span>${r.b ? fmtVal(r.b, 'time') : '—'}</span></div><div class="cp-d ${cls}">${r.a && r.b ? fmtD(d) : ''}</div></div>`; }).join('')}</div>`; }).join('');
@@ -2722,13 +2722,13 @@ function badges() {
 }
 function viewBadges() {
   const L = badges(); const n = L.filter((b) => b.ok).length;
-  return `<p class="muted" style="margin:-2px 0 14px">${n} de ${L.length} conseguidos. Se desbloquean solos con lo que registras.</p>
+  return `<p class="muted" style="margin:-2px 0 16px">${n} de ${L.length} conseguidos. Se desbloquean solos con lo que registras.</p>
     <div class="bdg-g">${L.map((b) => `<button class="bdg ${b.ok ? 'ok' : ''}" data-act="badge" data-b="${b.id}"><span class="bdg-i"><img src="icons/ema/${b.img}.webp" alt="" loading="lazy"></span><b>${esc(b.name)}</b><small>${esc(b.ok ? b.info : b.info)}</small>${!b.ok && b.p > 0 && b.p < 1 ? `<i class="bdg-p"><i style="width:${Math.round(b.p * 100)}%"></i></i>` : ''}</button>`).join('')}</div>`;
 }
 function showBadge(b, fresh) {
   const ov = document.createElement('div'); ov.className = 'pbx';
   ov.innerHTML = `<div class="pbx-card"><div class="pbx-rays"></div><div class="bdg-big ${b.ok ? '' : 'off'}"><img src="icons/ema/${b.img}.webp" alt=""></div>
-    <div class="pbx-k">${fresh ? 'Nuevo logro' : b.ok ? 'Logro conseguido' : 'Por conseguir'}</div><div class="pbx-t">${esc(b.name)}</div><div class="pbx-d" style="margin-top:6px">${esc(b.ok ? b.info : b.desc + ' · ' + b.info)}</div>
+    <div class="pbx-k">${fresh ? 'Nuevo logro' : b.ok ? 'Logro conseguido' : 'Por conseguir'}</div><div class="pbx-t">${esc(b.name)}</div><div class="pbx-d" style="margin-top:8px">${esc(b.ok ? b.info : b.desc + ' · ' + b.info)}</div>
     <div class="pbx-b"><button class="btn pbx-go" id="pbx-ok">${fresh ? '¡Vamos!' : 'Cerrar'}</button></div></div>`;
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
   if (b.ok) { haptic(25); if (fresh) { setTimeout(() => confetti({ count: 170, power: 1.1 }), 220); say?.(`Nuevo logro: ${b.name}`); } }
@@ -2798,7 +2798,7 @@ async function openStepsSetup() {
       <li>Marca <b>Ejecutar inmediatamente</b>, <b>desactiva «Notificar al ejecutarse»</b> (así no molesta nada) y elige el atajo <b>Pasos EMA</b>.</li>
     </ol>
     <p class="muted small">Así se actualiza cada vez que abres esas apps con el móvil desbloqueado (con el iPhone bloqueado, Salud no deja leer los pasos). Tu código es personal: no lo compartas.</p>
-    <button class="btn block ghost" id="stp-ref" style="margin-top:6px">Comprobar conexión</button>`;
+    <button class="btn block ghost" id="stp-ref" style="margin-top:8px">Comprobar conexión</button>`;
   bg.querySelectorAll('[data-cp]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.classList.add('ok'); b.querySelector('i').textContent = 'Copiado'; haptic(10); setTimeout(() => { b.classList.remove('ok'); b.querySelector('i').textContent = 'Copiar'; }, 1600); } catch { toast('No se pudo copiar'); } });
   bg.querySelector('#stp-ref').onclick = async () => { await loadSteps(); const l = stepsLast(); toast(l ? `Conectado · ${gnum(l.steps)} pasos (${shortDate(l.day)})` : 'Aún no ha llegado ningún dato'); if (l) { bg.remove(); render(); openStepsSetup(); } };
 }
@@ -2822,7 +2822,7 @@ function openSteps() {
   sheet(`<h3>Pasos</h3>
     <div class="stp-avs">${st.map(([l, v]) => `<div><b>${v == null ? '—' : gnum(v)}</b><span>${l}</span><small>media diaria</small></div>`).join('')}</div>
     <div class="stp-bars">${vals.map((v, i) => `<div class="${i === 13 ? 'on' : ''}"><i style="height:${Math.max(3, Math.round(v / mx * 100))}%"></i><span>${i % 2 ? '' : parseDay(days[i]).getDate()}</span></div>`).join('')}</div>
-    ${best ? `<p class="muted small" style="margin:10px 0 0">Tu mejor día: <b style="color:var(--gold)">${gnum(best.steps)}</b> pasos · ${esc(shortDate(best.day))}</p>` : ''}
+    ${best ? `<p class="muted small" style="margin:8px 0 0">Tu mejor día: <b style="color:var(--gold)">${gnum(best.steps)}</b> pasos · ${esc(shortDate(best.day))}</p>` : ''}
     ${grp.length > 1 ? `<div class="stp-h" style="margin-top:16px">Hoy en el grupo</div>${grp.map((g, i) => `<div class="stp-gr ${g.u === me ? 'me' : ''}"><span>${i + 1}</span><b>${esc(nameOf(g.u))}</b><em>${gnum(g.v)}</em></div>`).join('')}` : ''}
     <button class="btn block ghost" id="st-steps" style="margin-top:16px">Ajustes del atajo</button>`);
 }
@@ -2888,7 +2888,7 @@ function carCard(c) {
     <button class="car-m ${m ? 'on' : ''}" data-act="car-mark" data-id="${c.id}" aria-label="Marcar">${m ? mk(m)[1] : ms('star')}</button></div>`;
 }
 function viewCarreras() {
-  if (!S.carreras) { loadCarreras().then(() => { if (S.retoSeg === 'car') render(); }); return '<div class="muted" style="padding:30px 0;text-align:center">Cargando carreras…</div>'; }
+  if (!S.carreras) { loadCarreras().then(() => { if (S.retoSeg === 'car') render(); }); return '<div class="muted" style="padding:32px 0;text-align:center">Cargando carreras…</div>'; }
   const ALL = S.carreras; S.cf = S.cf || { k: '', pais: 'ES+AD', ciudad: '', mes: '', dist: '', marca: '' };
   const kinds = Object.keys(CK).filter((k) => ALL.some((c) => c.kind === k));
   const paises = [...new Set(ALL.map((c) => c.country))].sort((a, b) => (a === 'España' ? -1 : b === 'España' ? 1 : a.localeCompare(b)));
@@ -2904,7 +2904,7 @@ function viewCarreras() {
     ${Object.keys(byM).map((k) => `<div class="hx-dl car-mh">${MES[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}<span>${byM[k].length}</span></div>${byM[k].map(carCard).join('')}`).join('')}
     ${pend.length ? `<button class="car-pt ${S.carPend ? 'open' : ''}" data-act="car-pend"><span><b>Pendientes de fecha</b><small>Candidatas según ediciones anteriores. No tienen día publicado todavía.</small></span><i>${pend.length} ▾</i></button>
       ${S.carPend ? Object.keys(pm).sort((a, b) => a - b).map((k) => `<div class="hx-dl car-mh">${k == 13 ? 'Sin mes orientativo' : `${MES[k - 1]} · orientativo`}<span>${pm[k].length}</span></div>${pm[k].map(carCard).join('')}`).join('') : ''}` : ''}
-    <p class="muted small" style="text-align:center;margin-top:18px">Horarios en hora local de cada competición. Se revisa cada semana: confirma siempre en la web oficial antes de inscribirte.</p>`;
+    <p class="muted small" style="text-align:center;margin-top:16px">Horarios en hora local de cada competición. Se revisa cada semana: confirma siempre en la web oficial antes de inscribirte.</p>`;
 }
 function openCarrera(id) {
   const c = carOf(id); if (!c) return; const [em, lab, c1, c2] = ck(c.kind), m = myMark(c), joined = carJoined(c);
@@ -2916,7 +2916,7 @@ function openCarrera(id) {
     <div class="cd-h"><div class="cd-ic ck-big" style="--a:${c1};--b:${c2}">${em}</div><div><div class="car-k" style="margin:0">${esc(lab)}</div><h2>${esc(c.title)}</h2><div class="cd-dt">${carRange(c, true)} <u class="cd-st ${est[1]}">${est[0]}</u></div></div></div>
     <div class="cd-g">${row('Lugar', [c.city, c.country].filter(Boolean).join(', '))}${row('Sede', c.info)}${row('Zona', c.zona)}${row(['DEKA', 'Spartan', 'OCR', 'Hybrid Race', 'ATHX'].includes(c.kind) ? 'Formato' : 'Distancia', c.distance)}${row('Hora (local)', c.hora)}</div>
     ${c.note ? `<p class="cd-n">${esc(c.note)}</p>` : ''}
-    ${H.length && H[0].t ? `<div class="hx-dl" style="margin:16px 2px 8px">Horarios por modalidad · hora local</div><div class="cd-t">${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr g2"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.t)}</span><span>${esc(h.h || 'Pendiente')}</span></div>`; }).join('')}</div><p class="muted small" style="margin:6px 2px 0">Sujetos a cambios. Se actualizan cuando salen las tandas.</p>` : ''}${H.length && !H[0].t ? `<div class="hx-dl" style="margin:16px 2px 8px">Franjas de salida · provisionales</div><div class="cd-t"><div class="cd-tr hd"><span>Día</span><span>Open Men</span><span>Doubles Mixed</span></div>${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.open || '—')}</span><span>${esc(h.mixed || '—')}</span></div>`; }).join('')}</div>` : ''}
+    ${H.length && H[0].t ? `<div class="hx-dl" style="margin:16px 2px 8px">Horarios por modalidad · hora local</div><div class="cd-t">${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr g2"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.t)}</span><span>${esc(h.h || 'Pendiente')}</span></div>`; }).join('')}</div><p class="muted small" style="margin:8px 2px 0">Sujetos a cambios. Se actualizan cuando salen las tandas.</p>` : ''}${H.length && !H[0].t ? `<div class="hx-dl" style="margin:16px 2px 8px">Franjas de salida · provisionales</div><div class="cd-t"><div class="cd-tr hd"><span>Día</span><span>Open Men</span><span>Doubles Mixed</span></div>${H.map((h) => { const d = parseDay(h.d); return `<div class="cd-tr"><span>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()]} ${d.getDate()}</span><span>${esc(h.open || '—')}</span><span>${esc(h.mixed || '—')}</span></div>`; }).join('')}</div>` : ''}
     <div class="hx-dl" style="margin:16px 2px 8px">Tu marca</div>
     <div class="cd-mk">${MARCAS.map((x) => `<button class="${m === x[0] ? 'on' : ''}" data-mk="${x[0]}"><em>${x[1]}</em>${x[2]}</button>`).join('')}</div>
     ${who.length ? `<div class="hx-dl" style="margin:16px 2px 8px">Del grupo</div><div class="cd-g">${who.map(([n, t]) => row(n, t)).join('')}</div>` : ''}
@@ -3023,7 +3023,7 @@ function parseLapsText(t) {
 function openAddLaps(x) {
   const d = x.data || {}, cur = (d.laps || []).map((l) => `${l.km !== 1 ? String(l.km).replace('.', ',') + ' ' : ''}${fmtVal(l.secs, 'time')}${l.hr ? ' ' + l.hr : ''}`).join('\n');
   let laps = null;
-  const bg = sheet(`<h2 class="cdt" style="margin-bottom:4px">Ritmo por kilómetro</h2><p class="muted small" style="margin:0 0 14px">${(d.km || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${d.secs ? fmtVal(d.secs, 'time') : ''}</p>
+  const bg = sheet(`<h2 class="cdt" style="margin-bottom:4px">Ritmo por kilómetro</h2><p class="muted small" style="margin:0 0 16px">${(d.km || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km · ${d.secs ? fmtVal(d.secs, 'time') : ''}</p>
     <label class="lp-ph"><input type="file" accept="image/*" id="lp-file" hidden><span class="lp-phi">${G.camera || '📷'}</span><span><b>Subir captura de los parciales</b><small>Del reloj, Strava, Fitness o Garmin. La IA los lee.</small></span></label>
     <div id="lp-st" class="muted small" style="min-height:18px;margin:8px 2px"></div>
     <label>O escríbelos (uno por línea: tiempo de cada km; el último puede ser «0,01 0:04»)</label>
@@ -3065,7 +3065,7 @@ function openAddLaps(x) {
 function openCarDay(day) {
   const L = (S.carreras || []).filter((c) => c.day && c.day <= day && (c.end_day || c.day) >= day);
   const d = parseDay(day);
-  const bg = sheet(`<div class="sx-type">Ese día</div><h2 class="cdt" style="margin:2px 0 14px">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}</h2>
+  const bg = sheet(`<div class="sx-type">Ese día</div><h2 class="cdt" style="margin:2px 0 16px">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}</h2>
     <p class="muted small" style="margin:-8px 2px 12px">${L.length} ${L.length === 1 ? 'evento' : 'eventos'} en todo el mundo ese día</p><div class="cdd">${L.map(carCard).join('')}</div>`);
   bg.querySelectorAll('.cdd [data-car]').forEach((el) => el.addEventListener('click', (e) => { const m = e.target.closest('[data-act="car-mark"]'); bg.remove(); if (m) openMarkMenu(Number(m.dataset.id)); else openCarrera(Number(el.dataset.car)); }));
 }
@@ -3221,7 +3221,7 @@ function friendChip() {
 }
 function openFriendList() {
   const today = iso(new Date()), L = (S.fses || []).filter((x) => x.day === today), ids = [...new Set(L.map((x) => x.user_id))];
-  const bg = sheet(`<div class="sx-type">Hoy han entrenado</div><h2 class="cdt" style="margin:2px 0 14px">Tu grupo</h2><div class="frl">${ids.map((id) => { const p = S.profiles.find((z) => z.id === id) || {}, M = L.filter((x) => x.user_id === id), km = M.reduce((a, x) => a + (sesKm(x) || 0), 0);
+  const bg = sheet(`<div class="sx-type">Hoy han entrenado</div><h2 class="cdt" style="margin:2px 0 16px">Tu grupo</h2><div class="frl">${ids.map((id) => { const p = S.profiles.find((z) => z.id === id) || {}, M = L.filter((x) => x.user_id === id), km = M.reduce((a, x) => a + (sesKm(x) || 0), 0);
     return `<button class="frl-r" data-u="${id}"><span class="fd-av sm">${avatarOf(id)}</span><span class="grow"><b>${esc(p.name || '')}</b><small>${M.length} ${M.length === 1 ? 'entreno' : 'entrenos'}${km ? ` · ${km.toLocaleString('es-ES', { maximumFractionDigits: 1 })} km` : ''}</small></span><em>›</em></button>`; }).join('')}</div>`);
   bg.querySelectorAll('.frl-r').forEach((b) => (b.onclick = () => { bg.remove(); openFriendDay(b.dataset.u); }));
 }
