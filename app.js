@@ -898,7 +898,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 195</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 196</p>`;
 }
 
 function openSessionForm() {
@@ -3585,9 +3585,9 @@ function routeMap(route, W = 340, H = 210) {
   const X = (lo, z) => ((lo + 180) / 360) * 256 * 2 ** z, Y = (la, z) => { const s = Math.sin((la * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
   let z = 17; while (z > 3 && (X(Math.max(...lon), z) - X(Math.min(...lon), z) > W - 40 || Y(Math.min(...lat), z) - Y(Math.max(...lat), z) > H - 40)) z--;
   const cx = (X(Math.min(...lon), z) + X(Math.max(...lon), z)) / 2, cy = (Y(Math.min(...lat), z) + Y(Math.max(...lat), z)) / 2, ox = cx - W / 2, oy = cy - H / 2;
-  const tiles = []; for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) tiles.push(`<img src="https://a.basemaps.cartocdn.com/dark_all/${z}/${tx}/${ty}@2x.png" style="left:${tx * 256 - ox}px;top:${ty * 256 - oy}px" alt="" loading="lazy" onerror="this.remove()">`);
+  const tiles = []; for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) tiles.push(`<img src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${ty}/${tx}" style="left:${tx * 256 - ox}px;top:${ty * 256 - oy}px" alt="" loading="lazy" onerror="this.remove()">`);
   const pts = route.map(([la, lo]) => `${(X(lo, z) - ox).toFixed(1)},${(Y(la, z) - oy).toFixed(1)}`), [sx, sy] = pts[0].split(','), [ex, ey] = pts[pts.length - 1].split(',');
-  return `<div class="rmap" style="width:${W}px;height:${H}px">${tiles.join('')}<svg viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" class="rm-g"/><polyline points="${pts.join(' ')}" class="rm-l"/><circle cx="${sx}" cy="${sy}" r="5" class="rm-s"/><circle cx="${ex}" cy="${ey}" r="5" class="rm-e"/></svg><span class="rm-at">© OpenStreetMap · © CARTO</span></div>`;
+  return `<div class="rmap" style="width:${W}px;height:${H}px">${tiles.join('')}<svg viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" class="rm-g"/><polyline points="${pts.join(' ')}" class="rm-l"/><circle cx="${sx}" cy="${sy}" r="5" class="rm-s"/><circle cx="${ex}" cy="${ey}" r="5" class="rm-e"/></svg><span class="rm-at">© Esri · HERE · OpenStreetMap</span></div>`;
 }
 function routeInto(bg, x) {
   const d = x.data || {}, isRun = RUN_TYPES.includes(x.type) || (x.type !== 'fuerza' && sesKm(x) > 0);
@@ -3999,13 +3999,13 @@ function sceneTiles({ route, ll }, W, H, fitH) {
     cx = (X(Math.min(...lon), z) + X(Math.max(...lon), z)) / 2; cy = (Y(Math.min(...lat), z) + Y(Math.max(...lat), z)) / 2;
   } else { cx = X(ll[1], z); cy = Y(ll[0], z); }
   const ox = cx - W / 2, oy = cy - fitH / 2 - 24, T = [];
-  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) T.push(`<img src="https://a.basemaps.cartocdn.com/dark_all/${z}/${tx}/${ty}@2x.png" style="left:${tx * 256 - ox}px;top:${ty * 256 - oy}px" alt="" onerror="this.remove()">`);
+  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) T.push(`<img src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${ty}/${tx}" style="left:${tx * 256 - ox}px;top:${ty * 256 - oy}px" alt="" onerror="this.remove()">`);
   let svg = '';
   if (route) {
     const pts = route.map(([la, lo]) => `${(X(lo, z) - ox).toFixed(1)},${(Y(la, z) - oy).toFixed(1)}`), [sx, sy] = pts[0].split(','), [ex, ey] = pts[pts.length - 1].split(',');
     svg = `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px"><polyline points="${pts.join(' ')}" class="rm-g"/><polyline points="${pts.join(' ')}" class="rm-l"/><circle cx="${sx}" cy="${sy}" r="5" class="rm-s"/><circle cx="${ex}" cy="${ey}" r="5" class="rm-e"/></svg>`;
   } else svg = `<i class="scn-pin" style="left:${W / 2}px;top:${fitH / 2 + 24}px"></i>`;
-  return `<div class="scn-map">${T.join('')}${svg}</div><span class="scn-at">© OpenStreetMap · © CARTO</span>`;
+  return `<div class="scn-map">${T.join('')}${svg}</div><span class="scn-at">© Esri · HERE · OpenStreetMap</span>`;
 }
 function sceneKey(x) {
   const d = x.data || {};

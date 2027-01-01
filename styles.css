@@ -1883,7 +1883,7 @@ body.pg-dragging [data-act="day"] { transition: background .12s; }
 /* ---------- Mapa de la ruta ---------- */
 .rm-wrap { margin: 16px 0 4px; display: flex; justify-content: center; }
 .rmap { position: relative; overflow: hidden; border-radius: 20px; border: 1px solid var(--line); background: #0d0f16; }
-.rmap img { position: absolute; width: 256px; height: 256px; filter: saturate(.6) brightness(.9); }
+.rmap img { position: absolute; width: 256px; height: 256px; filter: brightness(1.15) contrast(1.1); }
 .rmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rm-g { fill: none; stroke: rgba(242,196,109,.35); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; filter: blur(3px); }
 .rm-l { fill: none; stroke: #f5c76b; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -2152,7 +2152,7 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
 .scn { position: absolute; top: 0; left: 0; right: 0; height: 420px; z-index: -1; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%); }
 .scn-map { position: absolute; inset: 0; }
-.scn-map img { position: absolute; width: 256px; height: 256px; filter: saturate(.7) brightness(1.05) contrast(1.05); }
+.scn-map img { position: absolute; width: 256px; height: 256px; filter: brightness(1.15) contrast(1.1); }
 .scn-map svg { position: absolute; left: 0; top: 0; }
 .scn-map .rm-l { stroke-width: 4; } .scn-map .rm-g { stroke-width: 12; }
 .scn-mapv::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 20%, transparent 40%, rgba(12,14,20,.55)), linear-gradient(180deg, rgba(12,14,20,.35), transparent 30%); }
