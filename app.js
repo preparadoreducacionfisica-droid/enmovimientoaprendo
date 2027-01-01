@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:10px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 190</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 191</p>`;
 }
 
 function openSessionForm() {
@@ -3725,6 +3725,17 @@ function circuitEsther() {
   d.querySelector('.pi-no').onclick = close;
   d.querySelector('.pi-si').onclick = async () => { close(); const n = await joinCircuit(me); toast(n ? `${n} carreras añadidas a tus retos` : 'Ya las tenías todas'); };
 }
+async function addEntreno0101() {
+  const me = myId(); if (me !== ERG_ME) return; const NAME = 'Remo + press · For time zancadas y BBJ';
+  if (S.sessions.some((x) => x.user_id === me && x.day === '2027-01-01' && x.data?.name === NAME)) return;
+  try { if (localStorage.getItem('ema-add-0101')) return; localStorage.setItem('ema-add-0101', '1'); } catch {}
+  const data = { name: NAME, title: NAME, blocks: [], rounds: 1, parts: [
+    { type: 'hibrido', data: { label: '10 rondas', blocks: ['500 m remo', '8 press militar 40 kg'], rounds: 10 } },
+    { type: 'hibrido', data: { label: 'For time · 5 rondas', blocks: ['34 m zancadas 32 kg', '34 m burpee broad jumps'], rounds: 5, secs: 927 } },
+    { type: 'fuerza', data: { label: 'Fuerza', title: '4 × press inclinado con 25 kg por lado' } } ] };
+  const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2027-01-01', type: 'hibrido', data, rpe: null, note: 'For time de 5 rondas (34 m zancadas con 32 kg + 34 m burpee broad jumps) en 15:27.' }).select().single();
+  if (!error && row) { S.sessions.push(row); try { render(); } catch {} } else { try { localStorage.removeItem('ema-add-0101'); } catch {} }
+}
 async function fixRec5k() {
   const me = myId(), t = (S.tests || []).find((z) => z.kind === 'time' && /^5\s*k(m)?$/i.test(z.name.trim())); if (!t || me !== ERG_ME) return;
   const ex = S.records.find((r) => r.user_id === me && r.test_id === t.id && r.day === '2026-12-27');
@@ -3742,7 +3753,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addEntreno0101(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
