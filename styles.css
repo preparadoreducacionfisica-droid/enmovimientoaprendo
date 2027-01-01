@@ -2148,6 +2148,7 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
 
 /* Escena a pantalla completa en la ficha */
 .sheet.has-scn { isolation: isolate; padding-top: 148px !important; }
+.sheet.has-scn:has(.scn-pic) { padding-top: 184px !important; }
 .scn { position: absolute; top: 0; left: 0; right: 0; height: 420px; z-index: -1; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%); }
 .scn-map { position: absolute; inset: 0; }
@@ -2162,7 +2163,7 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
   radial-gradient(50% 45% at 10% 30%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
   repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 12px),
   linear-gradient(180deg, #1a1d2b, #0d0f16); }
-.scn-pic .scn-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(.85) saturate(1.05); animation: scnin 1.2s ease both; }
+.scn-pic .scn-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; filter: brightness(.85) saturate(1.05); animation: scnin 1.2s ease both; }
 @keyframes scnin { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
 .scn-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,14,20,.35), transparent 35%); }
 .sheet.has-scn .sx-hero { background: linear-gradient(170deg, rgba(23,26,38,.55), rgba(13,15,23,.72)) !important;

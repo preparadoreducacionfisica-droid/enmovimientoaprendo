@@ -38,7 +38,8 @@ const G = {
   dot: '<span class="ic-dot"></span>',
 };
 const I3 = { run: '25', shoe: '25', road: '27', row: '02', ski: '03', sled: '04', sledpull: '05', jump: '06', farmer: '07', walk: '08', ball: '09', kettle: '10', barbell: '11', dumbbell: '32', timer: '30', flame: '31', hybrid: '38', wheel: '35', mic: '33', spark: '34', trophy: '36', medal: '20', cal: '21', target: '22', sprint: '26', bolt: '26', wave: '28', bike: '24', pulse: '28' };
-const i3 = (k) => `<img class="i3d" src="icons/ema/i${I3[k] || '14'}.webp" alt="" decoding="async" draggable="false">`;
+const EX = { shoe: 'zapatilla', run: 'zapatilla', row: 'remo', ski: 'skierg', bike: 'bici', sled: 'trineo-empuje', sledpull: 'trineo-arrastre', jump: 'burpee', box: 'cajon', ball: 'wall-ball', farmer: 'farmer', kettle: 'kettlebell', walk: 'saco', barbell: 'peso-muerto', squat: 'sentadilla', deadlift: 'peso-muerto', press: 'press-militar', dumbbell: 'mancuernas', pullup: 'dominadas', pushup: 'flexiones', rope: 'comba', timer: 'cronometro' };
+const i3 = (k) => `<img class="i3d" src="${EX[k] ? `icons/ex/${EX[k]}` : `icons/ema/i${I3[k] || '14'}`}.webp" alt="" decoding="async" draggable="false">`;
 const hm = (m, big) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60, sm = (t) => (big ? `<small>${t}</small>` : `<small class="u">${t}</small>`);
   return h ? `${h}${sm('h')} ${r}${sm('min')}` : `${r}${sm('min')}`; };
 const rpeBadge = (n) => (n ? `<span class="rpe-m" style="--c:${n <= 3 ? '#6bdb9a' : n <= 6 ? '#ffc95c' : n <= 8 ? '#ff9f4a' : '#ff6b6b'}" title="Esfuerzo ${n}/10" aria-label="Esfuerzo ${n} de 10"><span class="rpe-bars">${[2, 4, 6, 8, 10].map((t) => `<i class="${n >= t - 1 ? 'on' : ''}"></i>`).join('')}</span><b>${n}</b></span>` : '');
@@ -897,7 +898,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 193</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 194</p>`;
 }
 
 function openSessionForm() {
@@ -1047,19 +1048,25 @@ function parseBlock0(raw) { const w = raw.match(/(?:con\s+)?(\d+\s*[x×]\s*)?(\d
 function blockIcon(name) {
   const n = name.toLowerCase();
   if (n === 'distancia') return i3('road');
-  if (/run|carrera|correr|trote|sprint|milla|\bkm\b/.test(n)) return i3('shoe');
   if (/ski|esqu/.test(n)) return i3('ski');
   if (/remo|row/.test(n)) return i3('row');
-  if (/bici|bike|assault|airbike/.test(n)) return i3('bike');
-  if (/burpee|salto|jump|box|cajón/.test(n)) return i3('jump');
+  if (/bici|bike|assault|airbike|echo/.test(n)) return i3('bike');
+  if (/comba|double.?under|rope|saltos? a la/.test(n)) return i3('rope');
+  if (/box jump|cajón|cajon|step.?up/.test(n)) return i3('box');
+  if (/burpee|salto|jump|broad/.test(n)) return i3('jump');
   if (/wall ?ball|balón|pelota|ball/.test(n)) return i3('ball');
   if (/farmer|granjer|carry/.test(n)) return i3('farmer');
-  if (/kettle|swing|kb/.test(n)) return i3('kettle');
-  if (/zancada|lunge|walking|sandbag|saco/.test(n)) return i3('walk');
-  if (/pull|cuerda|tirar/.test(n) && /sled|trineo/.test(n)) return i3('sledpull');
+  if (/pull|cuerda|tirar|arrastr/.test(n) && /sled|trineo/.test(n)) return i3('sledpull');
   if (/sled|trineo/.test(n)) return i3('sled');
-  if (/thruster|clean|snatch|jerk|muerto|deadlift|barra|overhead|sentadilla|squat/.test(n)) return i3('barbell');
-  if (/peso|press|mancuerna|dumbbell|sandbag|saco|dominada|pull/.test(n)) return i3('dumbbell');
+  if (/zancada|lunge|walking|sandbag|saco/.test(n)) return i3('walk');
+  if (/kettle|swing|kb|rusa/.test(n)) return i3('kettle');
+  if (/dominada|pull.?up|chin.?up|muscle.?up|toes.?to/.test(n)) return i3('pullup');
+  if (/flexi[oó]n|push.?up|fondos/.test(n)) return i3('pushup');
+  if (/press|overhead|militar|jerk|push.?press|hombro/.test(n)) return i3('press');
+  if (/sentadilla|squat|thruster/.test(n)) return i3('squat');
+  if (/muerto|deadlift|clean|snatch|cargada|arrancada|barra/.test(n)) return i3('deadlift');
+  if (/peso|mancuerna|dumbbell|curl|remo con/.test(n)) return i3('dumbbell');
+  if (/run|carrera|correr|trote|sprint|milla|\bkm\b/.test(n)) return i3('shoe');
   if (/calent|movilidad|estira|calma/.test(n)) return i3('wave');
   return i3('flame');
 }
@@ -3971,7 +3978,7 @@ function ergChips(wk) {
 }
 
 // ---------- Escena a pantalla completa en la ficha: mapa del sitio o foto de ambiente ----------
-const SCENE_PICS = new Set(['run', 'series', 'hyrox', 'fuerza', 'erg', 'carrera']); // fotos disponibles en icons/scene/<clave>.webp
+const SCENE_PICS = new Set(['rodaje', 'tirada-larga', 'series', 'fartlek', 'carrera', 'remo', 'skierg', 'bici', 'trineo', 'wall-balls', 'burpees', 'zancadas', 'fuerza', 'emom']); // fotos disponibles en icons/scene/<clave>.webp
 const GEO_KNOWN = { 'roma': [41.8933, 12.4829], 'alboraya': [39.4997, -0.3525], "l'eliana": [39.5660, -0.5285], 'valencia': [39.4699, -0.3763], 'vigo': [42.2406, -8.7207], 'bilbao': [43.2630, -2.9350], 'madrid': [40.4168, -3.7038] };
 function geoCache() { try { return JSON.parse(localStorage.getItem('ema-geo') || '{}'); } catch { return {}; } }
 async function geoPlace(place) {
@@ -4003,11 +4010,24 @@ function sceneTiles({ route, ll }, W, H, fitH) {
 function sceneKey(x) {
   const d = x.data || {};
   if (d.race) return 'carrera';
-  if (['rodaje', 'larga', 'fartlek'].includes(x.type)) return 'run';
+  if (x.type === 'larga') return 'tirada-larga';
+  if (x.type === 'fartlek') return 'fartlek';
+  if (x.type === 'rodaje') return 'rodaje';
   if (x.type === 'series') return 'series';
-  if (x.type === 'fuerza' && d.sport) return 'erg';
+  if (x.type === 'fuerza' && d.sport) return { remo: 'remo', ski: 'skierg', bici: 'bici' }[d.sport] || 'rodaje';
+  // El ejercicio que más pesa en la sesión decide la foto (metros/10 o repeticiones, por rondas)
+  const groups = [];
+  if (Array.isArray(d.parts)) d.parts.forEach((p) => { const pd = p.data || {}; groups.push([pd.blocks?.length ? pd.blocks : splitBlocks(pd.work || pd.title || '').blocks, pd.rounds || 1]); });
+  if (d.blocks?.length) groups.push([d.blocks, d.rounds || 1]);
+  if (d.work) groups.push([splitBlocks(d.work).blocks, d.rounds || (d.min && emomEvery(d) ? Math.floor(d.min / emomEvery(d)) : 1)]);
+  if (!groups.length && d.title) { const fb = splitBlocks(d.title); groups.push([fb.blocks, fb.rounds || 1]); }
+  const K = [['trineo', /sled|trineo/], ['wall-balls', /wall ?ball/], ['burpees', /burpee|broad jump/], ['zancadas', /zancada|lunge|sandbag|saco/], ['skierg', /ski|esqu/], ['remo', /\bremo\b|row/], ['bici', /bici|bike/], ['fuerza', /sentadilla|squat|press|muerto|deadlift|barra|clean|snatch|thruster/]];
+  const W = {}; for (const [bl, r] of groups) for (const raw of bl || []) { const b = parseBlock(raw), n = String(b.name || raw).toLowerCase(); const hit = K.find(([, re]) => re.test(n)); if (!hit) continue; const q = b.qty || 1, w = (b.unit === 'km' ? q * 100 : b.unit === 'm' ? q / 10 : q) * r; W[hit[0]] = (W[hit[0]] || 0) + w; }
+  const best = Object.keys(W).sort((a2, b2) => W[b2] - W[a2])[0];
+  if (best) return best;
   if (x.type === 'fuerza') return 'fuerza';
-  return 'hyrox';
+  if (x.type === 'emom' || x.type === 'amrap') return 'emom';
+  return 'trineo';
 }
 function sceneInto(bg, x) {
   const sh = bg.querySelector('.sheet'); if (!sh || sh.querySelector('.scn')) return;
