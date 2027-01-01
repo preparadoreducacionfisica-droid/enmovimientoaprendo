@@ -2145,3 +2145,28 @@ body.run-mode .sx-place svg { color: #5cc8ff; }
 .sx-elev { margin-left: 8px; padding: 4px 8px; border-radius: 999px; background: rgba(92,200,255,.12); border: 1px solid rgba(92,200,255,.3); color: rgba(255,255,255,.75); font-size: 12px; }
 .sx-elev b { color: #8fdcff; font-weight: 900; }
 .hx-el { margin-left: 8px; color: #8fdcff; font-weight: 800; }
+
+/* Escena a pantalla completa en la ficha */
+.sheet.has-scn { isolation: isolate; padding-top: 148px !important; }
+.scn { position: absolute; top: 0; left: 0; right: 0; height: 420px; z-index: -1; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%); }
+.scn-map { position: absolute; inset: 0; }
+.scn-map img { position: absolute; width: 256px; height: 256px; filter: saturate(.7) brightness(1.05) contrast(1.05); }
+.scn-map svg { position: absolute; left: 0; top: 0; }
+.scn-map .rm-l { stroke-width: 4; } .scn-map .rm-g { stroke-width: 12; }
+.scn-mapv::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 20%, transparent 40%, rgba(12,14,20,.55)), linear-gradient(180deg, rgba(12,14,20,.35), transparent 30%); }
+.scn-pin { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 999px; background: var(--gold); box-shadow: 0 0 0 6px rgba(242,196,109,.22), 0 0 24px 4px rgba(242,196,109,.5); }
+.scn-at { position: absolute; right: 12px; top: 124px; font-size: 10px; color: rgba(255,255,255,.4); z-index: 1; }
+.scn-amb { background:
+  radial-gradient(60% 55% at 85% 10%, color-mix(in srgb, var(--c) 55%, transparent), transparent 70%),
+  radial-gradient(50% 45% at 10% 30%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
+  repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 12px),
+  linear-gradient(180deg, #1a1d2b, #0d0f16); }
+.scn-pic .scn-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(.85) saturate(1.05); animation: scnin 1.2s ease both; }
+@keyframes scnin { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+.scn-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,14,20,.35), transparent 35%); }
+.sheet.has-scn .sx-hero { background: linear-gradient(170deg, rgba(23,26,38,.55), rgba(13,15,23,.72)) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,.14) !important; box-shadow: 0 24px 48px -24px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.14) !important; }
+.sheet.has-scn .sh-grab::after { background: rgba(255,255,255,.55); }
+.sheet.has-scn .sh-x { background: rgba(12,14,20,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }

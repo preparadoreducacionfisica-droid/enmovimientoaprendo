@@ -897,7 +897,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 192</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 193</p>`;
 }
 
 function openSessionForm() {
@@ -3969,3 +3969,58 @@ function ergChips(wk) {
   if (!L.length) return '';
   return `<div class="hx-erg">${L.map(([l, v, ic]) => `<div><i>${blockIcon(ic)}</i><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
 }
+
+// ---------- Escena a pantalla completa en la ficha: mapa del sitio o foto de ambiente ----------
+const SCENE_PICS = new Set(['run', 'series', 'hyrox', 'fuerza', 'erg', 'carrera']); // fotos disponibles en icons/scene/<clave>.webp
+const GEO_KNOWN = { 'roma': [41.8933, 12.4829], 'alboraya': [39.4997, -0.3525], "l'eliana": [39.5660, -0.5285], 'valencia': [39.4699, -0.3763], 'vigo': [42.2406, -8.7207], 'bilbao': [43.2630, -2.9350], 'madrid': [40.4168, -3.7038] };
+function geoCache() { try { return JSON.parse(localStorage.getItem('ema-geo') || '{}'); } catch { return {}; } }
+async function geoPlace(place) {
+  const k = String(place).toLowerCase().split(',')[0].trim(); if (GEO_KNOWN[k]) return GEO_KNOWN[k];
+  const c = geoCache(); if (c[k]) return c[k];
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(place), { headers: { 'Accept-Language': 'es' } });
+    const j = await r.json(); if (!j[0]) return null; const ll = [Number(j[0].lat), Number(j[0].lon)];
+    c[k] = ll; try { localStorage.setItem('ema-geo', JSON.stringify(c)); } catch {} return ll;
+  } catch { return null; }
+}
+function sceneTiles({ route, ll }, W, H, fitH) {
+  const X = (lo, z) => ((lo + 180) / 360) * 256 * 2 ** z, Y = (la, z) => { const s = Math.sin((la * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+  let z = 14, cx, cy;
+  if (route) {
+    const lat = route.map((p) => p[0]), lon = route.map((p) => p[1]); z = 17;
+    while (z > 3 && (X(Math.max(...lon), z) - X(Math.min(...lon), z) > W - 64 || Y(Math.min(...lat), z) - Y(Math.max(...lat), z) > fitH - 48)) z--;
+    cx = (X(Math.min(...lon), z) + X(Math.max(...lon), z)) / 2; cy = (Y(Math.min(...lat), z) + Y(Math.max(...lat), z)) / 2;
+  } else { cx = X(ll[1], z); cy = Y(ll[0], z); }
+  const ox = cx - W / 2, oy = cy - fitH / 2 - 24, T = [];
+  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) T.push(`<img src="https://a.basemaps.cartocdn.com/dark_all/${z}/${tx}/${ty}@2x.png" style="left:${tx * 256 - ox}px;top:${ty * 256 - oy}px" alt="" onerror="this.remove()">`);
+  let svg = '';
+  if (route) {
+    const pts = route.map(([la, lo]) => `${(X(lo, z) - ox).toFixed(1)},${(Y(la, z) - oy).toFixed(1)}`), [sx, sy] = pts[0].split(','), [ex, ey] = pts[pts.length - 1].split(',');
+    svg = `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px"><polyline points="${pts.join(' ')}" class="rm-g"/><polyline points="${pts.join(' ')}" class="rm-l"/><circle cx="${sx}" cy="${sy}" r="5" class="rm-s"/><circle cx="${ex}" cy="${ey}" r="5" class="rm-e"/></svg>`;
+  } else svg = `<i class="scn-pin" style="left:${W / 2}px;top:${fitH / 2 + 24}px"></i>`;
+  return `<div class="scn-map">${T.join('')}${svg}</div><span class="scn-at">© OpenStreetMap · © CARTO</span>`;
+}
+function sceneKey(x) {
+  const d = x.data || {};
+  if (d.race) return 'carrera';
+  if (['rodaje', 'larga', 'fartlek'].includes(x.type)) return 'run';
+  if (x.type === 'series') return 'series';
+  if (x.type === 'fuerza' && d.sport) return 'erg';
+  if (x.type === 'fuerza') return 'fuerza';
+  return 'hyrox';
+}
+function sceneInto(bg, x) {
+  const sh = bg.querySelector('.sheet'); if (!sh || sh.querySelector('.scn')) return;
+  const d = x.data || {}, W = sh.clientWidth || Math.min(560, innerWidth), H = 420, fitH = 170, key = sceneKey(x);
+  const el = document.createElement('div'); el.className = `scn scn-${key}`; el.style.setProperty('--c', stOf(x).color);
+  sh.classList.add('has-scn'); sh.prepend(el);
+  const amb = () => { el.classList.add(SCENE_PICS.has(key) ? 'scn-pic' : 'scn-amb'); if (SCENE_PICS.has(key)) el.innerHTML = `<img class="scn-img" src="icons/scene/${key}.webp" alt="" onerror="this.remove()">`; };
+  if (d.route?.length > 1) { el.classList.add('scn-mapv'); el.innerHTML = sceneTiles({ route: d.route }, W, H, fitH); bg.querySelector('.rm-wrap')?.remove(); return; }
+  if (d.place) {
+    amb();
+    geoPlace(d.place).then((ll) => { if (!ll || !el.isConnected) return; el.className = `scn scn-${key} scn-mapv`; el.innerHTML = sceneTiles({ ll }, W, H, fitH); });
+    return;
+  }
+  amb();
+}
+{ const _os2 = openSummary; openSummary = function (x, fresh) { const bg = _os2(x, fresh); try { sceneInto(bg, x); } catch (e) { console.error(e); } return bg; }; }
