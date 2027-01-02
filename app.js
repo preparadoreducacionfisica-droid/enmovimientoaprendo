@@ -898,7 +898,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 196</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 197</p>`;
 }
 
 function openSessionForm() {
@@ -3732,6 +3732,16 @@ function circuitEsther() {
   d.querySelector('.pi-no').onclick = close;
   d.querySelector('.pi-si').onclick = async () => { close(); const n = await joinCircuit(me); toast(n ? `${n} carreras añadidas a tus retos` : 'Ya las tenías todas'); };
 }
+async function addEntreno0102() {
+  const me = myId(); if (me !== ERG_ME) return; const NAME = 'For time run + SkiErg · Press banca';
+  if (S.sessions.some((x) => x.user_id === me && x.day === '2027-01-02' && x.data?.name === NAME)) return;
+  try { if (localStorage.getItem('ema-add-0102')) return; localStorage.setItem('ema-add-0102', '1'); } catch {}
+  const data = { name: NAME, title: NAME, blocks: [], rounds: 1, parts: [
+    { type: 'hibrido', data: { label: 'For time', rounds: 1, blocks: ['500 m run', '500 m SkiErg', '600 m run', '50 wall balls 6 kg', '700 m run', '20 toes to bar', '800 m run', '500 m SkiErg', '900 m run', '50 wall balls 6 kg', '1000 m run', '500 m SkiErg'] } },
+    { type: 'hibrido', data: { label: 'Tras 5 min de descanso', rounds: 1, blocks: ['500 m run', '15 press banca inclinado 60 kg', '500 m SkiErg', '500 m run', '15 press banca cerrado 60 kg', '500 m SkiErg'] } } ] };
+  const { data: row, error } = await sb.from('sessions').insert({ user_id: me, day: '2027-01-02', type: 'hibrido', data, rpe: null, note: null }).select().single();
+  if (!error && row) { S.sessions.push(row); try { render(); } catch {} } else { try { localStorage.removeItem('ema-add-0102'); } catch {} }
+}
 async function addEntreno0101() {
   const me = myId(); if (me !== ERG_ME) return; const NAME = 'Remo + press · For time zancadas y BBJ';
   if (S.sessions.some((x) => x.user_id === me && x.day === '2027-01-01' && x.data?.name === NAME)) return;
@@ -3760,7 +3770,7 @@ async function fixSled() {
 // ---------- Logros al guardar una sesión ----------
 let featBase = 0;
 const _loadAll = loadAll;
-loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addEntreno0101(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); setTimeout(() => { try { showNews(); } catch {} }, 4000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
+loadAll = async function () { await _loadAll(); try { await fixSled(); } catch {} try { await fixRace(); } catch {} try { await fixRec5k(); } catch {} try { await fixRoma(); } catch {} try { await syncRaceRecords(); } catch {} try { await circuitQuique(); } catch {} try { await addEntreno0101(); } catch {} try { await addEntreno0102(); } catch {} try { await addRemoParejas(); } catch {} try { await dedupeRemo(); } catch {} setTimeout(() => { try { offerRemoEsther(); } catch {} try { offerRomaEsther(); } catch {} }, 2500); setTimeout(() => { try { circuitEsther(); } catch {} }, 9000); setTimeout(() => { try { showNews(); } catch {} }, 4000); try { await fixEsther5k(); } catch {} featBase = Math.max(featBase, 0, ...(S.sessions || []).filter((x) => x.user_id === myId()).map((x) => x.id)); S.__ready = true; try { if (S.me?.lang && !localStorage.getItem('ema-lang')) { localStorage.setItem('ema-lang', S.me.lang); if (S.me.lang !== LANG) location.reload(); } } catch {} };
 function featCheck() {
   const me = myId(); if (!me || !S.sessions?.length || !S.__ready) return;
   const mine = S.sessions.filter((x) => x.user_id === me);
