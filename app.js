@@ -863,6 +863,7 @@ const sesKm = (x) => {
   const d = x.data || {};
   if (x.type === 'series') return (d.dist * d.reps) / 1000;
   if (d.km) return Number(d.km);
+  if (Array.isArray(d.parts) && d.parts.length && !(d.blocks || []).length) return Math.round(d.parts.reduce((a, p) => a + sesKm({ type: p.type || 'hibrido', data: p.data || {} }), 0) * (d.rounds || 1) * 100) / 100;
   const src = x.type === 'hibrido' ? { rounds: d.rounds || 1, blocks: d.blocks || [] } : x.type === 'emom' || x.type === 'amrap' ? { rounds: x.type === 'emom' ? (d.rounds ?? Math.floor(d.min / emomEvery(d))) : (d.rounds || 1), blocks: splitBlocks(d.work || '').blocks } : x.type === 'fuerza' ? splitBlocks(d.title) : null;
   if (!src) return 0;
   const km = src.blocks.map(parseBlock).filter((b) => b.qty && b.name === 'Carrera' || (b.qty && /carrera|run|correr/i.test(b.name))).reduce((a, b) => a + (b.unit === 'km' ? b.qty : b.unit === 'm' ? b.qty / 1000 : 0), 0);
@@ -898,7 +899,7 @@ function viewSes() {
       <button class="duo-b" data-act="roulette"><span class="tile3d">${i3('wheel')}</span><b>Ruleta</b><small>Benchmarks míticos</small></button></div>
     <button class="link small" data-act="strava" style="display:block;margin:8px auto 0;color:var(--gold)">${G.upload} Importar actividades (Strava o CSV)</button>
     ${groups.length ? groups.map((g) => `<h2 class="cap1">${esc(niceDate(g.day))}</h2>${g.items.map(card).join('')}`).join('') : `<div class="emp-il"><img src="icons/ema/sin-entrenos.webp" alt=""><b>La línea de salida te espera</b><span>Registra tu primera sesión con voz, foto o texto.</span></div>`}
-    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 197</p>`;
+    <p class="muted small" style="text-align:center;margin-top:24px;opacity:.6">versión 198</p>`;
 }
 
 function openSessionForm() {
